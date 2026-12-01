@@ -6,6 +6,7 @@ import { QuickCapture } from '@/components/QuickCapture'
 import { Toaster } from '@/components/Toaster'
 import { WelcomePage } from '@/pages/WelcomePage'
 import { usePresent } from '@/api/world'
+import { PlayerModeBanner } from '@/components/PlayerModeBanner'
 import { PlayerView } from '@/components/PlayerView'
 import { useHotkey } from '@/hooks/useHotkey'
 import { HouseRuleEditor } from '@/components/rules/HouseRuleEditor'
@@ -74,14 +75,7 @@ export function AppShell() {
   if (playerMode.on) {
     return (
       <PlayerView
-        banner={
-          <button
-            onClick={() => playerMode.set(false)}
-            className="fixed top-2 right-2 rounded bg-white/10 px-2 py-1 text-[11px] text-white/50 hover:text-white"
-          >
-            SPIELERANSICHT · F9 zurück
-          </button>
-        }
+        banner={<PlayerModeBanner />}
       />
     )
   }
