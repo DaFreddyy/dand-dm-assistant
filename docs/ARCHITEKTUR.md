@@ -32,12 +32,12 @@ Lokal lauffähige Web-/Desktop-Anwendung für Dungeon Master (deutschsprachig): 
 | Frontend | **React 18 + TypeScript + Vite** | Großes Ökosystem, gute Komponentenbibliotheken |
 | UI | **Tailwind CSS + shadcn/ui** (Radix), Icons: **lucide-react** | Modernes, zugängliches Design, Dark Mode ohne Mehraufwand |
 | Daten-Fetching | **TanStack Query** + per `openapi-typescript` generierter Client | Caching, optimistische Updates, typsichere API |
-| Routing | **TanStack Router** oder React Router | Deep-Links auf jeden Eintrag (`/npcs/42`) |
+| Routing | **React Router** | Deep-Links auf jeden Eintrag (`/npcs/42`) |
 | Rich Text | **TipTap** (Markdown-kompatibel) | `@`-Erwähnungen für Verlinkungen (`@Gundren`, `#regel:Liegend`) |
 | Karten | **Leaflet** (`CRS.Simple`) via react-leaflet | Zoom/Pan/Pins auf beliebigen Bildern; später Kachel-Layer für Riesenkarten |
 | Graph (optional) | **React Flow** | Beziehungsnetz NPC↔PC, Szenen-Verzweigungen |
 | Desktop-Hülle (optional) | **pywebview** | Gleiche App als natives Fenster, kein Browser nötig |
-| Tooling | uv, ruff, pytest · pnpm, eslint, vitest, Playwright | |
+| Tooling | uv, ruff, pytest · pnpm, oxlint, vitest, Playwright | |
 
 **Start:** ein Befehl (`uv run dm-assistant`) startet FastAPI, das auch das gebaute Frontend ausliefert und den Browser öffnet. In der Entwicklung laufen Vite (Port 5173) und FastAPI (Port 8000) getrennt.
 
@@ -579,7 +579,7 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 - Monorepo, uv + pnpm, FastAPI-Skelett, Vite/React/Tailwind/shadcn, SQLite + Alembic.
 - App-Shell: Sidebar, Routing, Tabs, Dark Mode, Kampagnen-Auswahl.
 - Medien-Service (Upload, Hash, Thumbnails, Auslieferung).
-- CI: ruff, pytest, eslint, vitest.
+- CI: ruff, pytest, oxlint, vitest.
 
 ### Phase 1 – MVP: PCs & NPCs mit Bildern (≈ 2 Wochen)
 - CRUD für Kampagnen, PCs, NPCs, Fraktionen, inkl. Porträt-Upload (Drag & Drop, Zuschnitt).

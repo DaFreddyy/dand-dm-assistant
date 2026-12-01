@@ -8,7 +8,7 @@
 - Maßgeblich für Architektur, Schema und Phasen: `docs/ARCHITEKTUR.md`. Abweichungen dort nachtragen.
 - Sprache: UI-Texte und Doku auf Deutsch; Code, Bezeichner, DB-Spalten und Enum-Keys auf Englisch.
 - Backend: Python 3.12, FastAPI, SQLModel/SQLAlchemy 2, Alembic. Jede Schemaänderung als Alembic-Migration. Tooling: uv, ruff, pytest.
-- Frontend: React + TypeScript + Vite, Tailwind + shadcn/ui, TanStack Query, API-Client aus OpenAPI generiert. Tooling: pnpm, eslint, vitest.
+- Frontend: React + TypeScript + Vite, Tailwind + shadcn/ui, TanStack Query, API-Client aus OpenAPI generiert. Tooling: pnpm, oxlint, vitest. TypeScript bleibt auf 5.9, weil openapi-typescript die JS-API von TS braucht (TS 7 hat keine). Nach Backend-API-Änderungen `pnpm gen:api` ausführen und `src/api/schema.ts` mitcommitten.
 - SQLite immer mit `PRAGMA foreign_keys=ON` und WAL.
 - Medien nie in der DB, sondern unter `data/media/` (Hash-Dateinamen); `data/` ist nicht versioniert.
 - Verlinkungen im Text als `[[typ:id|Anzeige]]`, Regelbegriffe als `[[regel:slug]]`.
