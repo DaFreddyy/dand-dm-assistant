@@ -10,7 +10,7 @@
 - Backend: Python 3.12, FastAPI, SQLModel/SQLAlchemy 2, Alembic. Jede Schemaänderung als Alembic-Migration. Tooling: uv, ruff, pytest.
 - Frontend: React + TypeScript + Vite, Tailwind + shadcn/ui, TanStack Query, API-Client aus OpenAPI generiert. Tooling: pnpm, oxlint, vitest. TypeScript bleibt auf 5.9, weil openapi-typescript die JS-API von TS braucht (TS 7 hat keine). Nach Backend-API-Änderungen `pnpm gen:api` ausführen und `src/api/schema.ts` mitcommitten.
 - Auslieferung als `DM-Assistent.exe` (PyInstaller, `packaging/dm-assistent.spec`, Einstieg `app/desktop.py`). Neue Laufzeit-Dateien (Templates, Daten) in der Spec unter `datas` eintragen; Pfade über `app.config` (`FROZEN`, `BUNDLE_DIR`) auflösen, nie relativ zum Repo.
-- SQLite immer mit `PRAGMA foreign_keys=ON` und WAL.
+- SQLite immer mit `PRAGMA foreign_keys=ON` und WAL – außer in Alembic-Migrationen (dort OFF + `foreign_key_check`, sonst löscht `batch_alter_table` abhängige Zeilen). Jede Migration, die Tabellen neu aufbaut, in `tests/test_migrations.py` mit Daten prüfen.
 - Medien nie in der DB, sondern unter `data/media/` (Hash-Dateinamen); `data/` ist nicht versioniert.
 - Verlinkungen im Text als `[[typ:id|Anzeige]]`, Regelbegriffe als `[[regel:slug]]`. Neue Entitäten mit Textfeldern in `app/services/indexing.py` (`SPECS`) registrieren – dann pflegen sich Suche und Backlinks automatisch. Langtextfelder im Frontend mit `RichTextField`.
 - Kleine, fokussierte Commits pro Feature; Tests für Router und Services.

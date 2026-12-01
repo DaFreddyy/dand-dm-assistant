@@ -601,12 +601,18 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 - Umsetzung: Schnellerfassung (`Alt+I`) legt Begegnung, Haltungsänderungen und neue Fäden in einer Transaktion an. Backlinks und FTS5-Index werden per SQLAlchemy-`after_flush` automatisch gepflegt und beim Start komplett neu aufgebaut. Texteditor: TipTap, gespeichert bleibt Klartext mit `[[typ:id|Name]]`.
 - Bis Phase 3 hat eine Begegnung statt `location_id` ein Freitextfeld `place`; die Migration in Phase 3 ergänzt `location_id`.
 
-### Phase 3 – Orte & Karten (≈ 2–3 Wochen)
+### Phase 3 – Orte & Karten (≈ 2–3 Wochen) ✅
 - Ortsbaum mit Drag & Drop, Orts-Steckbrief, versteckte Hinweise mit SG.
 - Karten-Viewer (Leaflet `CRS.Simple`), Pins mit Verknüpfungen, Drill-down-Karten.
 - Battlemap-Raster; Kachelung großer Karten mit pyvips.
 - NPC-Aufenthaltsorte auf Karten anzeigen.
 - **Spieleransicht v1:** Umschalter (`F9`) und Präsentationsfenster für Karten; Fog of War aufdecken, Pins freigeben, Schwarzbild-Knopf; serverseitig gefilterte `/api/player/*`-Endpunkte.
+- Umsetzung / Abweichungen:
+  - Aufgedeckte Bereiche sind Rechtecke (`map_reveals` mit x1/y1/x2/y2 statt GeoJSON-Polygon); Polygone/Pinsel können später ergänzt werden.
+  - Spielerbild wird serverseitig mit Pillow erzeugt (max. 4096 px, verdeckte Teile schwarz) und pro Aufdeck-Stand gecacht. Unaufgedeckte Kartenteile verlassen den Server nie.
+  - Was gezeigt wird, hält der Server im Speicher (Start = Schwarzbild); Spieleransicht fragt jede Sekunde nach.
+  - Kachelung sehr großer Karten (pyvips) ist verschoben: Karten werden im DM-Viewer im Original geladen, das reicht bis etwa 8000 px.
+  - Migrationen laufen mit `foreign_keys=OFF` und anschließendem `PRAGMA foreign_key_check`, damit der Tabellen-Neuaufbau keine abhängigen Daten per CASCADE löscht (Test: `test_migrations.py`).
 
 ### Phase 4 – Abenteuer- & Encounter-Planer (≈ 3 Wochen)
 - Abenteuer, Hooks, Fraktionsrollen, Szenen mit Beteiligten und Loot.
