@@ -12,5 +12,5 @@
 - Auslieferung als `DM-Assistent.exe` (PyInstaller, `packaging/dm-assistent.spec`, Einstieg `app/desktop.py`). Neue Laufzeit-Dateien (Templates, Daten) in der Spec unter `datas` eintragen; Pfade über `app.config` (`FROZEN`, `BUNDLE_DIR`) auflösen, nie relativ zum Repo.
 - SQLite immer mit `PRAGMA foreign_keys=ON` und WAL.
 - Medien nie in der DB, sondern unter `data/media/` (Hash-Dateinamen); `data/` ist nicht versioniert.
-- Verlinkungen im Text als `[[typ:id|Anzeige]]`, Regelbegriffe als `[[regel:slug]]`.
+- Verlinkungen im Text als `[[typ:id|Anzeige]]`, Regelbegriffe als `[[regel:slug]]`. Neue Entitäten mit Textfeldern in `app/services/indexing.py` (`SPECS`) registrieren – dann pflegen sich Suche und Backlinks automatisch. Langtextfelder im Frontend mit `RichTextField`.
 - Kleine, fokussierte Commits pro Feature; Tests für Router und Services.

@@ -592,12 +592,14 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 - Export/Backup als ZIP.
 - **Ergebnis:** brauchbares Nachschlagewerk für alle Charaktere.
 
-### Phase 2 – Begegnungsgedächtnis (≈ 2 Wochen)
+### Phase 2 – Begegnungsgedächtnis (≈ 2 Wochen) ✅
 - Sessions inkl. Anwesenheit.
 - Interaktionen mit n:m zu NPCs/PCs, Zeitleiste mit Filtern.
 - Haltungs-Historie + Haltungsmatrix, offene Fäden.
 - `@`-Erwähnungen + Backlink-Index, globale Suche (FTS5, Strg+K).
 - **Ergebnis:** „Wer hat wem wann was versprochen?“ beantwortbar in Sekunden.
+- Umsetzung: Schnellerfassung (`Alt+I`) legt Begegnung, Haltungsänderungen und neue Fäden in einer Transaktion an. Backlinks und FTS5-Index werden per SQLAlchemy-`after_flush` automatisch gepflegt und beim Start komplett neu aufgebaut. Texteditor: TipTap, gespeichert bleibt Klartext mit `[[typ:id|Name]]`.
+- Bis Phase 3 hat eine Begegnung statt `location_id` ein Freitextfeld `place`; die Migration in Phase 3 ergänzt `location_id`.
 
 ### Phase 3 – Orte & Karten (≈ 2–3 Wochen)
 - Ortsbaum mit Drag & Drop, Orts-Steckbrief, versteckte Hinweise mit SG.
