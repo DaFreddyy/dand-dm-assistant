@@ -51,6 +51,18 @@ describe('RuleBrowser', () => {
     }
   })
 
+  it('Enter heftet die gewählte Regel an und wieder ab', () => {
+    useRules.setState({ pins: [] })
+    render(<RuleBrowser />)
+    search('liegend')
+    const input = screen.getByLabelText('Regel suchen')
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(useRules.getState().pins).toEqual(['srd521:condition/prone'])
+    expect(screen.getByRole('button', { name: /Gelöst/ })).toBeInTheDocument()
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(useRules.getState().pins).toEqual([])
+  })
+
   it('Konzentrations-Badge bei Zaubern', () => {
     render(<RuleBrowser initialRuleId="srd521:spell/bless" />)
     expect(screen.getByText('Konzentration')).toBeInTheDocument()

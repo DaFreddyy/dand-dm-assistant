@@ -10,6 +10,10 @@ interface RulesState {
   overlayOpen: boolean
   /** in der Schnellsuche geöffnete Regel */
   overlayRuleId: string | null
+  /** am Spieltisch angeheftete Regeln (zusätzlich zu den #-Verweisen der aktiven Szene) */
+  pins: string[]
+  togglePin: (id: string) => void
+  clearPins: () => void
   setLang: (lang: Lang) => void
   toggleLang: () => void
   toggleOther: () => void
@@ -18,6 +22,8 @@ interface RulesState {
   closeOverlay: () => void
 }
 
+export const MAX_PINS = 8
+
 export const useRules = create<RulesState>()(
   persist(
     (set, get) => ({
@@ -25,12 +31,18 @@ export const useRules = create<RulesState>()(
       showOther: false,
       overlayOpen: false,
       overlayRuleId: null,
+      pins: [],
+      togglePin: (id) => {
+        const pins = get().pins
+        set({ pins: pins.includes(id) ? pins.filter((p) => p !== id) : [...pins, id].slice(-MAX_PINS) })
+      },
+      clearPins: () => set({ pins: [] }),
       setLang: (lang) => set({ lang }),
       toggleLang: () => set({ lang: get().lang === 'de' ? 'en' : 'de' }),
       toggleOther: () => set({ showOther: !get().showOther }),
       openRule: (id = null) => set({ overlayOpen: true, overlayRuleId: id }),
       closeOverlay: () => set({ overlayOpen: false }),
     }),
-    { name: 'dm-assistant-rules', partialize: (s) => ({ lang: s.lang, showOther: s.showOther }) },
+    { name: 'dm-assistant-rules', partialize: (s) => ({ lang: s.lang, showOther: s.showOther, pins: s.pins }) },
   ),
 )

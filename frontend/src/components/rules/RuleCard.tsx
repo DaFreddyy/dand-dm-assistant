@@ -19,11 +19,20 @@ function formatValue(v: unknown): string {
   return String(v)
 }
 
-export function RuleCategoryPill({ rule, lang }: { rule: Pick<Rule, 'kategorie' | 'unterkategorie'>; lang: Lang }) {
+export function RuleCategoryPill({
+  rule,
+  lang,
+  compact = false,
+}: {
+  rule: Pick<Rule, 'kategorie' | 'unterkategorie'>
+  lang: Lang
+  /** ohne Unterkategorie (enge Listen) */
+  compact?: boolean
+}) {
   return (
-    <span className={cn('rounded border border-current/40 px-1.5 py-0.5 text-[11px] font-medium', `rule-cat-${rule.kategorie}`)}>
+    <span className={cn('shrink-0 rounded border border-current/40 px-1.5 py-0.5 text-[11px] font-medium', `rule-cat-${rule.kategorie}`)}>
       {CATEGORY_LABEL[lang][rule.kategorie]}
-      {rule.unterkategorie && rule.unterkategorie !== CATEGORY_LABEL[lang][rule.kategorie] && (
+      {!compact && rule.unterkategorie && rule.unterkategorie !== CATEGORY_LABEL[lang][rule.kategorie] && (
         <span className="text-muted"> · {rule.unterkategorie}</span>
       )}
     </span>

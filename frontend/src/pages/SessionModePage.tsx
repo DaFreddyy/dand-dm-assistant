@@ -19,6 +19,7 @@ import { type GameSession, useCreateSession, useSessions, useUpdateSession } fro
 import { openPresentationWindow, usePresent } from '@/api/world'
 import { EncounterPanel } from '@/components/EncounterPanel'
 import { Portrait } from '@/components/Portrait'
+import { RulePins } from '@/components/rules/RulePins'
 import { RichTextEditor, RichTextView } from '@/components/RichText'
 import { StatBlock } from '@/components/StatBlock'
 import { ThreadList } from '@/components/ThreadList'
@@ -139,6 +140,7 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
       <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
         <ActiveScene sceneId={activeSceneId} onSelect={setActiveSceneId} />
         <div className="space-y-4">
+          <RulePins sceneId={activeSceneId} />
           <QuickNotes session={session} />
           <section>
             <h2 className="mb-2 text-sm font-semibold">Offene Fäden</h2>

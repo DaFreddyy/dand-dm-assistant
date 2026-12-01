@@ -65,7 +65,7 @@ export function RuleHoverPreview() {
     >
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{rule.titel}</span>
-        <RuleCategoryPill rule={rule} lang={lang} />
+        <RuleCategoryPill rule={rule} lang={lang} compact />
       </div>
       <ul className="list-disc space-y-0.5 pl-4">
         {rule.kurzfassung.slice(0, 3).map((line, i) => (

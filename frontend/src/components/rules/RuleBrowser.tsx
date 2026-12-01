@@ -1,4 +1,4 @@
-import { Languages, Search } from 'lucide-react'
+import { Languages, Pin, Search } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { FILTERS } from '@/rules/labels'
 import type { RuleFilter, RuleHit } from '@/rules/search'
@@ -7,6 +7,7 @@ import type { Rule } from '@/rules/types'
 import { cn } from '@/lib/utils'
 import { useRules } from '@/stores/rules'
 import { Kbd } from '@/components/ui'
+import { PinButton } from './PinButton'
 import { RuleCard, RuleCategoryPill } from './RuleCard'
 
 const LIMIT = 60
@@ -28,7 +29,7 @@ export function RuleBrowser({
   cardActions?: (rule: Rule) => ReactNode
 }) {
   const books = useRulebooks()
-  const { lang, toggleLang, showOther, toggleOther } = useRules()
+  const { lang, toggleLang, showOther, toggleOther, pins, togglePin } = useRules()
   const book = books[lang]
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<RuleFilter>(null)
@@ -49,7 +50,7 @@ export function RuleBrowser({
   const { hits, counts, prefixFilter } = useMemo(() => {
     const { filter: prefixFilter } = book.search.splitInput(deferred)
     const all: RuleHit[] = deferred.trim()
-      ? book.search.search(deferred, { limit: 500 })
+      ? book.search.search(deferred, { limit: 500, preferred: new Set(pins) })
       : filter
         ? book.search.search('', { filter, limit: 2000 })
         : []
@@ -61,7 +62,7 @@ export function RuleBrowser({
     const active = prefixFilter ? null : filter
     const hits = all.filter((h) => !active || (active === 'haus' ? h.house : h.kategorie === active)).slice(0, LIMIT)
     return { hits, counts, prefixFilter }
-  }, [book, deferred, filter])
+  }, [book, deferred, filter, pins])
 
   // Bei laufender Suche gilt der erste Treffer, solange die gewählte Regel nicht in der Liste steht
   const stale = picked.query !== deferred && !hits.some((h) => h.id === picked.id)
@@ -80,6 +81,9 @@ export function RuleBrowser({
       if (hits.length === 0) return
       const next = e.key === 'ArrowDown' ? Math.min(index + 1, hits.length - 1) : Math.max(index - 1, 0)
       setSelected(hits[next].id)
+    } else if (e.key === 'Enter' && selected) {
+      e.preventDefault()
+      togglePin(selected)
     } else if (e.key === 'Escape' && query) {
       e.preventDefault()
       e.stopPropagation()
@@ -150,9 +154,10 @@ export function RuleBrowser({
                 )}
               >
                 <span className="min-w-0 flex-1 truncate">{h.titel}</span>
+                {pins.includes(h.id) && <Pin className="size-3 text-accent" aria-label="angeheftet" />}
                 {h.concentration && <span className="text-[10px] font-semibold text-muted" title="Konzentration">K</span>}
                 {h.ritual && <span className="text-[10px] font-semibold text-muted" title="Ritual">R</span>}
-                <RuleCategoryPill rule={h} lang={lang} />
+                <RuleCategoryPill rule={h} lang={lang} compact />
               </button>
             </li>
           ))}
@@ -164,7 +169,7 @@ export function RuleBrowser({
                 <>
                   <p>Tippe einen Begriff – Tippfehler und Englisch gehen auch.</p>
                   <p>
-                    <Kbd>↑</Kbd> <Kbd>↓</Kbd> wählen · <Kbd>Strg+L</Kbd> DE/EN · <Kbd>Alt+L</Kbd> andere Sprache
+                    <Kbd>↑</Kbd> <Kbd>↓</Kbd> wählen · <Kbd>Enter</Kbd> anheften · <Kbd>Strg+L</Kbd> DE/EN · <Kbd>Alt+L</Kbd> andere Sprache
                   </p>
                 </>
               )}
@@ -181,7 +186,12 @@ export function RuleBrowser({
             lang={lang}
             showOther={showOther}
             onOpenRule={setSelected}
-            actions={cardActions?.(rule)}
+            actions={
+              <>
+                {cardActions?.(rule)}
+                <PinButton ruleId={rule.id} />
+              </>
+            }
           />
         ) : (
           <p className="pt-10 text-center text-sm text-muted">Keine Regel gewählt</p>
