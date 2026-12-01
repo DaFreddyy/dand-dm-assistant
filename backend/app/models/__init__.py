@@ -1,3 +1,14 @@
+from app.models.adventure import (
+    Adventure,
+    AdventureFaction,
+    AdventureHook,
+    Quest,
+    QuestUpdate,
+    Reward,
+    Scene,
+    SceneBranch,
+    SceneNPC,
+)
 from app.models.base import Base
 from app.models.campaign import Campaign
 from app.models.characters import NPC, PC, Faction, NPCAction, PCSkill
@@ -6,6 +17,15 @@ from app.models.memory import EntityLink, GameSession, Interaction, NPCAttitude,
 from app.models.world import GameMap, Location, LocationSecret, MapPin, MapReveal
 
 __all__ = [
+    "Adventure",
+    "AdventureFaction",
+    "AdventureHook",
+    "Quest",
+    "QuestUpdate",
+    "Reward",
+    "Scene",
+    "SceneBranch",
+    "SceneNPC",
     "Base",
     "Campaign",
     "EntityLink",

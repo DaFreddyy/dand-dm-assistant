@@ -210,7 +210,19 @@ class NPCOut(NPCFields, _Meta):
 Attitude = Literal["allied", "friendly", "neutral", "suspicious", "hostile"]
 ThreadKind = Literal["promise", "debt", "rumor", "consequence"]
 ThreadStatus = Literal["open", "resolved", "dropped"]
-EntityType = Literal["pc", "npc", "faction", "session", "interaction", "thread", "location", "map"]
+EntityType = Literal[
+    "pc",
+    "npc",
+    "faction",
+    "session",
+    "interaction",
+    "thread",
+    "location",
+    "map",
+    "adventure",
+    "scene",
+    "quest",
+]
 
 
 class SessionFields(BaseModel):
@@ -467,3 +479,162 @@ class PresentationState(BaseModel):
 class PresentIn(BaseModel):
     mode: Literal["blank", "map"]
     map_id: int | None = None
+
+
+# ---------------------------------------------------------------- Phase 4: Abenteuer & Quests
+
+AdventureStatus = Literal["planned", "running", "finished", "abandoned"]
+SceneType = Literal["combat", "social", "exploration", "mixed"]
+SceneStatus = Literal["planned", "played", "skipped"]
+SceneRole = Literal["enemy", "ally", "neutral", "quest_giver"]
+QuestType = Literal["main", "side", "personal"]
+QuestStatus = Literal["open", "active", "completed", "failed"]
+
+
+class AdventureHookIO(_Orm):
+    text: str = Field(min_length=1)
+    pc_id: int | None = None
+    used: bool = False
+
+
+class AdventureFactionIO(_Orm):
+    faction_id: int
+    role: str | None = None
+
+
+class AdventureFields(BaseModel):
+    main_goal: str | None = None
+    summary: str | None = None
+    possible_outcomes: str | None = None
+    dm_notes: str | None = None
+    status: AdventureStatus = "planned"
+    hooks: list[AdventureHookIO] = []
+    factions: list[AdventureFactionIO] = []
+
+
+class AdventureCreate(AdventureFields):
+    title: str = Name()
+
+
+class AdventureUpdate(AdventureFields):
+    title: str | None = Name(required=False)
+    status: AdventureStatus | None = None  # type: ignore[assignment]
+    hooks: list[AdventureHookIO] | None = None  # type: ignore[assignment]
+    factions: list[AdventureFactionIO] | None = None  # type: ignore[assignment]
+
+
+class AdventureOut(AdventureFields, _Meta):
+    title: str
+
+
+class SceneParticipantIO(_Orm):
+    npc_id: int
+    role: SceneRole = "enemy"
+    count: int = Field(default=1, ge=1, le=100)
+
+
+class SceneBranchIO(_Orm):
+    to_scene_id: int | None = None
+    condition: str = Field(min_length=1)
+
+
+class SceneFields(BaseModel):
+    type: SceneType = "combat"
+    location_id: int | None = None
+    map_id: int | None = None
+    description: str | None = None
+    tactics: str | None = None
+    status: SceneStatus = "planned"
+    played_session_id: int | None = None
+    sort_order: int = 0
+    participants: list[SceneParticipantIO] = []
+    branches: list[SceneBranchIO] = []
+
+
+class SceneCreate(SceneFields):
+    title: str = Name()
+
+
+class SceneUpdate(SceneFields):
+    title: str | None = Name(required=False)
+    type: SceneType | None = None  # type: ignore[assignment]
+    status: SceneStatus | None = None  # type: ignore[assignment]
+    sort_order: int | None = None  # type: ignore[assignment]
+    participants: list[SceneParticipantIO] | None = None  # type: ignore[assignment]
+    branches: list[SceneBranchIO] | None = None  # type: ignore[assignment]
+
+
+class SceneOut(SceneFields, _Meta):
+    title: str
+    adventure_id: int
+
+
+class QuestUpdateIn(BaseModel):
+    text: str = Field(min_length=1)
+    session_id: int | None = None
+
+
+class QuestUpdateOut(_Orm):
+    id: int
+    text: str
+    session_id: int | None
+    created_at: datetime
+
+
+class QuestFields(BaseModel):
+    adventure_id: int | None = None
+    type: QuestType = "side"
+    status: QuestStatus = "open"
+    giver_npc_id: int | None = None
+    location_id: int | None = None
+    description: str | None = None
+    player_description: str | None = None
+    dm_notes: str | None = None
+    started_session_id: int | None = None
+    ended_session_id: int | None = None
+
+
+class QuestCreate(QuestFields):
+    title: str = Name()
+
+
+class QuestUpdate(QuestFields):
+    title: str | None = Name(required=False)
+    type: QuestType | None = None  # type: ignore[assignment]
+    status: QuestStatus | None = None  # type: ignore[assignment]
+
+
+class QuestOut(QuestFields, _Meta):
+    title: str
+    updates: list[QuestUpdateOut] = []
+
+
+class RewardFields(BaseModel):
+    scene_id: int | None = None
+    quest_id: int | None = None
+    description: str | None = None
+    value_gp: int | None = Field(default=None, ge=0)
+    given_to_pc_id: int | None = None
+    given_session_id: int | None = None
+
+
+class RewardCreate(RewardFields):
+    name: str = Name()
+
+
+class RewardUpdate(RewardFields):
+    name: str | None = Name(required=False)
+
+
+class RewardOut(RewardFields, _Meta):
+    name: str
+
+
+class SessionCloseIn(BaseModel):
+    summary: str | None = None
+    played_scene_ids: list[int] = []
+
+
+class SessionCloseOut(BaseModel):
+    session: SessionOut
+    backup_file: str | None

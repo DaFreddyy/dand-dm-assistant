@@ -17,17 +17,39 @@ from sqlalchemy.orm import Session
 from app.models import (
     NPC,
     PC,
+    Adventure,
     EntityLink,
     Faction,
     GameMap,
     GameSession,
     Interaction,
     Location,
+    Quest,
+    Scene,
     Thread,
 )
 
 LINK_RE = re.compile(r"\[\[([a-z]+):([^\]|]+)(?:\|([^\]]*))?\]\]")
-ENTITY_TYPES = {"pc", "npc", "faction", "session", "interaction", "thread", "location", "map"}
+ENTITY_TYPES = {
+    "pc",
+    "npc",
+    "faction",
+    "session",
+    "interaction",
+    "thread",
+    "location",
+    "map",
+    "adventure",
+    "scene",
+    "quest",
+}
+SCENE_TYPE_LABELS = {
+    "combat": "Kampf",
+    "social": "Sozial",
+    "exploration": "Erkundung",
+    "mixed": "Gemischt",
+}
+QUEST_LABELS = {"main": "Hauptquest", "side": "Nebenquest", "personal": "Persönliche Quest"}
 LOCATION_TYPE_LABELS = {
     "world": "Welt",
     "region": "Region",
@@ -135,6 +157,30 @@ SPECS: dict[type, tuple[str, Spec]] = {
             lambda o: o.name,
             lambda o: "Battlemap" if o.kind == "battlemap" else "Karte",
             ("dm_notes",),
+        ),
+    ),
+    Adventure: (
+        "adventure",
+        Spec(
+            lambda o: o.title,
+            lambda o: "Abenteuer",
+            ("main_goal", "summary", "possible_outcomes", "dm_notes"),
+        ),
+    ),
+    Scene: (
+        "scene",
+        Spec(
+            lambda o: o.title,
+            lambda o: f"Szene · {SCENE_TYPE_LABELS.get(o.type, 'Szene')}",
+            ("description", "tactics"),
+        ),
+    ),
+    Quest: (
+        "quest",
+        Spec(
+            lambda o: o.title,
+            lambda o: QUEST_LABELS.get(o.type, "Quest"),
+            ("description", "player_description", "dm_notes"),
         ),
     ),
     Thread: (
