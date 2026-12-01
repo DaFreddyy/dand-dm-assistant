@@ -89,14 +89,18 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
           <MonitorUp className="size-4" />
           Präsentationsfenster
         </button>
-        <button
-          disabled
-          title="Kommt in Phase 4"
-          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted opacity-60"
+        <NavLink
+          to="/spieltisch"
+          className={({ isActive }) =>
+            cn(
+              'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-accent hover:bg-panel-2',
+              isActive && 'bg-accent/15',
+            )
+          }
         >
           <Radio className="size-4" />
           Sitzungsmodus
-        </button>
+        </NavLink>
         <button
           onClick={toggleTheme}
           className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg"

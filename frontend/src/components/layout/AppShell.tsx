@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { useCampaigns } from '@/api/campaigns'
 import { MentionMenu } from '@/components/MentionMenu'
 import { QuickCapture } from '@/components/QuickCapture'
@@ -20,6 +20,9 @@ export function AppShell() {
   const campaigns = useCampaigns()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const playerMode = usePlayerMode()
+  const { pathname } = useLocation()
+  // Spieltisch und Kartenansicht brauchen die volle Breite
+  const hideContext = pathname === '/spieltisch' || /^\/karten\/\d+/.test(pathname)
   const present = usePresent()
   const toast = useToasts((s) => s.show)
   useHotkey('f9', playerMode.toggle)
@@ -83,7 +86,7 @@ export function AppShell() {
           <main className="min-w-0 flex-1 overflow-y-auto">
             <Outlet />
           </main>
-          {contextPanelOpen && <ContextPanel />}
+          {contextPanelOpen && !hideContext && <ContextPanel />}
         </div>
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

@@ -14,6 +14,10 @@ import { MemoryPage } from '@/pages/memory/MemoryPage'
 import { LocationDetailPage, LocationListPage } from '@/pages/locations/LocationPages'
 import { MapDetailPage, MapListPage } from '@/pages/maps/MapPages'
 import { PresentationPage } from '@/components/PlayerView'
+import { AdventureDetailPage, AdventureListPage } from '@/pages/adventures/AdventurePages'
+import { QuestDetailPage, QuestListPage } from '@/pages/adventures/QuestPages'
+import { ScenePage } from '@/pages/adventures/ScenePage'
+import { SessionModePage } from '@/pages/SessionModePage'
 import { SessionDetailPage, SessionListPage } from '@/pages/sessions/SessionPages'
 import './index.css'
 
@@ -44,6 +48,12 @@ const router = createBrowserRouter([
       { path: 'orte/:id', element: <LocationDetailPage /> },
       { path: 'karten', element: <MapListPage /> },
       { path: 'karten/:id', element: <MapDetailPage /> },
+      { path: 'abenteuer', element: <AdventureListPage /> },
+      { path: 'abenteuer/:id', element: <AdventureDetailPage /> },
+      { path: 'szenen/:id', element: <ScenePage /> },
+      { path: 'quests', element: <QuestListPage /> },
+      { path: 'quests/:id', element: <QuestDetailPage /> },
+      { path: 'spieltisch', element: <SessionModePage /> },
       { path: '*', element: <PlaceholderPage /> },
     ],
   },

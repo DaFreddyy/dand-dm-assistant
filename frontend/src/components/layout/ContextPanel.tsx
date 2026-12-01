@@ -15,6 +15,9 @@ const ROUTES: [RegExp, SearchHit['type']][] = [
   [/^\/sitzungen\/(\d+)/, 'session'],
   [/^\/orte\/(\d+)/, 'location'],
   [/^\/karten\/(\d+)/, 'map'],
+  [/^\/abenteuer\/(\d+)/, 'adventure'],
+  [/^\/szenen\/(\d+)/, 'scene'],
+  [/^\/quests\/(\d+)/, 'quest'],
 ]
 
 function currentEntity(pathname: string): { type: SearchHit['type']; id: number } | null {

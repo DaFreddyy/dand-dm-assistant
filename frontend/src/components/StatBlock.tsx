@@ -30,9 +30,8 @@ export function StatBlock({ npc }: { npc: NPC }) {
           return (
             <div key={a.key}>
               <div className="text-[11px] font-bold text-accent">{a.short}</div>
-              <div className="tabular-nums">
-                {score ?? '–'} {score != null && <span className="text-muted">({formatBonus(modifier(score))})</span>}
-              </div>
+              <div className="tabular-nums">{score ?? '–'}</div>
+              {score != null && <div className="text-xs text-muted tabular-nums">({formatBonus(modifier(score))})</div>}
             </div>
           )
         })}

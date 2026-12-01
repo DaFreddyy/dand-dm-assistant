@@ -59,7 +59,7 @@ function CaptureForm() {
   // undefined = noch nicht gewählt → Vorgabe bzw. jüngste Sitzung
   const [sessionChoice, setSessionId] = useState<number | null | undefined>(editing ? editing.session_id : defaults.session_id)
   const [place, setPlace] = useState(editing?.place ?? '')
-  const [locationId, setLocationId] = useState<number | null>(editing?.location_id ?? null)
+  const [locationId, setLocationId] = useState<number | null>(editing ? (editing.location_id ?? null) : (defaults.location_id ?? null))
   const [npcIds, setNpcIds] = useState<number[]>(editing?.npc_ids ?? defaults.npc_ids ?? [])
   const [pcIds, setPcIds] = useState<number[]>(editing?.pc_ids ?? defaults.pc_ids ?? [])
   const [wholeParty, setWholeParty] = useState(editing?.whole_party ?? !(defaults.pc_ids?.length))

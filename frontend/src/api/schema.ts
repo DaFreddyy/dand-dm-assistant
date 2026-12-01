@@ -650,6 +650,261 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/adventures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Adventures */
+        get: operations["list_adventures_api_campaigns__campaign_id__adventures_get"];
+        put?: never;
+        /** Create Adventure */
+        post: operations["create_adventure_api_campaigns__campaign_id__adventures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adventures/{adventure_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Adventure */
+        get: operations["get_adventure_api_adventures__adventure_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Adventure */
+        delete: operations["delete_adventure_api_adventures__adventure_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Adventure */
+        patch: operations["update_adventure_api_adventures__adventure_id__patch"];
+        trace?: never;
+    };
+    "/api/adventures/{adventure_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Adventure */
+        post: operations["restore_adventure_api_adventures__adventure_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adventures/{adventure_id}/scenes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scenes */
+        get: operations["list_scenes_api_adventures__adventure_id__scenes_get"];
+        put?: never;
+        /** Create Scene */
+        post: operations["create_scene_api_adventures__adventure_id__scenes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/scenes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Campaign Scenes
+         * @description Alle Szenen (z. B. für den Sitzungsmodus: geplante Szenen laufender Abenteuer).
+         */
+        get: operations["list_campaign_scenes_api_campaigns__campaign_id__scenes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenes/{scene_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scene */
+        get: operations["get_scene_api_scenes__scene_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Scene */
+        delete: operations["delete_scene_api_scenes__scene_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Scene */
+        patch: operations["update_scene_api_scenes__scene_id__patch"];
+        trace?: never;
+    };
+    "/api/scenes/{scene_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Scene */
+        post: operations["restore_scene_api_scenes__scene_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/quests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Quests */
+        get: operations["list_quests_api_campaigns__campaign_id__quests_get"];
+        put?: never;
+        /** Create Quest */
+        post: operations["create_quest_api_campaigns__campaign_id__quests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quests/{quest_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Quest */
+        get: operations["get_quest_api_quests__quest_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Quest */
+        delete: operations["delete_quest_api_quests__quest_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Quest */
+        patch: operations["update_quest_api_quests__quest_id__patch"];
+        trace?: never;
+    };
+    "/api/quests/{quest_id}/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Quest Update */
+        post: operations["add_quest_update_api_quests__quest_id__updates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quests/{quest_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Quest */
+        post: operations["restore_quest_api_quests__quest_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rewards */
+        get: operations["list_rewards_api_campaigns__campaign_id__rewards_get"];
+        put?: never;
+        /** Create Reward */
+        post: operations["create_reward_api_campaigns__campaign_id__rewards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rewards/{reward_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Reward */
+        delete: operations["delete_reward_api_rewards__reward_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Reward */
+        patch: operations["update_reward_api_rewards__reward_id__patch"];
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close Session
+         * @description Zusammenfassung speichern, gespielte Szenen markieren, Backup anlegen.
+         */
+        post: operations["close_session_api_sessions__session_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/presentation": {
         parameters: {
             query?: never;
@@ -768,6 +1023,116 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdventureCreate */
+        AdventureCreate: {
+            /** Main Goal */
+            main_goal?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Possible Outcomes */
+            possible_outcomes?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /**
+             * Status
+             * @default planned
+             * @enum {string}
+             */
+            status?: "planned" | "running" | "finished" | "abandoned";
+            /**
+             * Hooks
+             * @default []
+             */
+            hooks?: components["schemas"]["AdventureHookIO"][];
+            /**
+             * Factions
+             * @default []
+             */
+            factions?: components["schemas"]["AdventureFactionIO"][];
+            /** Title */
+            title: string;
+        };
+        /** AdventureFactionIO */
+        AdventureFactionIO: {
+            /** Faction Id */
+            faction_id: number;
+            /** Role */
+            role?: string | null;
+        };
+        /** AdventureHookIO */
+        AdventureHookIO: {
+            /** Text */
+            text: string;
+            /** Pc Id */
+            pc_id?: number | null;
+            /**
+             * Used
+             * @default false
+             */
+            used?: boolean;
+        };
+        /** AdventureOut */
+        AdventureOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Main Goal */
+            main_goal?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Possible Outcomes */
+            possible_outcomes?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /**
+             * Status
+             * @default planned
+             * @enum {string}
+             */
+            status?: "planned" | "running" | "finished" | "abandoned";
+            /**
+             * Hooks
+             * @default []
+             */
+            hooks?: components["schemas"]["AdventureHookIO"][];
+            /**
+             * Factions
+             * @default []
+             */
+            factions?: components["schemas"]["AdventureFactionIO"][];
+            /** Title */
+            title: string;
+        };
+        /** AdventureUpdate */
+        AdventureUpdate: {
+            /** Main Goal */
+            main_goal?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Possible Outcomes */
+            possible_outcomes?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Status */
+            status?: ("planned" | "running" | "finished" | "abandoned") | null;
+            /** Hooks */
+            hooks?: components["schemas"]["AdventureHookIO"][] | null;
+            /** Factions */
+            factions?: components["schemas"]["AdventureFactionIO"][] | null;
+            /** Title */
+            title?: string | null;
+        };
         /** AttitudeCreate */
         AttitudeCreate: {
             /** Pc Id */
@@ -829,7 +1194,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest";
             /** Id */
             id: number;
             /** Title */
@@ -1935,6 +2300,137 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** QuestCreate */
+        QuestCreate: {
+            /** Adventure Id */
+            adventure_id?: number | null;
+            /**
+             * Type
+             * @default side
+             * @enum {string}
+             */
+            type?: "main" | "side" | "personal";
+            /**
+             * Status
+             * @default open
+             * @enum {string}
+             */
+            status?: "open" | "active" | "completed" | "failed";
+            /** Giver Npc Id */
+            giver_npc_id?: number | null;
+            /** Location Id */
+            location_id?: number | null;
+            /** Description */
+            description?: string | null;
+            /** Player Description */
+            player_description?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Started Session Id */
+            started_session_id?: number | null;
+            /** Ended Session Id */
+            ended_session_id?: number | null;
+            /** Title */
+            title: string;
+        };
+        /** QuestOut */
+        QuestOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Adventure Id */
+            adventure_id?: number | null;
+            /**
+             * Type
+             * @default side
+             * @enum {string}
+             */
+            type?: "main" | "side" | "personal";
+            /**
+             * Status
+             * @default open
+             * @enum {string}
+             */
+            status?: "open" | "active" | "completed" | "failed";
+            /** Giver Npc Id */
+            giver_npc_id?: number | null;
+            /** Location Id */
+            location_id?: number | null;
+            /** Description */
+            description?: string | null;
+            /** Player Description */
+            player_description?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Started Session Id */
+            started_session_id?: number | null;
+            /** Ended Session Id */
+            ended_session_id?: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Updates
+             * @default []
+             */
+            updates?: components["schemas"]["QuestUpdateOut"][];
+        };
+        /** QuestUpdate */
+        QuestUpdate: {
+            /** Adventure Id */
+            adventure_id?: number | null;
+            /** Type */
+            type?: ("main" | "side" | "personal") | null;
+            /** Status */
+            status?: ("open" | "active" | "completed" | "failed") | null;
+            /** Giver Npc Id */
+            giver_npc_id?: number | null;
+            /** Location Id */
+            location_id?: number | null;
+            /** Description */
+            description?: string | null;
+            /** Player Description */
+            player_description?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Started Session Id */
+            started_session_id?: number | null;
+            /** Ended Session Id */
+            ended_session_id?: number | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** QuestUpdateIn */
+        QuestUpdateIn: {
+            /** Text */
+            text: string;
+            /** Session Id */
+            session_id?: number | null;
+        };
+        /** QuestUpdateOut */
+        QuestUpdateOut: {
+            /** Id */
+            id: number;
+            /** Text */
+            text: string;
+            /** Session Id */
+            session_id: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** RevealIO */
         RevealIO: {
             /** Id */
@@ -1948,19 +2444,248 @@ export interface components {
             /** Y2 */
             y2: number;
         };
+        /** RewardCreate */
+        RewardCreate: {
+            /** Scene Id */
+            scene_id?: number | null;
+            /** Quest Id */
+            quest_id?: number | null;
+            /** Description */
+            description?: string | null;
+            /** Value Gp */
+            value_gp?: number | null;
+            /** Given To Pc Id */
+            given_to_pc_id?: number | null;
+            /** Given Session Id */
+            given_session_id?: number | null;
+            /** Name */
+            name: string;
+        };
+        /** RewardOut */
+        RewardOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Scene Id */
+            scene_id?: number | null;
+            /** Quest Id */
+            quest_id?: number | null;
+            /** Description */
+            description?: string | null;
+            /** Value Gp */
+            value_gp?: number | null;
+            /** Given To Pc Id */
+            given_to_pc_id?: number | null;
+            /** Given Session Id */
+            given_session_id?: number | null;
+            /** Name */
+            name: string;
+        };
+        /** RewardUpdate */
+        RewardUpdate: {
+            /** Scene Id */
+            scene_id?: number | null;
+            /** Quest Id */
+            quest_id?: number | null;
+            /** Description */
+            description?: string | null;
+            /** Value Gp */
+            value_gp?: number | null;
+            /** Given To Pc Id */
+            given_to_pc_id?: number | null;
+            /** Given Session Id */
+            given_session_id?: number | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** SceneBranchIO */
+        SceneBranchIO: {
+            /** To Scene Id */
+            to_scene_id?: number | null;
+            /** Condition */
+            condition: string;
+        };
+        /** SceneCreate */
+        SceneCreate: {
+            /**
+             * Type
+             * @default combat
+             * @enum {string}
+             */
+            type?: "combat" | "social" | "exploration" | "mixed";
+            /** Location Id */
+            location_id?: number | null;
+            /** Map Id */
+            map_id?: number | null;
+            /** Description */
+            description?: string | null;
+            /** Tactics */
+            tactics?: string | null;
+            /**
+             * Status
+             * @default planned
+             * @enum {string}
+             */
+            status?: "planned" | "played" | "skipped";
+            /** Played Session Id */
+            played_session_id?: number | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order?: number;
+            /**
+             * Participants
+             * @default []
+             */
+            participants?: components["schemas"]["SceneParticipantIO"][];
+            /**
+             * Branches
+             * @default []
+             */
+            branches?: components["schemas"]["SceneBranchIO"][];
+            /** Title */
+            title: string;
+        };
+        /** SceneOut */
+        SceneOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Type
+             * @default combat
+             * @enum {string}
+             */
+            type?: "combat" | "social" | "exploration" | "mixed";
+            /** Location Id */
+            location_id?: number | null;
+            /** Map Id */
+            map_id?: number | null;
+            /** Description */
+            description?: string | null;
+            /** Tactics */
+            tactics?: string | null;
+            /**
+             * Status
+             * @default planned
+             * @enum {string}
+             */
+            status?: "planned" | "played" | "skipped";
+            /** Played Session Id */
+            played_session_id?: number | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order?: number;
+            /**
+             * Participants
+             * @default []
+             */
+            participants?: components["schemas"]["SceneParticipantIO"][];
+            /**
+             * Branches
+             * @default []
+             */
+            branches?: components["schemas"]["SceneBranchIO"][];
+            /** Title */
+            title: string;
+            /** Adventure Id */
+            adventure_id: number;
+        };
+        /** SceneParticipantIO */
+        SceneParticipantIO: {
+            /** Npc Id */
+            npc_id: number;
+            /**
+             * Role
+             * @default enemy
+             * @enum {string}
+             */
+            role?: "enemy" | "ally" | "neutral" | "quest_giver";
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+        };
+        /** SceneUpdate */
+        SceneUpdate: {
+            /** Type */
+            type?: ("combat" | "social" | "exploration" | "mixed") | null;
+            /** Location Id */
+            location_id?: number | null;
+            /** Map Id */
+            map_id?: number | null;
+            /** Description */
+            description?: string | null;
+            /** Tactics */
+            tactics?: string | null;
+            /** Status */
+            status?: ("planned" | "played" | "skipped") | null;
+            /** Played Session Id */
+            played_session_id?: number | null;
+            /** Sort Order */
+            sort_order?: number | null;
+            /** Participants */
+            participants?: components["schemas"]["SceneParticipantIO"][] | null;
+            /** Branches */
+            branches?: components["schemas"]["SceneBranchIO"][] | null;
+            /** Title */
+            title?: string | null;
+        };
         /** SearchHit */
         SearchHit: {
             /**
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest";
             /** Id */
             id: number;
             /** Title */
             title: string;
             /** Subtitle */
             subtitle: string | null;
+        };
+        /** SessionCloseIn */
+        SessionCloseIn: {
+            /** Summary */
+            summary?: string | null;
+            /**
+             * Played Scene Ids
+             * @default []
+             */
+            played_scene_ids?: number[];
+        };
+        /** SessionCloseOut */
+        SessionCloseOut: {
+            session: components["schemas"]["SessionOut"];
+            /** Backup File */
+            backup_file: string | null;
         };
         /** SessionCreate */
         SessionCreate: {
@@ -4225,6 +4950,824 @@ export interface operations {
             };
         };
     };
+    list_adventures_api_campaigns__campaign_id__adventures_get: {
+        parameters: {
+            query?: {
+                adventure_status?: ("planned" | "running" | "finished" | "abandoned") | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdventureOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_adventure_api_campaigns__campaign_id__adventures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdventureCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdventureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_adventure_api_adventures__adventure_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                adventure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdventureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_adventure_api_adventures__adventure_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                adventure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_adventure_api_adventures__adventure_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                adventure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdventureUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdventureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_adventure_api_adventures__adventure_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                adventure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdventureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scenes_api_adventures__adventure_id__scenes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                adventure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_scene_api_adventures__adventure_id__scenes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                adventure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SceneCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_campaign_scenes_api_campaigns__campaign_id__scenes_get: {
+        parameters: {
+            query?: {
+                scene_status?: ("planned" | "played" | "skipped") | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scene_api_scenes__scene_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scene_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_scene_api_scenes__scene_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scene_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_scene_api_scenes__scene_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scene_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SceneUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_scene_api_scenes__scene_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scene_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_quests_api_campaigns__campaign_id__quests_get: {
+        parameters: {
+            query?: {
+                quest_status?: ("open" | "active" | "completed" | "failed") | null;
+                adventure_id?: number | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_quest_api_campaigns__campaign_id__quests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_quest_api_quests__quest_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quest_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_quest_api_quests__quest_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quest_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_quest_api_quests__quest_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quest_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_quest_update_api_quests__quest_id__updates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quest_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_quest_api_quests__quest_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quest_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rewards_api_campaigns__campaign_id__rewards_get: {
+        parameters: {
+            query?: {
+                scene_id?: number | null;
+                quest_id?: number | null;
+                pc_id?: number | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_reward_api_campaigns__campaign_id__rewards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_reward_api_rewards__reward_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reward_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_reward_api_rewards__reward_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reward_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_session_api_sessions__session_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionCloseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionCloseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     present_api_presentation_post: {
         parameters: {
             query?: never;
@@ -4300,7 +5843,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
-                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map")[];
+                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest")[];
                 limit?: number;
             };
             header?: never;
@@ -4334,7 +5877,7 @@ export interface operations {
     backlinks_api_campaigns__campaign_id__backlinks_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest";
                 id: number;
             };
             header?: never;

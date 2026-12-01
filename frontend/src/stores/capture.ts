@@ -5,6 +5,7 @@ export interface CaptureDefaults {
   session_id?: number | null
   npc_ids?: number[]
   pc_ids?: number[]
+  location_id?: number | null
 }
 
 /** Schnellerfassung einer Begegnung (Alt+I) – von überall aus aufrufbar. */

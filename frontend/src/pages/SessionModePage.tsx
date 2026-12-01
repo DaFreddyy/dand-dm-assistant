@@ -1,0 +1,497 @@
+import { CheckCircle2, Clock, EyeOff, Heart, Minus, MonitorUp, NotebookPen, Plus, Shield, Eye } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import {
+  QUEST_STATUS,
+  type QuestStatus,
+  SCENE_TYPE,
+  type Scene,
+  useAddQuestUpdate,
+  useCampaignScenes,
+  useCloseSession,
+  useQuests,
+  useScene,
+  useUpdateQuest,
+  useUpdateScene,
+} from '@/api/adventures'
+import { type NPC, type PC, useNpcs, usePcs, useUpdatePc } from '@/api/entities'
+import { type GameSession, useCreateSession, useSessions, useUpdateSession } from '@/api/memory'
+import { openPresentationWindow, usePresent } from '@/api/world'
+import { EncounterPanel } from '@/components/EncounterPanel'
+import { Portrait } from '@/components/Portrait'
+import { RichTextEditor, RichTextView } from '@/components/RichText'
+import { StatBlock } from '@/components/StatBlock'
+import { ThreadList } from '@/components/ThreadList'
+import { Timeline } from '@/components/Timeline'
+import { Button, Input, Kbd, Label, Modal } from '@/components/ui'
+import { useTab } from '@/hooks/useTab'
+import { formatBonus } from '@/lib/dnd'
+import { cn } from '@/lib/utils'
+import { useApp } from '@/stores/app'
+import { useCapture } from '@/stores/capture'
+import { useToasts } from '@/stores/toast'
+
+/** Sitzungsmodus: alles, was am Spieltisch gebraucht wird, auf einer Seite. */
+export function SessionModePage() {
+  useTab('Spieltisch')
+  const cid = useApp((s) => s.campaignId)!
+  const { data: sessions = [], isPending } = useSessions(cid)
+  const { data: pcs = [] } = usePcs(cid)
+  const create = useCreateSession(cid)
+  const [sessionId, setSessionId] = useState<number | null>(null)
+  const session = sessions.find((s) => s.id === sessionId) ?? sessions[0]
+
+  if (isPending) return null
+  if (!session)
+    return (
+      <div className="grid h-full place-items-center p-8 text-center">
+        <div className="space-y-3">
+          <p className="text-muted">Für den Sitzungsmodus brauchst du eine Sitzung.</p>
+          <Button
+            variant="primary"
+            onClick={() =>
+              create.mutate({
+                real_date: new Date().toISOString().slice(0, 10),
+                pc_ids: pcs.filter((p) => p.is_active !== false).map((p) => p.id),
+              })
+            }
+          >
+            Sitzung starten
+          </Button>
+        </div>
+      </div>
+    )
+
+  return <SessionMode key={session.id} session={session} sessions={sessions} onSelect={setSessionId} />
+}
+
+function SessionMode({ session, sessions, onSelect }: { session: GameSession; sessions: GameSession[]; onSelect: (id: number) => void }) {
+  const cid = useApp((s) => s.campaignId)!
+  const { data: pcs = [] } = usePcs(cid)
+  const present = usePresent()
+  const openCapture = useCapture((s) => s.openCapture)
+  const toast = useToasts((s) => s.show)
+  const create = useCreateSession(cid)
+  const [activeSceneId, setActiveSceneId] = useState<number | null>(null)
+  const [closeOpen, setCloseOpen] = useState(false)
+  const party = pcs.filter((p) => (session.pc_ids ?? []).includes(p.id))
+
+  return (
+    <div className="space-y-4 p-5">
+      <header className="flex flex-wrap items-center gap-2">
+        <h1 className="mr-2 text-xl font-semibold">Spieltisch</h1>
+        <select
+          aria-label="Sitzung"
+          value={session.id}
+          onChange={(e) => onSelect(Number(e.target.value))}
+          className="h-9 rounded-md border border-border bg-panel px-2 text-sm"
+        >
+          {sessions.map((s) => (
+            <option key={s.id} value={s.id}>
+              Sitzung {s.number}
+              {s.title ? `: ${s.title}` : ''}
+            </option>
+          ))}
+        </select>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            create.mutate(
+              { real_date: new Date().toISOString().slice(0, 10), pc_ids: pcs.filter((p) => p.is_active !== false).map((p) => p.id) },
+              { onSuccess: (s) => onSelect(s.id) },
+            )
+          }
+        >
+          <Plus className="size-4" /> Neue Sitzung
+        </Button>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Button onClick={() => openCapture({ session_id: session.id })}>
+            <NotebookPen className="size-4" /> Begegnung <Kbd>Alt I</Kbd>
+          </Button>
+          <Button onClick={() => present.mutate({ mode: 'blank' }, { onSuccess: () => toast('Schwarzbild') })} title="Alt+B">
+            <EyeOff className="size-4" /> Schwarzbild
+          </Button>
+          <Button onClick={openPresentationWindow}>
+            <MonitorUp className="size-4" /> Präsentation
+          </Button>
+          <Button variant="primary" onClick={() => setCloseOpen(true)}>
+            <CheckCircle2 className="size-4" /> Sitzung abschließen
+          </Button>
+        </div>
+      </header>
+
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {party.map((pc) => (
+          <PartyCard key={pc.id} pc={pc} />
+        ))}
+        {party.length === 0 && (
+          <p className="text-sm text-muted">
+            Niemand als anwesend markiert –{' '}
+            <Link to={`/sitzungen/${session.id}`} className="text-accent hover:underline">
+              Anwesenheit einstellen
+            </Link>
+            .
+          </p>
+        )}
+      </section>
+
+      <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
+        <ActiveScene sceneId={activeSceneId} onSelect={setActiveSceneId} />
+        <div className="space-y-4">
+          <QuickNotes session={session} />
+          <section>
+            <h2 className="mb-2 text-sm font-semibold">Offene Fäden</h2>
+            <ThreadList status="open" />
+          </section>
+        </div>
+      </div>
+
+      <section>
+        <h2 className="mb-2 text-sm font-semibold">Begegnungen dieser Sitzung</h2>
+        <Timeline filters={{ session_id: session.id }} emptyText="Noch keine – Alt+I erfasst eine Begegnung." />
+      </section>
+
+      <Modal open={closeOpen} onClose={() => setCloseOpen(false)} title={`Sitzung ${session.number} abschließen`} className="max-w-2xl">
+        <CloseSessionForm session={session} activeSceneId={activeSceneId} onDone={() => setCloseOpen(false)} />
+      </Modal>
+    </div>
+  )
+}
+
+/** TP-Verwaltung pro Charakter: Schaden/Heilung mit einem Klick. */
+function PartyCard({ pc }: { pc: PC }) {
+  const update = useUpdatePc(pc.id)
+  const [amount, setAmount] = useState('')
+  const max = pc.hp_max ?? 0
+  const cur = pc.hp_current ?? max
+  const temp = pc.hp_temp ?? 0
+  const ratio = max ? Math.max(0, Math.min(1, cur / max)) : 0
+
+  function apply(kind: 'damage' | 'heal') {
+    const n = Number.parseInt(amount, 10)
+    if (!n || n < 0) return
+    if (kind === 'heal') {
+      update.mutate({ hp_current: max ? Math.min(max, cur + n) : cur + n })
+    } else {
+      const fromTemp = Math.min(temp, n) // Temporäre TP werden zuerst verbraucht
+      update.mutate({ hp_temp: temp - fromTemp, hp_current: Math.max(0, cur - (n - fromTemp)) })
+    }
+    setAmount('')
+  }
+
+  return (
+    <div className={cn('rounded-lg border bg-panel p-3', cur === 0 && max ? 'border-danger' : 'border-border')}>
+      <div className="flex items-center gap-3">
+        <Portrait mediaId={pc.portrait_media_id} name={pc.name} className="size-10 rounded-full text-sm" />
+        <div className="min-w-0 flex-1">
+          <Link to={`/spieler/${pc.id}`} className="block truncate font-semibold hover:text-accent">
+            {pc.name}
+          </Link>
+          <div className="flex gap-3 text-xs text-muted tabular-nums">
+            <span className="inline-flex items-center gap-1" title="Rüstungsklasse">
+              <Shield className="size-3" /> {pc.ac ?? '–'}
+            </span>
+            <span className="inline-flex items-center gap-1" title="Passive Wahrnehmung">
+              <Eye className="size-3" /> {pc.passive_perception ?? '–'}
+            </span>
+            <span title="Initiative">Ini {formatBonus(pc.initiative_bonus)}</span>
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 flex items-baseline justify-between tabular-nums">
+        <span className="text-2xl font-semibold">
+          {cur}
+          <span className="text-sm font-normal text-muted"> / {max || '–'} TP</span>
+        </span>
+        {temp > 0 && <span className="text-xs text-sky-400">+{temp} temporär</span>}
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded bg-panel-2">
+        <div className={ratio > 0.5 ? 'h-full bg-success' : ratio > 0.25 ? 'h-full bg-amber-500' : 'h-full bg-danger'} style={{ width: `${ratio * 100}%` }} />
+      </div>
+      <div className="mt-2 flex gap-1">
+        <input
+          aria-label={`TP-Änderung ${pc.name}`}
+          inputMode="numeric"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') apply(e.shiftKey ? 'heal' : 'damage')
+          }}
+          placeholder="TP"
+          title="Enter = Schaden, Umschalt+Enter = Heilung"
+          className="h-8 min-w-0 flex-1 rounded-md border border-border bg-panel px-2 text-sm tabular-nums"
+        />
+        <Button size="sm" variant="secondary" onClick={() => apply('damage')} title="Schaden (Enter)" aria-label={`Schaden ${pc.name}`}>
+          <Minus className="size-3.5" />
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => apply('heal')} title="Heilen (Umschalt+Enter)" aria-label={`Heilen ${pc.name}`}>
+          <Heart className="size-3.5" />
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function ActiveScene({ sceneId, onSelect }: { sceneId: number | null; onSelect: (id: number | null) => void }) {
+  const cid = useApp((s) => s.campaignId)!
+  const { data: planned = [] } = useCampaignScenes(cid, 'planned')
+  const { data: scene } = useScene(sceneId)
+  const options = scene && !planned.some((s) => s.id === scene.id) ? [scene, ...planned] : planned
+
+  return (
+    <section className="space-y-3 rounded-lg border border-border bg-panel p-4">
+      <div className="flex items-center gap-2">
+        <h2 className="text-sm font-semibold">Aktive Szene</h2>
+        <select
+          aria-label="Aktive Szene"
+          value={sceneId ?? ''}
+          onChange={(e) => onSelect(e.target.value ? Number(e.target.value) : null)}
+          className="h-8 flex-1 rounded-md border border-border bg-panel px-2 text-sm"
+        >
+          <option value="">– Szene wählen –</option>
+          {options.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.title} ({SCENE_TYPE[s.type ?? 'combat']})
+            </option>
+          ))}
+        </select>
+      </div>
+      {scene ? <SceneDetails scene={scene} onDone={() => onSelect(null)} /> : (
+        <p className="text-sm text-muted">
+          {planned.length ? 'Wähle die Szene, die gerade gespielt wird.' : 'Keine geplanten Szenen – lege sie unter „Abenteuer“ an.'}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
+  const cid = useApp((s) => s.campaignId)!
+  const { data: npcs = [] } = useNpcs(cid)
+  const update = useUpdateScene(scene.id)
+  const present = usePresent()
+  const toast = useToasts((s) => s.show)
+  const npcById = new Map(npcs.map((n) => [n.id, n]))
+  const parts = (scene.participants ?? []).flatMap((p) => {
+    const npc = npcById.get(p.npc_id)
+    return npc ? [{ npc, count: p.count ?? 1, role: p.role ?? 'enemy' }] : []
+  })
+  const enemies = parts.filter((p) => p.role === 'enemy')
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <Link to={`/szenen/${scene.id}`} className="inline-flex h-8 items-center px-2 text-sm text-accent hover:underline">
+          Szene öffnen
+        </Link>
+        {scene.map_id && (
+          <Button size="sm" onClick={() => present.mutate({ mode: 'map', map_id: scene.map_id! }, { onSuccess: () => toast('Karte wird gezeigt') })}>
+            <MonitorUp className="size-4" /> Karte zeigen
+          </Button>
+        )}
+        <Button
+          size="sm"
+          onClick={() => update.mutate({ status: 'played' }, { onSuccess: () => { toast(`„${scene.title}“ als gespielt markiert`); onDone() } })}
+        >
+          <CheckCircle2 className="size-4" /> Gespielt
+        </Button>
+      </div>
+      {scene.description && <RichTextView value={scene.description} className="text-sm" />}
+      {scene.tactics && (
+        <div className="rounded-md border border-danger/30 bg-danger/5 p-2 text-sm">
+          <div className="text-[11px] font-semibold uppercase text-danger/80">Taktik</div>
+          <RichTextView value={scene.tactics} />
+        </div>
+      )}
+      {enemies.length > 0 && <EncounterPanel enemies={enemies} />}
+      <div className="grid gap-3 2xl:grid-cols-2">
+        {parts.map(({ npc, count, role }) => (
+          <NpcQuick key={npc.id} npc={npc} count={count} role={role} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function NpcQuick({ npc, count, role }: { npc: NPC; count: number; role: string }) {
+  return (
+    <details className="rounded-md border border-border p-2" open={role === 'enemy'}>
+      <summary className="flex cursor-pointer items-center gap-2 text-sm">
+        <Portrait mediaId={npc.portrait_media_id} name={npc.name} className="size-6 rounded-full text-[9px]" />
+        <span className="flex-1 truncate font-medium">
+          {npc.name} {count > 1 && <span className="text-muted">×{count}</span>}
+        </span>
+        <span className="text-xs text-muted tabular-nums">
+          RK {npc.ac ?? '–'} · TP {npc.hp_max ?? '–'}
+        </span>
+      </summary>
+      <div className="mt-2">
+        {role === 'enemy' ? (
+          <StatBlock npc={npc} />
+        ) : (
+          <div className="space-y-1 text-sm">
+            {npc.voice && <RichTextView value={npc.voice} />}
+            {npc.motivation && <RichTextView value={npc.motivation} className="text-muted" />}
+          </div>
+        )}
+      </div>
+    </details>
+  )
+}
+
+/** Schnellnotizen: Enter hängt die Notiz mit Uhrzeit an die Sitzungsnotizen an. */
+function QuickNotes({ session }: { session: GameSession }) {
+  const update = useUpdateSession(session.id)
+  const [text, setText] = useState('')
+  // Lokaler Stand, damit schnell hintereinander getippte Notizen sich nicht gegenseitig überschreiben
+  const latest = useRef(session.notes ?? '')
+  const pending = useRef(0)
+  useEffect(() => {
+    if (pending.current === 0) latest.current = session.notes ?? ''
+  }, [session.notes])
+
+  function add() {
+    const t = text.trim()
+    if (!t) return
+    const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+    const notes = [latest.current, `[${time}] ${t}`].filter(Boolean).join('\n')
+    latest.current = notes
+    pending.current += 1
+    update.mutate({ notes }, { onSettled: () => (pending.current -= 1) })
+    setText('')
+  }
+
+  return (
+    <section className="rounded-lg border border-border bg-panel p-3">
+      <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+        <Clock className="size-4 text-muted" /> Schnellnotizen
+      </h2>
+      <Input
+        aria-label="Schnellnotiz"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && add()}
+        placeholder="Notiz tippen, Enter – mit Uhrzeit gespeichert"
+      />
+      <div className="mt-2 max-h-64 overflow-y-auto text-sm">
+        {session.notes ? (
+          <RichTextView value={session.notes.split('\n').reverse().join('\n')} className="space-y-0.5" />
+        ) : (
+          <p className="text-xs text-muted">Noch keine Notizen.</p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function CloseSessionForm({ session, activeSceneId, onDone }: { session: GameSession; activeSceneId: number | null; onDone: () => void }) {
+  const cid = useApp((s) => s.campaignId)!
+  const { data: planned = [] } = useCampaignScenes(cid, 'planned')
+  const { data: quests = [] } = useQuests(cid)
+  const close = useCloseSession()
+  const addUpdate = useAddQuestUpdate()
+  const updateQuest = useUpdateQuest()
+  const toast = useToasts((s) => s.show)
+  const [summary, setSummary] = useState<string | null>(session.summary ?? null)
+  const [played, setPlayed] = useState<Set<number>>(new Set(activeSceneId ? [activeSceneId] : []))
+  const current = quests.filter((q) => q.status === 'open' || q.status === 'active')
+  const [questNotes, setQuestNotes] = useState<Record<number, string>>({})
+  const [questStatus, setQuestStatus] = useState<Record<number, QuestStatus>>({})
+  const [busy, setBusy] = useState(false)
+
+  async function submit() {
+    setBusy(true)
+    try {
+      for (const q of current) {
+        const note = questNotes[q.id]?.trim()
+        if (note) await addUpdate.mutateAsync({ questId: q.id, text: note, session_id: session.id })
+        const st = questStatus[q.id]
+        if (st && st !== q.status)
+          await updateQuest.mutateAsync({ id: q.id, status: st, ...(st === 'completed' || st === 'failed' ? { ended_session_id: session.id } : {}) })
+      }
+      const result = await close.mutateAsync({ id: session.id, summary, played_scene_ids: [...played] })
+      toast(`Sitzung ${session.number} abgeschlossen – Backup ${result.backup_file ?? 'angelegt'}`)
+      onDone()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="max-h-[75vh] space-y-5 overflow-y-auto p-4">
+      <div>
+        <Label>Zusammenfassung</Label>
+        <RichTextEditor value={summary} onChange={setSummary} minRows={4} autoFocus placeholder="Was ist heute passiert?" />
+        {session.notes && (
+          <details className="mt-1 text-xs text-muted">
+            <summary className="cursor-pointer">Schnellnotizen anzeigen</summary>
+            <RichTextView value={session.notes} className="mt-1" />
+          </details>
+        )}
+      </div>
+      {planned.length > 0 && (
+        <div>
+          <Label>Gespielte Szenen</Label>
+          <div className="space-y-1">
+            {planned.map((s) => (
+              <label key={s.id} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[var(--accent)]"
+                  checked={played.has(s.id)}
+                  onChange={(e) =>
+                    setPlayed((prev) => {
+                      const next = new Set(prev)
+                      if (e.target.checked) next.add(s.id)
+                      else next.delete(s.id)
+                      return next
+                    })
+                  }
+                />
+                {s.title}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+      {current.length > 0 && (
+        <div>
+          <Label>Quests</Label>
+          <div className="space-y-2">
+            {current.map((q) => (
+              <div key={q.id} className="flex items-center gap-2">
+                <span className="w-40 shrink-0 truncate text-sm">{q.title}</span>
+                <Input
+                  aria-label={`Fortschritt ${q.title}`}
+                  placeholder="Fortschritt (optional)"
+                  value={questNotes[q.id] ?? ''}
+                  onChange={(e) => setQuestNotes({ ...questNotes, [q.id]: e.target.value })}
+                  className="h-8"
+                />
+                <select
+                  aria-label={`Status ${q.title}`}
+                  value={questStatus[q.id] ?? q.status ?? 'open'}
+                  onChange={(e) => setQuestStatus({ ...questStatus, [q.id]: e.target.value as QuestStatus })}
+                  className="h-8 w-36 rounded-md border border-border bg-panel px-2 text-xs"
+                >
+                  {Object.entries(QUEST_STATUS).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-muted">Beim Abschließen wird automatisch ein Backup angelegt.</p>
+        <Button variant="primary" onClick={() => void submit()} disabled={busy}>
+          Abschließen
+        </Button>
+      </div>
+    </div>
+  )
+}

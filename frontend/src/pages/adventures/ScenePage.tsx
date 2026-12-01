@@ -1,0 +1,303 @@
+import { ChevronRight, MonitorUp, NotebookPen, Plus, Trash2 } from 'lucide-react'
+import { Link, useParams } from 'react-router'
+import {
+  SCENE_ROLE,
+  SCENE_STATUS,
+  SCENE_TYPE,
+  type Scene,
+  type ScenePatch,
+  type SceneRole,
+  type SceneStatus,
+  type SceneType,
+  useAdventure,
+  useScene,
+  useScenes,
+  useUpdateScene,
+} from '@/api/adventures'
+import { type NPC, useNpcs } from '@/api/entities'
+import { useMaps, usePresent } from '@/api/world'
+import { EncounterPanel } from '@/components/EncounterPanel'
+import { EntityHeader } from '@/components/EntityHeader'
+import { LocationSelect } from '@/components/LocationSelect'
+import { Portrait } from '@/components/Portrait'
+import { RewardsEditor } from '@/components/RewardsEditor'
+import { RichTextField } from '@/components/RichText'
+import { StatBlock } from '@/components/StatBlock'
+import { Button, Input, Kbd, Label } from '@/components/ui'
+import { useEntityDraft } from '@/hooks/useEntityDraft'
+import { useTab } from '@/hooks/useTab'
+import { useApp } from '@/stores/app'
+import { useCapture } from '@/stores/capture'
+import { useToasts } from '@/stores/toast'
+
+const selectClass = 'h-9 w-full rounded-md border border-border bg-panel px-2 text-sm'
+
+export function ScenePage() {
+  const id = Number(useParams().id)
+  const { data: scene, isError } = useScene(id)
+  if (isError) return <div className="p-8 text-muted">Szene nicht gefunden.</div>
+  if (!scene) return null
+  return <SceneEditor key={scene.id} scene={scene} />
+}
+
+function SceneEditor({ scene }: { scene: Scene }) {
+  const cid = useApp((s) => s.campaignId)!
+  const update = useUpdateScene(scene.id)
+  const { data: adventure } = useAdventure(scene.adventure_id)
+  const { data: siblings = [] } = useScenes(scene.adventure_id)
+  const { data: npcs = [] } = useNpcs(cid)
+  const { data: maps = [] } = useMaps(cid)
+  const present = usePresent()
+  const openCapture = useCapture((s) => s.openCapture)
+  const toast = useToasts((s) => s.show)
+  const { draft, set, state } = useEntityDraft<Scene>(scene, (p) => update.mutateAsync(p as ScenePatch))
+  useTab(draft.title)
+
+  const npcById = new Map(npcs.map((n) => [n.id, n]))
+  const participants = draft.participants ?? []
+  const enemies = participants
+    .filter((p) => p.role === 'enemy' && npcById.has(p.npc_id))
+    .map((p) => ({ npc: npcById.get(p.npc_id)!, count: p.count ?? 1 }))
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 p-8">
+      {adventure && (
+        <nav className="flex items-center gap-1 text-xs text-muted">
+          <Link to={`/abenteuer/${adventure.id}#szenen`} className="hover:text-accent">
+            {adventure.title}
+          </Link>
+          <ChevronRight className="size-3" />
+        </nav>
+      )}
+      <EntityHeader
+        kind="scenes"
+        id={scene.id}
+        listPath={`/abenteuer/${scene.adventure_id}`}
+        name={draft.title}
+        onName={(v) => set('title', v)}
+        saveState={state}
+        subtitle={`Szene · ${SCENE_TYPE[draft.type ?? 'combat']}`}
+      />
+
+      <section className="grid gap-3 sm:grid-cols-4">
+        <div>
+          <Label htmlFor="sc-type">Art</Label>
+          <select id="sc-type" className={selectClass} value={draft.type ?? 'combat'} onChange={(e) => set('type', e.target.value as SceneType)}>
+            {Object.entries(SCENE_TYPE).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label htmlFor="sc-status">Status</Label>
+          <select id="sc-status" className={selectClass} value={draft.status ?? 'planned'} onChange={(e) => set('status', e.target.value as SceneStatus)}>
+            {Object.entries(SCENE_STATUS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label htmlFor="sc-loc">Ort</Label>
+          <LocationSelect id="sc-loc" value={draft.location_id} onChange={(v) => set('location_id', v)} />
+        </div>
+        <div>
+          <Label htmlFor="sc-map">Karte / Battlemap</Label>
+          <select id="sc-map" className={selectClass} value={draft.map_id ?? ''} onChange={(e) => set('map_id', e.target.value ? Number(e.target.value) : null)}>
+            <option value="">– keine –</option>
+            {maps.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </section>
+
+      <div className="flex flex-wrap gap-2">
+        {draft.map_id && (
+          <>
+            <Button onClick={() => present.mutate({ mode: 'map', map_id: draft.map_id! }, { onSuccess: () => toast('Karte wird den Spielern gezeigt') })}>
+              <MonitorUp className="size-4" /> Karte an Spieler senden
+            </Button>
+            <Link to={`/karten/${draft.map_id}`} className="inline-flex h-9 items-center rounded-md px-3 text-sm text-accent hover:underline">
+              Karte öffnen
+            </Link>
+          </>
+        )}
+        <Button onClick={() => openCapture({ npc_ids: participants.map((p) => p.npc_id), location_id: draft.location_id })}>
+          <NotebookPen className="size-4" /> Begegnung erfassen <Kbd>Alt I</Kbd>
+        </Button>
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+        <div className="space-y-5">
+          <RichTextField label="Beschreibung" rows={5} value={draft.description} onChange={(v) => set('description', v)} />
+          <RichTextField
+            label="Taktik / Ablauf"
+            rows={3}
+            tone="secret"
+            value={draft.tactics}
+            onChange={(v) => set('tactics', v)}
+            placeholder="Wie verhalten sich die Gegner? Was passiert in Runde 3?"
+          />
+          <ParticipantsEditor
+            participants={participants}
+            npcs={npcs}
+            onChange={(v) => set('participants', v)}
+          />
+          <BranchesEditor
+            branches={draft.branches ?? []}
+            scenes={siblings.filter((s) => s.id !== scene.id)}
+            onChange={(v) => set('branches', v)}
+          />
+          <section>
+            <Label>Belohnungen & Loot</Label>
+            <RewardsEditor sceneId={scene.id} />
+          </section>
+        </div>
+        <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+          <Label>Encounter-Schwierigkeit</Label>
+          <EncounterPanel enemies={enemies} />
+          {enemies.map(({ npc, count }) => (
+            <details key={npc.id} className="group">
+              <summary className="cursor-pointer text-sm text-muted group-open:mb-2">
+                Stat-Block: {npc.name} {count > 1 && `×${count}`}
+              </summary>
+              <StatBlock npc={npc} />
+            </details>
+          ))}
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+function ParticipantsEditor({
+  participants,
+  npcs,
+  onChange,
+}: {
+  participants: NonNullable<Scene['participants']>
+  npcs: NPC[]
+  onChange: (p: NonNullable<Scene['participants']>) => void
+}) {
+  const npcById = new Map(npcs.map((n) => [n.id, n]))
+  const available = npcs.filter((n) => !participants.some((p) => p.npc_id === n.id))
+  const upd = (i: number, patch: Partial<(typeof participants)[number]>) =>
+    onChange(participants.map((p, j) => (j === i ? { ...p, ...patch } : p)))
+
+  return (
+    <section>
+      <Label>Beteiligte & Gegner</Label>
+      <div className="space-y-1.5">
+        {participants.map((p, i) => {
+          const npc = npcById.get(p.npc_id)
+          if (!npc) return null
+          return (
+            <div key={p.npc_id} className="flex items-center gap-2 rounded-md border border-border bg-panel px-2 py-1.5 text-sm">
+              <Portrait mediaId={npc.portrait_media_id} name={npc.name} className="size-7 rounded-full text-[9px]" />
+              <Link to={`/npcs/${npc.id}`} className="min-w-0 flex-1 truncate hover:text-accent">
+                {npc.name}
+                <span className="ml-2 text-xs text-muted">
+                  {npc.challenge ? `HG ${npc.challenge}` : 'kein HG'}
+                  {npc.is_generic && ' · Vorlage'}
+                </span>
+              </Link>
+              <select aria-label="Rolle" value={p.role ?? 'enemy'} onChange={(e) => upd(i, { role: e.target.value as SceneRole })} className="h-8 rounded border border-border bg-panel px-1 text-xs">
+                {Object.entries(SCENE_ROLE).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs text-muted">×</span>
+              <input
+                aria-label="Anzahl"
+                type="number"
+                min={1}
+                max={100}
+                value={p.count ?? 1}
+                onChange={(e) => {
+                  const n = Number.parseInt(e.target.value, 10)
+                  if (n >= 1 && n <= 100) upd(i, { count: n })
+                }}
+                className="h-8 w-14 rounded border border-border bg-panel px-1.5 text-right tabular-nums"
+              />
+              <Button size="icon" variant="ghost" aria-label="Entfernen" onClick={() => onChange(participants.filter((_, j) => j !== i))}>
+                <Trash2 className="size-4" />
+              </Button>
+            </div>
+          )
+        })}
+        {available.length > 0 ? (
+          <select
+            aria-label="NPC hinzufügen"
+            value=""
+            onChange={(e) => e.target.value && onChange([...participants, { npc_id: Number(e.target.value), role: 'enemy', count: 1 }])}
+            className={selectClass}
+          >
+            <option value="">+ NPC oder Gegner-Vorlage hinzufügen</option>
+            {available.map((n) => (
+              <option key={n.id} value={n.id}>
+                {n.name}
+                {n.challenge ? ` (HG ${n.challenge})` : ''}
+              </option>
+            ))}
+          </select>
+        ) : (
+          npcs.length === 0 && <p className="text-xs text-muted">Lege zuerst NPCs oder Gegner-Vorlagen an.</p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function BranchesEditor({
+  branches,
+  scenes,
+  onChange,
+}: {
+  branches: NonNullable<Scene['branches']>
+  scenes: Scene[]
+  onChange: (b: NonNullable<Scene['branches']>) => void
+}) {
+  const upd = (i: number, patch: Partial<(typeof branches)[number]>) =>
+    onChange(branches.map((b, j) => (j === i ? { ...b, ...patch } : b)))
+  return (
+    <section>
+      <Label>Was wäre, wenn …</Label>
+      <div className="space-y-1.5">
+        {branches.map((b, i) => (
+          <div key={i} className="flex items-center gap-2 text-sm">
+            <span className="text-muted">Wenn</span>
+            <Input aria-label="Bedingung" value={b.condition} onChange={(e) => upd(i, { condition: e.target.value || ' ' })} className="h-8 min-w-0 flex-1" />
+            <span className="text-muted">→</span>
+            <select
+              aria-label="weiter mit"
+              value={b.to_scene_id ?? ''}
+              onChange={(e) => upd(i, { to_scene_id: e.target.value ? Number(e.target.value) : null })}
+              className="h-8 w-48 rounded-md border border-border bg-panel px-2 text-sm"
+            >
+              <option value="">offen / improvisieren</option>
+              {scenes.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.title}
+                </option>
+              ))}
+            </select>
+            <Button size="icon" variant="ghost" aria-label="Entfernen" onClick={() => onChange(branches.filter((_, j) => j !== i))}>
+              <Trash2 className="size-4" />
+            </Button>
+          </div>
+        ))}
+        <Button size="sm" onClick={() => onChange([...branches, { condition: 'die Gruppe …', to_scene_id: null }])}>
+          <Plus className="size-4" /> Verzweigung
+        </Button>
+      </div>
+    </section>
+  )
+}
