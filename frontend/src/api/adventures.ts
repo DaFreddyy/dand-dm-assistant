@@ -19,7 +19,7 @@ export type QuestType = NonNullable<Quest['type']>
 export type Reward = S['RewardOut']
 
 export const ADVENTURE_STATUS: Record<AdventureStatus, { label: string; className: string }> = {
-  planned: { label: 'geplant', className: 'border-sky-500/40 text-sky-500' },
+  planned: { label: 'geplant', className: 'border-sky-500/40 text-sky-700 dark:text-sky-400' },
   running: { label: 'läuft', className: 'border-success/40 text-success' },
   finished: { label: 'abgeschlossen', className: 'border-muted/40 text-muted' },
   abandoned: { label: 'aufgegeben', className: 'border-danger/40 text-danger' },
@@ -38,7 +38,7 @@ export const SCENE_ROLE: Record<SceneRole, string> = {
   quest_giver: 'Auftraggeber',
 }
 export const QUEST_STATUS: Record<QuestStatus, { label: string; className: string }> = {
-  open: { label: 'offen', className: 'border-sky-500/40 text-sky-500' },
+  open: { label: 'offen', className: 'border-sky-500/40 text-sky-700 dark:text-sky-400' },
   active: { label: 'aktiv', className: 'border-accent/50 text-accent' },
   completed: { label: 'abgeschlossen', className: 'border-success/40 text-success' },
   failed: { label: 'gescheitert', className: 'border-danger/40 text-danger' },

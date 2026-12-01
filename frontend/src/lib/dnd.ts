@@ -52,7 +52,7 @@ export const BACKGROUNDS = [
 export type NpcStatus = 'alive' | 'missing' | 'dead' | 'unknown'
 export const NPC_STATUS: Record<NpcStatus, { label: string; className: string }> = {
   alive: { label: 'lebendig', className: 'bg-success/15 text-success border-success/40' },
-  missing: { label: 'vermisst', className: 'bg-amber-500/15 text-amber-500 border-amber-500/40' },
+  missing: { label: 'vermisst', className: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/40' },
   dead: { label: 'tot', className: 'bg-danger/15 text-danger border-danger/40' },
   unknown: { label: 'unbekannt', className: 'bg-muted/15 text-muted border-muted/40' },
 }

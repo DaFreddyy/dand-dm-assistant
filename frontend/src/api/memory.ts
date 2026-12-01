@@ -16,10 +16,10 @@ export type Backlink = S['Backlink']
 export type RuleRef = S['RuleRef']
 
 export const ATTITUDES: Record<AttitudeValue, { label: string; className: string; dot: string }> = {
-  allied: { label: 'verbündet', className: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500', dot: 'bg-emerald-500' },
-  friendly: { label: 'freundlich', className: 'border-lime-500/40 bg-lime-500/15 text-lime-500', dot: 'bg-lime-500' },
+  allied: { label: 'verbündet', className: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400', dot: 'bg-emerald-500' },
+  friendly: { label: 'freundlich', className: 'border-lime-500/40 bg-lime-500/15 text-lime-700 dark:text-lime-400', dot: 'bg-lime-500' },
   neutral: { label: 'neutral', className: 'border-muted/40 bg-muted/15 text-muted', dot: 'bg-muted' },
-  suspicious: { label: 'misstrauisch', className: 'border-amber-500/40 bg-amber-500/15 text-amber-500', dot: 'bg-amber-500' },
+  suspicious: { label: 'misstrauisch', className: 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-400', dot: 'bg-amber-500' },
   hostile: { label: 'feindselig', className: 'border-danger/40 bg-danger/15 text-danger', dot: 'bg-danger' },
 }
 

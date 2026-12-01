@@ -221,7 +221,7 @@ function PartyCard({ pc }: { pc: PC }) {
           {cur}
           <span className="text-sm font-normal text-muted"> / {max || '–'} TP</span>
         </span>
-        {temp > 0 && <span className="text-xs text-sky-400">+{temp} temporär</span>}
+        {temp > 0 && <span className="text-xs text-sky-700 dark:text-sky-300">+{temp} temporär</span>}
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded bg-panel-2">
         <div className={ratio > 0.5 ? 'h-full bg-success' : ratio > 0.25 ? 'h-full bg-amber-500' : 'h-full bg-danger'} style={{ width: `${ratio * 100}%` }} />

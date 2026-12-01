@@ -8,9 +8,9 @@ import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
 
 const KIND_CLASS: Record<string, string> = {
-  promise: 'text-sky-500 border-sky-500/40',
-  debt: 'text-amber-500 border-amber-500/40',
-  rumor: 'text-violet-400 border-violet-400/40',
+  promise: 'text-sky-700 dark:text-sky-400 border-sky-500/40',
+  debt: 'text-amber-700 dark:text-amber-400 border-amber-500/40',
+  rumor: 'text-violet-700 dark:text-violet-300 border-violet-400/40',
   consequence: 'text-danger border-danger/40',
 }
 
