@@ -16,7 +16,7 @@ export function PlayerView({ banner }: { banner?: React.ReactNode }) {
   const m = state?.mode === 'map' ? state.map : null
 
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-black text-white select-none">
+    <div className="player-stage fixed inset-0 z-[100] grid place-items-center overflow-hidden select-none">
       {m && (
         <div
           className="relative"
@@ -81,11 +81,11 @@ function InitiativeBoard({
     <aside
       aria-label="Initiative"
       className={cn(
-        'absolute flex flex-col gap-1.5 rounded-xl bg-black/75 p-3 backdrop-blur',
+        'player-board absolute flex flex-col gap-1.5 rounded-xl p-3 backdrop-blur',
         fullscreen ? 'inset-x-0 top-1/2 mx-auto w-[min(36rem,90vw)] -translate-y-1/2 text-xl' : 'top-3 right-3 w-72 text-base',
       )}
     >
-      <div className="px-1 text-sm font-semibold tracking-wide text-white/60 uppercase">Runde {initiative.round}</div>
+      <div className="px-1 font-display text-sm font-semibold tracking-widest text-amber-200/80 uppercase">Runde {initiative.round}</div>
       {initiative.combatants.map((c) => (
         <div
           key={c.id}
