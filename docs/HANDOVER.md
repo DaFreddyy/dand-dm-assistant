@@ -50,14 +50,43 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 
 ## 4. Offene Aufgaben (Priorität von oben nach unten)
 
-1. **Spieleransicht v2 (Rest)**: Porträts, Vorlesetexte, Handouts und Quests „an Spieler senden“ (Presentation-Modi erweitern; nur über `/api/player/*`, serverseitig filtern).
-2. **Restliche Phase 5** (`docs/ARCHITEKTUR.md` §5): Beziehungsgraph, Tags, Zeitleiste der In-Game-Daten, Import/Export (JSON/Markdown).
-3. **Optik und Bedienbarkeit** der UI überarbeiten – Fred will das ausdrücklich **nach** den Funktionen.
-4. **Stimmungsmusik** (Freds Wunsch): lizenzfreie Hintergrundmusik passend zur Stimmung (Kampf, Taverne, Dungeon …), offline: gebündelte CC0/lizenzfreie Tracks + eigene Ordner, Zuordnung zu Szenen/Stimmungen, Überblenden. Lizenzen der Tracks dokumentieren.
-5. Optional: Code-Signatur der exe (Windows-Warnung), lokale KI-Hilfen.
-6. Kleinigkeit: In `CURRENT_PHASE` (`frontend/src/modules.ts`) steht 4; Modul „Regeln“ ist per `ready: true` ohne „P5“-Hinweis. Erst auf 5 setzen, wenn Phase 5 komplett ist.
+Fred plant diese Aufgaben in einer neuen Session ein. Jede Aufgabe als eigener Branch + PR.
+**Design-Arbeit (4.1) nicht selbst mergen** – Fred prüft sie anhand der Screenshots. Funktionale Aufgaben
+dürfen nach grüner CI gemergt werden, wenn Fred es beim Planen nicht anders sagt.
 
-**Nicht machen:** Spielerhandbuch (gekauftes Buch) einscannen/einbauen – urheberrechtlich nicht drin, Repo ist öffentlich. Alternativen besprochen: SRD-Inhalte (erledigt), Seitenverweise „SHB S. x“ und eigene Notizen als Hausregeln (noch offen, falls Fred es möchte).
+### 4.1 Optische Überarbeitung: „Holz-Design“ (zuerst)
+
+Freds Wunsch wörtlich: *„es sieht nicht stimmig aus, es sollte schöner sein, irgendwie mit Holzdesign, das zu D&D passt, und nicht so grau-technisch – und dabei trotzdem gut benutzbar und übersichtlich sein.“*
+
+Gestaltungsrichtung:
+- **Dunkles Standard-Thema „Taverne“**: warme Holztöne (dunkles Nussbaum/Eiche) für Seitenleiste, Kopfzeilen, Tabs und Rahmen; Inhaltsflächen ruhig und lesbar (dunkles, warmes Braun statt Grau).
+- **Helles Thema „Pergament“**: cremefarbenes Papier, braune Schrift, Holzleiste.
+- Beide Themen über die vorhandenen Theme-Tokens in `frontend/src/index.css` (`bg`, `panel`, `panel-2`, `border`, `fg`, `muted`, `accent` …), damit alle Seiten automatisch folgen.
+- Holzmaserung **dezent und nur auf Rahmenflächen** (CSS-Verläufe oder kleine mitgelieferte SVG/PNG-Textur), nie hinter Fließtext.
+- Akzent: Messing/Gold oder tiefes Rot statt Signalrot; Gefahr/Erfolg bleiben klar unterscheidbar.
+- Schrift: stimmige Serifenschrift für Überschriften (z. B. Cinzel, EB Garamond, Alegreya – OFL) und gut lesbare Schrift für Text/Zahlen (tabellarische Ziffern behalten). **Lokal bündeln** (z. B. `@fontsource`-Pakete), keine Web-Fonts/CDNs. Lizenzen im README nennen.
+- Mitziehen: Buttons, Eingabefelder, Karten, Modals, Regel-Kategoriefarben (`rule-cat-*`), Stat-Block, Initiative-Tracker, Spieleransicht/Präsentationsfenster, Toasts, Kommandopalette.
+- **Benutzbarkeit vor Optik**: Kontrast mind. WCAG AA, sichtbare Fokus-Ringe, Informationsdichte am Spieltisch nicht verringern, keine Funktionsänderungen, Tastenkürzel unverändert.
+
+Vorgehen: Vorher-Screenshots (Übersicht, NPC mit Stat-Block, Regeln, Spieltisch mit Initiative, Spieleransicht) → umsetzen in kleinen Commits → Nachher-Screenshots in beiden Themen, kritisch prüfen und nachbessern → alle Prüfungen (§7) → Texturen/Schriften landen über den Vite-Build in `frontend/dist` (und damit in der exe) → Screenshots unter `docs/screenshots/` ablegen und im PR zeigen → PR öffnen, **nicht mergen**.
+
+### 4.2 Spieleransicht v2 (Rest)
+Porträts, Vorlesetexte, Handouts und Quests „an Spieler senden“ (Presentation-Modi erweitern; nur über `/api/player/*`, serverseitig filtern; Umschalter auch in F9 wie bei der Initiative).
+
+### 4.3 Restliche Phase 5 (`docs/ARCHITEKTUR.md` §5)
+Beziehungsgraph, Tags, Zeitleiste der In-Game-Daten, Import/Export (JSON/Markdown).
+
+### 4.4 Stimmungsmusik (Freds Wunsch)
+Lizenzfreie Hintergrundmusik passend zur Stimmung (Kampf, Taverne, Dungeon, Wildnis …), komplett offline: gebündelte CC0/lizenzfreie Tracks plus eigene Ordner, Zuordnung zu Szenen bzw. Stimmungen, Überblenden, Lautstärke, Tastenkürzel. Lizenzen jedes Tracks dokumentieren; Dateigröße der exe im Blick behalten (ggf. Musik als optionalen Download/Ordner statt in der exe).
+
+### 4.5 Kleinere Optimierungen
+- Initiative: Im Tracker anzeigen, unter welchem Namen die Spieler einen NPC sehen („Unbekannte Gestalt“), und den NPC dort direkt als bekannt/Gegner-Vorlage markieren können.
+- Initiative: leere Werte bei Charakteren ohne TP/RK verständlicher darstellen (Hinweis „im Charakterbogen eintragen“ statt „0 / –“).
+- Optional, falls Fred es möchte: Seitenverweise aufs Spielerhandbuch („SHB S. x“) an Regelkarten und eigene Notizen als Hausregeln – **ohne Buchtext**.
+- `CURRENT_PHASE` (`frontend/src/modules.ts`) steht auf 4; erst auf 5 setzen, wenn Phase 5 komplett ist (Modul „Regeln“ ist per `ready: true` ohne „P5“-Hinweis).
+- Optional: Code-Signatur der exe (Windows-Warnung), lokale KI-Hilfen.
+
+**Nicht machen:** Spielerhandbuch (gekauftes Buch) einscannen/einbauen – urheberrechtlich nicht drin, Repo ist öffentlich.
 
 ## 5. Bekannte Fallstricke (bereits gelöst – nicht wiederholen)
 
