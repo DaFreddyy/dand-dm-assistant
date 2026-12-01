@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc -b",
     "gen:api": "cd ../backend && uv run -q python -m app.export_openapi > ../frontend/openapi.json && cd ../frontend && openapi-typescript openapi.json -o src/api/schema.ts --default-non-nullable false",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sync:rules": "node scripts/sync-rules.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
@@ -27,6 +28,7 @@
     "clsx": "^2.1.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.85.0",
+    "minisearch": "^7.2.0",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
