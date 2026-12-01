@@ -60,6 +60,15 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (Regeln 2024), Quests, Belohnungen, Sitzungsmodus
 - [ ] Phase 5 – Vollausbau; erledigt: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC
 
+## Design & Schriften
+Zwei Themen, umschaltbar unten in der Seitenleiste: **„Taverne“** (dunkel, Standard) und **„Pergament“** (hell). Holzrahmen für Seitenleiste, Tab-Leiste und Dialogköpfe, Messing als Akzentfarbe. Farben stehen als Tokens in `frontend/src/index.css`; `cd frontend && pnpm check:contrast` prüft sie gegen WCAG AA (läuft auch in `pnpm test`). Screenshots: `docs/screenshots/holz-design/`.
+
+Schriften (lokal gebündelt über `@fontsource`, keine Web-Fonts):
+- [Cinzel](https://github.com/NDISCOVER/Cinzel-Font) – Copyright 2020 The Cinzel Project Authors, SIL Open Font License 1.1
+- [Alegreya](https://github.com/huertatipografica/Alegreya) – Copyright 2011 The Alegreya Project Authors, SIL Open Font License 1.1
+
+Die Holzmaserung (`frontend/src/assets/wood-grain-*.svg`) ist ein eigener SVG-Rauschfilter ohne fremdes Bildmaterial.
+
 ## Regeldaten & Lizenz
 Das Regelwerk (Modul „Regeln“, `Alt+R`) stammt aus dem Repo [dand-rule-assistant](https://github.com/DaFreddyy/dand-rule-assistant) und wird mit `cd frontend && pnpm sync:rules <pfad-zum-regel-repo>` aktualisiert. Quellen und Bereinigungen: `frontend/src/rules/srd/QUELLEN.md`.
 

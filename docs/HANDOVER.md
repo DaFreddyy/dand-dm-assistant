@@ -56,6 +56,8 @@ dürfen nach grüner CI gemergt werden, wenn Fred es beim Planen nicht anders sa
 
 ### 4.1 Optische Überarbeitung: „Holz-Design“ (zuerst)
 
+> **Stand:** umgesetzt auf Branch `design/holz-design`, PR offen – wartet auf Freds Prüfung (nicht selbst mergen). Screenshots: `docs/screenshots/holz-design/`.
+
 Freds Wunsch wörtlich: *„es sieht nicht stimmig aus, es sollte schöner sein, irgendwie mit Holzdesign, das zu D&D passt, und nicht so grau-technisch – und dabei trotzdem gut benutzbar und übersichtlich sein.“*
 
 Gestaltungsrichtung:
