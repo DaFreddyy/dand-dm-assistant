@@ -12,6 +12,9 @@ interface RulesState {
   overlayRuleId: string | null
   /** am Spieltisch angeheftete Regeln (zusätzlich zu den #-Verweisen der aktiven Szene) */
   pins: string[]
+  /** geöffnete Hausregel im Editor (DB-ID) */
+  editing: number | null
+  editHouseRule: (id: number | null) => void
   togglePin: (id: string) => void
   clearPins: () => void
   setLang: (lang: Lang) => void
@@ -32,6 +35,8 @@ export const useRules = create<RulesState>()(
       overlayOpen: false,
       overlayRuleId: null,
       pins: [],
+      editing: null,
+      editHouseRule: (editing) => set({ editing }),
       togglePin: (id) => {
         const pins = get().pins
         set({ pins: pins.includes(id) ? pins.filter((p) => p !== id) : [...pins, id].slice(-MAX_PINS) })

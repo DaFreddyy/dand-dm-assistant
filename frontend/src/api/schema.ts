@@ -962,6 +962,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/house-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List House Rules */
+        get: operations["list_house_rules_api_campaigns__campaign_id__house_rules_get"];
+        put?: never;
+        /** Create House Rule */
+        post: operations["create_house_rule_api_campaigns__campaign_id__house_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/house-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get House Rule */
+        get: operations["get_house_rule_api_house_rules__rule_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete House Rule */
+        delete: operations["delete_house_rule_api_house_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update House Rule */
+        patch: operations["update_house_rule_api_house_rules__rule_id__patch"];
+        trace?: never;
+    };
+    "/api/house-rules/{rule_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore House Rule */
+        post: operations["restore_house_rule_api_house_rules__rule_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/search": {
         parameters: {
             query?: never;
@@ -1214,7 +1268,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule";
             /** Id */
             id: number;
             /** Title */
@@ -1353,6 +1407,119 @@ export interface components {
             status: "ok";
             /** Version */
             version: string;
+        };
+        /** HouseRuleCreate */
+        HouseRuleCreate: {
+            /**
+             * Lang
+             * @default de
+             * @enum {string}
+             */
+            lang?: "de" | "en";
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category?: "condition" | "action" | "rule" | "spell" | "equipment" | "magic_item" | "weapon_mastery" | "creature" | "other";
+            /** Subcategory */
+            subcategory?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Details */
+            details?: string | null;
+            /**
+             * Aliases
+             * @default []
+             */
+            aliases?: string[];
+            /** Overrides */
+            overrides?: string | null;
+            /**
+             * Override Mode
+             * @default supplement
+             * @enum {string}
+             */
+            override_mode?: "replace" | "supplement";
+            /** Author */
+            author?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** HouseRuleOut */
+        HouseRuleOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Lang
+             * @default de
+             * @enum {string}
+             */
+            lang?: "de" | "en";
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category?: "condition" | "action" | "rule" | "spell" | "equipment" | "magic_item" | "weapon_mastery" | "creature" | "other";
+            /** Subcategory */
+            subcategory?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Details */
+            details?: string | null;
+            /**
+             * Aliases
+             * @default []
+             */
+            aliases?: string[];
+            /** Overrides */
+            overrides?: string | null;
+            /**
+             * Override Mode
+             * @default supplement
+             * @enum {string}
+             */
+            override_mode?: "replace" | "supplement";
+            /** Author */
+            author?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** HouseRuleUpdate */
+        HouseRuleUpdate: {
+            /** Lang */
+            lang?: ("de" | "en") | null;
+            /** Category */
+            category?: ("condition" | "action" | "rule" | "spell" | "equipment" | "magic_item" | "weapon_mastery" | "creature" | "other") | null;
+            /** Subcategory */
+            subcategory?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Details */
+            details?: string | null;
+            /** Aliases */
+            aliases?: string[] | null;
+            /** Overrides */
+            overrides?: string | null;
+            /** Override Mode */
+            override_mode?: ("replace" | "supplement") | null;
+            /** Author */
+            author?: string | null;
+            /** Title */
+            title?: string | null;
         };
         /** InteractionCreate */
         InteractionCreate: {
@@ -2695,7 +2862,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule";
             /** Id */
             id: number;
             /** Title */
@@ -5871,11 +6038,203 @@ export interface operations {
             };
         };
     };
+    list_house_rules_api_campaigns__campaign_id__house_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseRuleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_house_rule_api_campaigns__campaign_id__house_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HouseRuleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_house_rule_api_house_rules__rule_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_house_rule_api_house_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_house_rule_api_house_rules__rule_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HouseRuleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_house_rule_api_house_rules__rule_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     search_api_campaigns__campaign_id__search_get: {
         parameters: {
             query: {
                 q: string;
-                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest")[];
+                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule")[];
                 limit?: number;
             };
             header?: never;
@@ -5909,7 +6268,7 @@ export interface operations {
     backlinks_api_campaigns__campaign_id__backlinks_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule";
                 id: number;
             };
             header?: never;
@@ -5943,7 +6302,7 @@ export interface operations {
     rule_refs_api_campaigns__campaign_id__rule_refs_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule";
                 id: number;
             };
             header?: never;

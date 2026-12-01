@@ -17,6 +17,7 @@ export type EntityType =
   | 'adventure'
   | 'scene'
   | 'quest'
+  | 'house_rule'
 
 export interface Segment {
   text?: string
@@ -106,6 +107,8 @@ export function entityPath(type: string, id: string | number): string | null {
       return `/szenen/${id}`
     case 'quest':
       return `/quests/${id}`
+    case 'house_rule':
+      return `/regeln?id=${encodeURIComponent(`custom:house/${id}`)}`
     case 'interaction':
       return `/gedaechtnis?eintrag=${id}`
     case 'thread':
@@ -127,4 +130,5 @@ export const ENTITY_LABEL: Record<EntityType, string> = {
   adventure: 'Abenteuer',
   scene: 'Szene',
   quest: 'Quest',
+  house_rule: 'Hausregel',
 }

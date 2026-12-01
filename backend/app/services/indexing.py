@@ -22,6 +22,7 @@ from app.models import (
     Faction,
     GameMap,
     GameSession,
+    HouseRule,
     Interaction,
     Location,
     Quest,
@@ -42,6 +43,7 @@ ENTITY_TYPES = {
     "adventure",
     "scene",
     "quest",
+    "house_rule",
 }
 SCENE_TYPE_LABELS = {
     "combat": "Kampf",
@@ -191,6 +193,10 @@ SPECS: dict[type, tuple[str, Spec]] = {
             lambda o: QUEST_LABELS.get(o.type, "Quest"),
             ("description", "player_description", "dm_notes"),
         ),
+    ),
+    HouseRule: (
+        "house_rule",
+        Spec(lambda o: o.title, lambda o: "Hausregel", ("summary", "details")),
     ),
     Thread: (
         "thread",

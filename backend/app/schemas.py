@@ -222,6 +222,7 @@ EntityType = Literal[
     "adventure",
     "scene",
     "quest",
+    "house_rule",
 ]
 
 
@@ -646,3 +647,48 @@ class SessionCloseIn(BaseModel):
 class SessionCloseOut(BaseModel):
     session: SessionOut
     backup_file: str | None
+
+
+# ---------------------------------------------------------------- Phase 5: Regeln
+
+RuleLang = Literal["de", "en"]
+RuleCategoryKey = Literal[
+    "condition",
+    "action",
+    "rule",
+    "spell",
+    "equipment",
+    "magic_item",
+    "weapon_mastery",
+    "creature",
+    "other",
+]
+OverrideMode = Literal["replace", "supplement"]
+
+
+class HouseRuleFields(BaseModel):
+    lang: RuleLang = "de"
+    category: RuleCategoryKey = "other"
+    subcategory: str | None = Field(default=None, max_length=100)
+    summary: str | None = None
+    details: str | None = None
+    aliases: list[str] = []
+    overrides: str | None = Field(default=None, max_length=200)
+    override_mode: OverrideMode = "supplement"
+    author: str | None = Field(default=None, max_length=200)
+
+
+class HouseRuleCreate(HouseRuleFields):
+    title: str = Name()
+
+
+class HouseRuleUpdate(HouseRuleFields):
+    title: str | None = Name(required=False)
+    lang: RuleLang | None = None  # type: ignore[assignment]
+    category: RuleCategoryKey | None = None  # type: ignore[assignment]
+    aliases: list[str] | None = None  # type: ignore[assignment]
+    override_mode: OverrideMode | None = None  # type: ignore[assignment]
+
+
+class HouseRuleOut(HouseRuleFields, _Meta):
+    title: str

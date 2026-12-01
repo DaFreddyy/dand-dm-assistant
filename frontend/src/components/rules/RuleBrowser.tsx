@@ -1,4 +1,4 @@
-import { Languages, Pin, Search } from 'lucide-react'
+import { FileUp, Home, Languages, Pencil, Pin, Plus, Search } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { FILTERS } from '@/rules/labels'
 import type { RuleFilter, RuleHit } from '@/rules/search'
@@ -6,8 +6,10 @@ import { useRulebooks } from '@/rules/useRulebooks'
 import type { Rule } from '@/rules/types'
 import { cn } from '@/lib/utils'
 import { useRules } from '@/stores/rules'
-import { Kbd } from '@/components/ui'
+import { Button, Kbd } from '@/components/ui'
+import { houseRuleDbId } from '@/rules/houseRules'
 import { PinButton } from './PinButton'
+import { useHouseRuleActions } from './useHouseRuleActions'
 import { RuleCard, RuleCategoryPill } from './RuleCard'
 
 const LIMIT = 60
@@ -29,7 +31,9 @@ export function RuleBrowser({
   cardActions?: (rule: Rule) => ReactNode
 }) {
   const books = useRulebooks()
-  const { lang, toggleLang, showOther, toggleOther, pins, togglePin } = useRules()
+  const { lang, toggleLang, showOther, toggleOther, pins, togglePin, editHouseRule } = useRules()
+  const houseActions = useHouseRuleActions()
+  const fileRef = useRef<HTMLInputElement>(null)
   const book = books[lang]
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<RuleFilter>(null)
@@ -50,7 +54,11 @@ export function RuleBrowser({
   const { hits, counts, prefixFilter } = useMemo(() => {
     const { filter: prefixFilter } = book.search.splitInput(deferred)
     const all: RuleHit[] = deferred.trim()
-      ? book.search.search(deferred, { limit: 500, preferred: new Set(pins) })
+      ? book.search.search(deferred, {
+          limit: 500,
+          // angeheftete Regeln und Hausregeln leicht bevorzugen
+          preferred: new Set([...pins, ...[...book.houseRulesFor.values()].flat().map((r) => r.id)]),
+        })
       : filter
         ? book.search.search('', { filter, limit: 2000 })
         : []
@@ -112,6 +120,33 @@ export function RuleBrowser({
             className="min-w-0 flex-1 bg-transparent py-2.5 text-sm outline-none placeholder:text-muted"
           />
           <button
+            onClick={() => void houseActions.start()}
+            title="Neue Hausregel"
+            aria-label="Neue Hausregel"
+            className="rounded p-1 text-muted hover:bg-panel-2 hover:text-fg"
+          >
+            <Plus className="size-4" />
+          </button>
+          <button
+            onClick={() => fileRef.current?.click()}
+            title="Hausregeln importieren (JSON aus dem Regel-Assistenten)"
+            aria-label="Hausregeln importieren"
+            className="rounded p-1 text-muted hover:bg-panel-2 hover:text-fg"
+          >
+            <FileUp className="size-4" />
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) void houseActions.importFile(file)
+              e.target.value = ''
+            }}
+          />
+          <button
             onClick={toggleLang}
             title="Regelsprache wechseln (Strg+L)"
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold text-muted hover:bg-panel-2 hover:text-fg"
@@ -154,6 +189,7 @@ export function RuleBrowser({
                 )}
               >
                 <span className="min-w-0 flex-1 truncate">{h.titel}</span>
+                {h.house && <Home className="size-3 text-accent" aria-label="Hausregel" />}
                 {pins.includes(h.id) && <Pin className="size-3 text-accent" aria-label="angeheftet" />}
                 {h.concentration && <span className="text-[10px] font-semibold text-muted" title="Konzentration">K</span>}
                 {h.ritual && <span className="text-[10px] font-semibold text-muted" title="Ritual">R</span>}
@@ -189,6 +225,15 @@ export function RuleBrowser({
             actions={
               <>
                 {cardActions?.(rule)}
+                {houseRuleDbId(rule.id) ? (
+                  <Button size="sm" onClick={() => editHouseRule(houseRuleDbId(rule.id))}>
+                    <Pencil className="size-4" /> Bearbeiten
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={() => void houseActions.start(rule)} title="Hausregel zu dieser Regel anlegen">
+                    <Home className="size-4" /> Hausregel
+                  </Button>
+                )}
                 <PinButton ruleId={rule.id} />
               </>
             }

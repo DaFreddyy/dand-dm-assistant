@@ -1,8 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render as rtlRender, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useRules } from '@/stores/rules'
 import { RuleBrowser } from './RuleBrowser'
 
+const render = (ui: ReactElement) => rtlRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>)
 const search = (text: string) => fireEvent.change(screen.getByLabelText('Regel suchen'), { target: { value: text } })
 const card = () => document.querySelector('article[data-rule-id]')
 

@@ -8,6 +8,8 @@ import { WelcomePage } from '@/pages/WelcomePage'
 import { usePresent } from '@/api/world'
 import { PlayerView } from '@/components/PlayerView'
 import { useHotkey } from '@/hooks/useHotkey'
+import { HouseRuleEditor } from '@/components/rules/HouseRuleEditor'
+import { HouseRulesSync } from '@/components/rules/HouseRulesSync'
 import { RuleHoverPreview } from '@/components/rules/RuleHoverPreview'
 import { RuleOverlay } from '@/components/rules/RuleOverlay'
 import { prepareRuleSearchWhenIdle } from '@/rules/useRulebooks'
@@ -98,6 +100,8 @@ export function AppShell() {
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <RuleOverlay />
+      <HouseRuleEditor />
+      <HouseRulesSync />
       <RuleHoverPreview />
       <Toaster />
       <MentionMenu />
