@@ -77,3 +77,20 @@ body {
 .rich-text .suggestion {
   @apply rounded bg-panel-2;
 }
+
+/* Vorlesetext-Feld im Pergament-Look */
+.read-aloud-field .rich-text {
+  @apply font-serif text-[15px] italic;
+}
+.read-aloud-field > div > div {
+  @apply border-l-4 border-l-accent bg-panel-2;
+}
+
+/* Karten */
+.leaflet-container {
+  @apply bg-bg font-sans;
+}
+.map-pin {
+  background: transparent;
+  border: none;
+}

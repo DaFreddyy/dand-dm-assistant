@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useNpcs, usePcs } from '@/api/entities'
 import { type Interaction, type InteractionFilters, useInteractions, useSessions } from '@/api/memory'
+import { useLocations } from '@/api/world'
 import { Portrait } from '@/components/Portrait'
 import { RichTextView } from '@/components/RichText'
 import { Button } from '@/components/ui'
@@ -19,12 +20,14 @@ export function Timeline({ filters = {}, emptyText }: { filters?: InteractionFil
   const { data: sessions = [] } = useSessions(cid)
   const { data: npcs = [] } = useNpcs(cid)
   const { data: pcs = [] } = usePcs(cid)
+  const { data: locations = [] } = useLocations(cid)
   const [params] = useSearchParams()
   const highlight = Number(params.get('eintrag')) || null
 
   const sessionById = useMemo(() => new Map(sessions.map((s) => [s.id, s])), [sessions])
   const npcById = useMemo(() => new Map(npcs.map((n) => [n.id, n])), [npcs])
   const pcById = useMemo(() => new Map(pcs.map((p) => [p.id, p])), [pcs])
+  const locationName = useMemo(() => new Map(locations.map((l) => [l.id, l.name])), [locations])
 
   const groups = useMemo(() => {
     const out: { key: string; sessionId: number | null; items: Interaction[] }[] = []
@@ -68,6 +71,7 @@ export function Timeline({ filters = {}, emptyText }: { filters?: InteractionFil
                   key={i.id}
                   interaction={i}
                   highlighted={i.id === highlight}
+                  locationName={i.location_id ? locationName.get(i.location_id) : undefined}
                   npcs={i.npc_ids?.map((id) => npcById.get(id)).filter((n) => n !== undefined) ?? []}
                   pcs={i.pc_ids?.map((id) => pcById.get(id)).filter((p) => p !== undefined) ?? []}
                 />
@@ -85,7 +89,9 @@ function InteractionCard({
   npcs,
   pcs,
   highlighted,
+  locationName,
 }: {
+  locationName?: string
   interaction: Interaction
   npcs: { id: number; name: string; portrait_media_id?: number | null }[]
   pcs: { id: number; name: string }[]
@@ -119,9 +125,16 @@ function InteractionCard({
           <RichTextView value={i.summary} className="text-sm" />
           {i.details && <RichTextView value={i.details} className="mt-1 text-xs text-muted" />}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-            {i.place && (
+            {(locationName || i.place) && (
               <span className="inline-flex items-center gap-1">
-                <MapPin className="size-3" /> {i.place}
+                <MapPin className="size-3" />
+                {locationName && (
+                  <Link to={`/orte/${i.location_id}`} className="hover:text-accent">
+                    {locationName}
+                  </Link>
+                )}
+                {locationName && i.place && ' · '}
+                {i.place}
               </span>
             )}
             {i.ingame_date && <span>{i.ingame_date}</span>}

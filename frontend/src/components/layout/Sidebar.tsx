@@ -1,4 +1,5 @@
-import { Moon, Plus, Radio, Search, Sun } from 'lucide-react'
+import { Moon, MonitorPlay, MonitorUp, Plus, Radio, Search, Sun } from 'lucide-react'
+import { openPresentationWindow, usePlayerState } from '@/api/world'
 import { useState } from 'react'
 import { NavLink } from 'react-router'
 import { useCampaigns } from '@/api/campaigns'
@@ -6,12 +7,14 @@ import { Button, Kbd } from '@/components/ui'
 import { NewCampaignDialog } from '@/components/NewCampaignDialog'
 import { cn } from '@/lib/utils'
 import { CURRENT_PHASE, MODULES } from '@/modules'
-import { useApp } from '@/stores/app'
+import { useApp, usePlayerMode } from '@/stores/app'
 
 export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const { campaignId, setCampaign, theme, toggleTheme } = useApp()
   const { data: campaigns = [] } = useCampaigns()
   const [newOpen, setNewOpen] = useState(false)
+  const togglePlayer = usePlayerMode((s) => s.toggle)
+  const { data: player } = usePlayerState(5000)
 
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-panel">
@@ -70,6 +73,22 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
       </nav>
 
       <div className="space-y-1 border-t border-border p-2">
+        <button
+          onClick={togglePlayer}
+          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg"
+        >
+          <MonitorPlay className="size-4" />
+          <span className="flex-1 text-left">Spieleransicht</span>
+          {player?.mode === 'map' && <span className="size-2 rounded-full bg-success" title={`Gezeigt: ${player.map?.name}`} />}
+          <Kbd>F9</Kbd>
+        </button>
+        <button
+          onClick={openPresentationWindow}
+          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg"
+        >
+          <MonitorUp className="size-4" />
+          Präsentationsfenster
+        </button>
         <button
           disabled
           title="Kommt in Phase 4"

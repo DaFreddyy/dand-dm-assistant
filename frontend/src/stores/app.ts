@@ -38,3 +38,10 @@ export const useApp = create<AppState>()(
     { name: 'dm-assistant-ui' },
   ),
 )
+
+/** Nicht gespeichert: Spieleransicht im Hauptfenster (F9). Nach Neustart immer aus. */
+export const usePlayerMode = create<{ on: boolean; toggle: () => void; set: (on: boolean) => void }>()((set, get) => ({
+  on: false,
+  toggle: () => set({ on: !get().on }),
+  set: (on) => set({ on }),
+}))

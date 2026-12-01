@@ -5,7 +5,11 @@ import { MentionMenu } from '@/components/MentionMenu'
 import { QuickCapture } from '@/components/QuickCapture'
 import { Toaster } from '@/components/Toaster'
 import { WelcomePage } from '@/pages/WelcomePage'
-import { useApp } from '@/stores/app'
+import { usePresent } from '@/api/world'
+import { PlayerView } from '@/components/PlayerView'
+import { useHotkey } from '@/hooks/useHotkey'
+import { useApp, usePlayerMode } from '@/stores/app'
+import { useToasts } from '@/stores/toast'
 import { CommandPalette } from './CommandPalette'
 import { ContextPanel } from './ContextPanel'
 import { Sidebar } from './Sidebar'
@@ -15,6 +19,11 @@ export function AppShell() {
   const { theme, campaignId, setCampaign, contextPanelOpen } = useApp()
   const campaigns = useCampaigns()
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const playerMode = usePlayerMode()
+  const present = usePresent()
+  const toast = useToasts((s) => s.show)
+  useHotkey('f9', playerMode.toggle)
+  useHotkey('alt+b', () => present.mutate({ mode: 'blank' }, { onSuccess: () => toast('Schwarzbild für die Spieler') }))
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -49,6 +58,21 @@ export function AppShell() {
   }
   if (campaigns.isPending) return null
   if (campaigns.data.length === 0) return <WelcomePage />
+
+  if (playerMode.on) {
+    return (
+      <PlayerView
+        banner={
+          <button
+            onClick={() => playerMode.set(false)}
+            className="fixed top-2 right-2 rounded bg-white/10 px-2 py-1 text-[11px] text-white/50 hover:text-white"
+          >
+            SPIELERANSICHT · F9 zurück
+          </button>
+        }
+      />
+    )
+  }
 
   return (
     <div className="flex h-full">

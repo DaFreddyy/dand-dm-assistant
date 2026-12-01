@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
 import { useMentionMenu } from '@/stores/mentionMenu'
 
-const MENTION_TYPES: SearchHit['type'][] = ['pc', 'npc', 'faction', 'session']
+const MENTION_TYPES: SearchHit['type'][] = ['pc', 'npc', 'faction', 'location', 'map', 'session']
 
 /**
  * Textfeld mit @-Erwähnungen. Tippe „@“ und einen Namen – der Verweis wird als

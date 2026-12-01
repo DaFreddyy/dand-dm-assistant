@@ -12,6 +12,7 @@ import {
   useUpdateInteraction,
 } from '@/api/memory'
 import { EntityPicker } from '@/components/EntityPicker'
+import { LocationSelect } from '@/components/LocationSelect'
 import { Toggle } from '@/components/fields'
 import { RichTextEditor } from '@/components/RichText'
 import { Button, Input, Kbd, Label, Modal } from '@/components/ui'
@@ -58,6 +59,7 @@ function CaptureForm() {
   // undefined = noch nicht gewählt → Vorgabe bzw. jüngste Sitzung
   const [sessionChoice, setSessionId] = useState<number | null | undefined>(editing ? editing.session_id : defaults.session_id)
   const [place, setPlace] = useState(editing?.place ?? '')
+  const [locationId, setLocationId] = useState<number | null>(editing?.location_id ?? null)
   const [npcIds, setNpcIds] = useState<number[]>(editing?.npc_ids ?? defaults.npc_ids ?? [])
   const [pcIds, setPcIds] = useState<number[]>(editing?.pc_ids ?? defaults.pc_ids ?? [])
   const [wholeParty, setWholeParty] = useState(editing?.whole_party ?? !(defaults.pc_ids?.length))
@@ -85,6 +87,7 @@ function CaptureForm() {
     const base = {
       session_id: sessionId,
       place: place || null,
+      location_id: locationId,
       whole_party: wholeParty,
       summary,
       details,
@@ -143,9 +146,13 @@ function CaptureForm() {
           </select>
         </div>
         <div>
-          <Label htmlFor="cap-place">Ort</Label>
-          <Input id="cap-place" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="z. B. Phandalin, Steinhügel-Gasthaus" />
+          <Label htmlFor="cap-location">Ort</Label>
+          <LocationSelect id="cap-location" value={locationId} onChange={setLocationId} emptyLabel="– Ort wählen –" />
         </div>
+      </div>
+      <div>
+        <Label htmlFor="cap-place">Ort-Zusatz (optional)</Label>
+        <Input id="cap-place" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="z. B. am Brunnen – oder ein Ort, der noch nicht angelegt ist" />
       </div>
 
       <div>

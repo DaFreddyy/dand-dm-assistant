@@ -460,6 +460,253 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Locations
+         * @description Alle Orte flach – der Baum wird im Frontend über parent_id aufgebaut.
+         */
+        get: operations["list_locations_api_campaigns__campaign_id__locations_get"];
+        put?: never;
+        /** Create Location */
+        post: operations["create_location_api_campaigns__campaign_id__locations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/locations/{location_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Location */
+        get: operations["get_location_api_locations__location_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Location
+         * @description Papierkorb. Unterorte bleiben erhalten und hängen dann an der obersten Ebene.
+         */
+        delete: operations["delete_location_api_locations__location_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Location */
+        patch: operations["update_location_api_locations__location_id__patch"];
+        trace?: never;
+    };
+    "/api/locations/{location_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Location */
+        post: operations["restore_location_api_locations__location_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/maps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Maps */
+        get: operations["list_maps_api_campaigns__campaign_id__maps_get"];
+        put?: never;
+        /** Create Map */
+        post: operations["create_map_api_campaigns__campaign_id__maps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{map_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Map */
+        get: operations["get_map_api_maps__map_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Map */
+        delete: operations["delete_map_api_maps__map_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Map */
+        patch: operations["update_map_api_maps__map_id__patch"];
+        trace?: never;
+    };
+    "/api/maps/{map_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Map */
+        post: operations["restore_map_api_maps__map_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{map_id}/pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Pin */
+        post: operations["create_pin_api_maps__map_id__pins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pins/{pin_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Pin
+         * @description Ersetzt den Pin komplett (verschieben, umbenennen, Ziel ändern).
+         */
+        put: operations["update_pin_api_pins__pin_id__put"];
+        post?: never;
+        /** Delete Pin */
+        delete: operations["delete_pin_api_pins__pin_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{map_id}/reveals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Reveal */
+        post: operations["add_reveal_api_maps__map_id__reveals_post"];
+        /**
+         * Clear Reveals
+         * @description Alles wieder verdecken.
+         */
+        delete: operations["clear_reveals_api_maps__map_id__reveals_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reveals/{reveal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Reveal */
+        delete: operations["delete_reveal_api_reveals__reveal_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/presentation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Present
+         * @description DM: Karte an die Spieler senden oder Schwarzbild.
+         */
+        post: operations["present_api_presentation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/player/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Player State */
+        get: operations["player_state_api_player_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/player/map-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Player Map Image
+         * @description Bild der gerade gezeigten Karte – andere Karten sind hier nicht abrufbar.
+         */
+        get: operations["player_map_image_api_player_map_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/search": {
         parameters: {
             query?: never;
@@ -582,7 +829,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map";
             /** Id */
             id: number;
             /** Title */
@@ -726,6 +973,8 @@ export interface components {
         InteractionCreate: {
             /** Session Id */
             session_id?: number | null;
+            /** Location Id */
+            location_id?: number | null;
             /** Place */
             place?: string | null;
             /** Ingame Date */
@@ -778,6 +1027,8 @@ export interface components {
             updated_at: string;
             /** Session Id */
             session_id?: number | null;
+            /** Location Id */
+            location_id?: number | null;
             /** Place */
             place?: string | null;
             /** Ingame Date */
@@ -808,6 +1059,8 @@ export interface components {
         InteractionUpdate: {
             /** Session Id */
             session_id?: number | null;
+            /** Location Id */
+            location_id?: number | null;
             /** Place */
             place?: string | null;
             /** Ingame Date */
@@ -822,6 +1075,282 @@ export interface components {
             npc_ids?: number[] | null;
             /** Pc Ids */
             pc_ids?: number[] | null;
+        };
+        /** LocationCreate */
+        LocationCreate: {
+            /** Parent Id */
+            parent_id?: number | null;
+            /**
+             * Type
+             * @default other
+             * @enum {string}
+             */
+            type?: "world" | "region" | "city" | "area" | "building" | "dungeon" | "room" | "other";
+            /** Read Aloud */
+            read_aloud?: string | null;
+            /** Visible Details */
+            visible_details?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order?: number;
+            /**
+             * Known To Players
+             * @default false
+             */
+            known_to_players?: boolean;
+            /**
+             * Secrets
+             * @default []
+             */
+            secrets?: components["schemas"]["LocationSecretIO"][];
+            /** Name */
+            name: string;
+        };
+        /** LocationOut */
+        LocationOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Parent Id */
+            parent_id?: number | null;
+            /**
+             * Type
+             * @default other
+             * @enum {string}
+             */
+            type?: "world" | "region" | "city" | "area" | "building" | "dungeon" | "room" | "other";
+            /** Read Aloud */
+            read_aloud?: string | null;
+            /** Visible Details */
+            visible_details?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order?: number;
+            /**
+             * Known To Players
+             * @default false
+             */
+            known_to_players?: boolean;
+            /**
+             * Secrets
+             * @default []
+             */
+            secrets?: components["schemas"]["LocationSecretIO"][];
+            /** Name */
+            name: string;
+        };
+        /** LocationSecretIO */
+        LocationSecretIO: {
+            /** Description */
+            description: string;
+            /** Skill Key */
+            skill_key?: string | null;
+            /** Dc */
+            dc?: number | null;
+            /**
+             * Discovered
+             * @default false
+             */
+            discovered?: boolean;
+        };
+        /** LocationUpdate */
+        LocationUpdate: {
+            /** Parent Id */
+            parent_id?: number | null;
+            /** Type */
+            type?: ("world" | "region" | "city" | "area" | "building" | "dungeon" | "room" | "other") | null;
+            /** Read Aloud */
+            read_aloud?: string | null;
+            /** Visible Details */
+            visible_details?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Sort Order */
+            sort_order?: number | null;
+            /** Known To Players */
+            known_to_players?: boolean | null;
+            /** Secrets */
+            secrets?: components["schemas"]["LocationSecretIO"][] | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** MapCreate */
+        MapCreate: {
+            /** Location Id */
+            location_id?: number | null;
+            /**
+             * Kind
+             * @default overview
+             * @enum {string}
+             */
+            kind?: "overview" | "battlemap";
+            /** Grid Size Px */
+            grid_size_px?: number | null;
+            /**
+             * Grid Offset X
+             * @default 0
+             */
+            grid_offset_x?: number;
+            /**
+             * Grid Offset Y
+             * @default 0
+             */
+            grid_offset_y?: number;
+            /**
+             * Show Grid
+             * @default false
+             */
+            show_grid?: boolean;
+            /** Scale Note */
+            scale_note?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /**
+             * Fog Enabled
+             * @default true
+             */
+            fog_enabled?: boolean;
+            /** Name */
+            name: string;
+            /** Media Id */
+            media_id: number;
+        };
+        /** MapOut */
+        MapOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Location Id */
+            location_id?: number | null;
+            /**
+             * Kind
+             * @default overview
+             * @enum {string}
+             */
+            kind?: "overview" | "battlemap";
+            /** Grid Size Px */
+            grid_size_px?: number | null;
+            /**
+             * Grid Offset X
+             * @default 0
+             */
+            grid_offset_x?: number;
+            /**
+             * Grid Offset Y
+             * @default 0
+             */
+            grid_offset_y?: number;
+            /**
+             * Show Grid
+             * @default false
+             */
+            show_grid?: boolean;
+            /** Scale Note */
+            scale_note?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /**
+             * Fog Enabled
+             * @default true
+             */
+            fog_enabled?: boolean;
+            /** Name */
+            name: string;
+            /** Media Id */
+            media_id: number;
+            /** Width */
+            width?: number | null;
+            /** Height */
+            height?: number | null;
+            /**
+             * Pins
+             * @default []
+             */
+            pins?: components["schemas"]["MapPinIO"][];
+            /**
+             * Reveals
+             * @default []
+             */
+            reveals?: components["schemas"]["RevealIO"][];
+        };
+        /** MapPinIO */
+        MapPinIO: {
+            /** Id */
+            id?: number | null;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Label */
+            label?: string | null;
+            /** Color */
+            color?: string | null;
+            /**
+             * Dm Only
+             * @default true
+             */
+            dm_only?: boolean;
+            /** Note */
+            note?: string | null;
+            /** Target Location Id */
+            target_location_id?: number | null;
+            /** Target Npc Id */
+            target_npc_id?: number | null;
+            /** Target Map Id */
+            target_map_id?: number | null;
+        };
+        /** MapUpdate */
+        MapUpdate: {
+            /** Location Id */
+            location_id?: number | null;
+            /** Kind */
+            kind?: ("overview" | "battlemap") | null;
+            /** Grid Size Px */
+            grid_size_px?: number | null;
+            /** Grid Offset X */
+            grid_offset_x?: number | null;
+            /** Grid Offset Y */
+            grid_offset_y?: number | null;
+            /** Show Grid */
+            show_grid?: boolean | null;
+            /** Scale Note */
+            scale_note?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Fog Enabled */
+            fog_enabled?: boolean | null;
+            /** Name */
+            name?: string | null;
         };
         /** MediaOut */
         MediaOut: {
@@ -877,6 +1406,10 @@ export interface components {
             title?: string | null;
             /** Faction Id */
             faction_id?: number | null;
+            /** Home Location Id */
+            home_location_id?: number | null;
+            /** Current Location Id */
+            current_location_id?: number | null;
             /**
              * Status
              * @default alive
@@ -961,6 +1494,10 @@ export interface components {
             title?: string | null;
             /** Faction Id */
             faction_id?: number | null;
+            /** Home Location Id */
+            home_location_id?: number | null;
+            /** Current Location Id */
+            current_location_id?: number | null;
             /**
              * Status
              * @default alive
@@ -1031,6 +1568,10 @@ export interface components {
             title?: string | null;
             /** Faction Id */
             faction_id?: number | null;
+            /** Home Location Id */
+            home_location_id?: number | null;
+            /** Current Location Id */
+            current_location_id?: number | null;
             /** Status */
             status?: ("alive" | "missing" | "dead" | "unknown") | null;
             /** Is Generic */
@@ -1339,13 +1880,81 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** PlayerMap */
+        PlayerMap: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Image Version */
+            image_version: string;
+            /** Pins */
+            pins: components["schemas"]["PlayerPin"][];
+            /** Show Grid */
+            show_grid: boolean;
+            /** Grid Size Px */
+            grid_size_px: number | null;
+            /** Grid Offset X */
+            grid_offset_x: number;
+            /** Grid Offset Y */
+            grid_offset_y: number;
+        };
+        /** PlayerPin */
+        PlayerPin: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Label */
+            label: string | null;
+            /** Color */
+            color: string | null;
+        };
+        /** PresentIn */
+        PresentIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "blank" | "map";
+            /** Map Id */
+            map_id?: number | null;
+        };
+        /** PresentationState */
+        PresentationState: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "blank" | "map";
+            map?: components["schemas"]["PlayerMap"] | null;
+            /** Version */
+            version: number;
+        };
+        /** RevealIO */
+        RevealIO: {
+            /** Id */
+            id?: number | null;
+            /** X1 */
+            x1: number;
+            /** Y1 */
+            y1: number;
+            /** X2 */
+            x2: number;
+            /** Y2 */
+            y2: number;
+        };
         /** SearchHit */
         SearchHit: {
             /**
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map";
             /** Id */
             id: number;
             /** Title */
@@ -3038,11 +3647,660 @@ export interface operations {
             };
         };
     };
+    list_locations_api_campaigns__campaign_id__locations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_location_api_campaigns__campaign_id__locations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_location_api_locations__location_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_location_api_locations__location_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_location_api_locations__location_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_location_api_locations__location_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_maps_api_campaigns__campaign_id__maps_get: {
+        parameters: {
+            query?: {
+                location_id?: number | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_map_api_campaigns__campaign_id__maps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_map_api_maps__map_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_map_api_maps__map_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_map_api_maps__map_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_map_api_maps__map_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pin_api_maps__map_id__pins_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapPinIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapPinIO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_pin_api_pins__pin_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pin_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapPinIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapPinIO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_pin_api_pins__pin_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pin_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_reveal_api_maps__map_id__reveals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevealIO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_reveals_api_maps__map_id__reveals_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_reveal_api_reveals__reveal_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reveal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    present_api_presentation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresentationState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    player_state_api_player_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresentationState"];
+                };
+            };
+        };
+    };
+    player_map_image_api_player_map_image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     search_api_campaigns__campaign_id__search_get: {
         parameters: {
             query: {
                 q: string;
-                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread")[];
+                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map")[];
                 limit?: number;
             };
             header?: never;
@@ -3076,7 +4334,7 @@ export interface operations {
     backlinks_api_campaigns__campaign_id__backlinks_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map";
                 id: number;
             };
             header?: never;

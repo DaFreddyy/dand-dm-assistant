@@ -5,7 +5,7 @@
 
 export const LINK_RE = /\[\[([a-z]+):([^\]|]+)(?:\|([^\]]*))?\]\]/g
 
-export type EntityType = 'pc' | 'npc' | 'faction' | 'session' | 'interaction' | 'thread'
+export type EntityType = 'pc' | 'npc' | 'faction' | 'session' | 'interaction' | 'thread' | 'location' | 'map'
 
 export interface Segment {
   text?: string
@@ -79,6 +79,10 @@ export function entityPath(type: string, id: string | number): string | null {
       return `/fraktionen/${id}`
     case 'session':
       return `/sitzungen/${id}`
+    case 'location':
+      return `/orte/${id}`
+    case 'map':
+      return `/karten/${id}`
     case 'interaction':
       return `/gedaechtnis?eintrag=${id}`
     case 'thread':
@@ -95,4 +99,6 @@ export const ENTITY_LABEL: Record<EntityType, string> = {
   session: 'Sitzung',
   interaction: 'Begegnung',
   thread: 'Offener Faden',
+  location: 'Ort',
+  map: 'Karte',
 }

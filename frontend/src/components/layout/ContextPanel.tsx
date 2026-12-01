@@ -13,6 +13,8 @@ const ROUTES: [RegExp, SearchHit['type']][] = [
   [/^\/npcs\/(\d+)/, 'npc'],
   [/^\/fraktionen\/(\d+)/, 'faction'],
   [/^\/sitzungen\/(\d+)/, 'session'],
+  [/^\/orte\/(\d+)/, 'location'],
+  [/^\/karten\/(\d+)/, 'map'],
 ]
 
 function currentEntity(pathname: string): { type: SearchHit['type']; id: number } | null {

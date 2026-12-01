@@ -11,6 +11,9 @@ import { NpcListPage } from '@/pages/npcs/NpcListPage'
 import { PcDetailPage } from '@/pages/pcs/PcDetailPage'
 import { PcListPage } from '@/pages/pcs/PcListPage'
 import { MemoryPage } from '@/pages/memory/MemoryPage'
+import { LocationDetailPage, LocationListPage } from '@/pages/locations/LocationPages'
+import { MapDetailPage, MapListPage } from '@/pages/maps/MapPages'
+import { PresentationPage } from '@/components/PlayerView'
 import { SessionDetailPage, SessionListPage } from '@/pages/sessions/SessionPages'
 import './index.css'
 
@@ -22,6 +25,8 @@ const queryClient = new QueryClient({
 })
 
 const router = createBrowserRouter([
+  // Zweites Fenster für Beamer/TV: nur Spieleransicht, ohne App-Oberfläche
+  { path: '/praesentation', element: <PresentationPage /> },
   {
     element: <AppShell />,
     children: [
@@ -35,6 +40,10 @@ const router = createBrowserRouter([
       { path: 'sitzungen', element: <SessionListPage /> },
       { path: 'sitzungen/:id', element: <SessionDetailPage /> },
       { path: 'gedaechtnis', element: <MemoryPage /> },
+      { path: 'orte', element: <LocationListPage /> },
+      { path: 'orte/:id', element: <LocationDetailPage /> },
+      { path: 'karten', element: <MapListPage /> },
+      { path: 'karten/:id', element: <MapDetailPage /> },
       { path: '*', element: <PlaceholderPage /> },
     ],
   },

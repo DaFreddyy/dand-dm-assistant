@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 
 /** Bis zu dieser Phase ist alles umgesetzt. */
-export const CURRENT_PHASE = 2
+export const CURRENT_PHASE = 3
 
 export interface AppModule {
   path: string

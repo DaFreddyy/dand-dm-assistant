@@ -8,6 +8,7 @@ import { Badge, EntityHeader } from '@/components/EntityHeader'
 import { NumberField, SectionTabs, TextField, Toggle } from '@/components/fields'
 import { StatBlock } from '@/components/StatBlock'
 import { AttitudeHistory } from '@/components/AttitudeHistory'
+import { LocationSelect } from '@/components/LocationSelect'
 import { AttitudeMatrix } from '@/components/AttitudeMatrix'
 import { Timeline } from '@/components/Timeline'
 import { Button, Kbd, Label } from '@/components/ui'
@@ -112,6 +113,14 @@ function NpcEditor({ npc }: { npc: NPC }) {
               </option>
             ))}
           </select>
+        </div>
+        <div>
+          <Label htmlFor="npc-home">Ansässig in</Label>
+          <LocationSelect id="npc-home" value={draft.home_location_id} onChange={(v) => set('home_location_id', v)} />
+        </div>
+        <div>
+          <Label htmlFor="npc-current">Hält sich gerade auf in</Label>
+          <LocationSelect id="npc-current" value={draft.current_location_id} onChange={(v) => set('current_location_id', v)} emptyLabel="– unbekannt –" />
         </div>
         <div className="flex items-end pb-2">
           <Toggle
