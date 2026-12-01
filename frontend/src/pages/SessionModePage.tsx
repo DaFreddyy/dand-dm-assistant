@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, EyeOff, Heart, Minus, MonitorUp, NotebookPen, Plus, Shield, Eye } from 'lucide-react'
+import { CheckCircle2, Clock, EyeOff, Heart, Minus, MonitorUp, NotebookPen, Plus, Shield, Eye, Swords } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
@@ -17,7 +17,9 @@ import {
 import { type NPC, type PC, useNpcs, usePcs, useUpdatePc } from '@/api/entities'
 import { type GameSession, useCreateSession, useSessions, useUpdateSession } from '@/api/memory'
 import { openPresentationWindow, usePresent } from '@/api/world'
+import { useCombat, useCombatActions } from '@/api/combat'
 import { EncounterPanel } from '@/components/EncounterPanel'
+import { InitiativeTracker } from '@/components/InitiativeTracker'
 import { Portrait } from '@/components/Portrait'
 import { RulePins } from '@/components/rules/RulePins'
 import { RichTextEditor, RichTextView } from '@/components/RichText'
@@ -25,8 +27,9 @@ import { StatBlock } from '@/components/StatBlock'
 import { ThreadList } from '@/components/ThreadList'
 import { Timeline } from '@/components/Timeline'
 import { Button, Input, Kbd, Label, Modal } from '@/components/ui'
+import { useHotkey } from '@/hooks/useHotkey'
 import { useTab } from '@/hooks/useTab'
-import { formatBonus } from '@/lib/dnd'
+import { applyHp, formatBonus } from '@/lib/dnd'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
 import { useCapture } from '@/stores/capture'
@@ -75,6 +78,16 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
   const create = useCreateSession(cid)
   const [activeSceneId, setActiveSceneId] = useState<number | null>(null)
   const [closeOpen, setCloseOpen] = useState(false)
+  const { data: combat } = useCombat(cid)
+  const combatActions = useCombatActions(cid, combat?.id ?? null)
+  const startCombat = () =>
+    combatActions.start.mutate(
+      { session_id: session.id, scene_id: activeSceneId },
+      { onSuccess: () => toast(activeSceneId ? 'Kampf mit den Gegnern der Szene begonnen' : 'Kampf begonnen') },
+    )
+  useHotkey('alt+k', () => {
+    if (!combat) startCombat()
+  })
   const party = pcs.filter((p) => (session.pc_ids ?? []).includes(p.id))
 
   return (
@@ -107,6 +120,11 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
           <Plus className="size-4" /> Neue Sitzung
         </Button>
         <div className="ml-auto flex flex-wrap gap-2">
+          {!combat && (
+            <Button onClick={startCombat} title="Anwesende Charaktere und Gegner der aktiven Szene in die Initiative">
+              <Swords className="size-4" /> Kampf <Kbd>Alt K</Kbd>
+            </Button>
+          )}
           <Button onClick={() => openCapture({ session_id: session.id })}>
             <NotebookPen className="size-4" /> Begegnung <Kbd>Alt I</Kbd>
           </Button>
@@ -136,6 +154,8 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
           </p>
         )}
       </section>
+
+      {combat && <InitiativeTracker combat={combat} />}
 
       <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
         <ActiveScene sceneId={activeSceneId} onSelect={setActiveSceneId} />
@@ -173,12 +193,7 @@ function PartyCard({ pc }: { pc: PC }) {
   function apply(kind: 'damage' | 'heal') {
     const n = Number.parseInt(amount, 10)
     if (!n || n < 0) return
-    if (kind === 'heal') {
-      update.mutate({ hp_current: max ? Math.min(max, cur + n) : cur + n })
-    } else {
-      const fromTemp = Math.min(temp, n) // Temporäre TP werden zuerst verbraucht
-      update.mutate({ hp_temp: temp - fromTemp, hp_current: Math.max(0, cur - (n - fromTemp)) })
-    }
+    update.mutate(applyHp({ current: cur, max, temp }, n, kind))
     setAmount('')
   }
 

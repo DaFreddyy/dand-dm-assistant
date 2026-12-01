@@ -962,6 +962,184 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/player/initiative": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Player Initiative
+         * @description Initiative-Reihenfolge, wenn der DM sie freigegeben hat – ohne TP, ohne verdeckte Gegner.
+         */
+        get: operations["player_initiative_api_player_initiative_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/combat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Combat */
+        get: operations["get_combat_api_campaigns__campaign_id__combat_get"];
+        put?: never;
+        /**
+         * Start Combat
+         * @description Beginnt einen neuen Kampf; ein noch laufender wird beendet.
+         */
+        post: operations["start_combat_api_campaigns__campaign_id__combat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/combats/{combat_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Combat */
+        patch: operations["update_combat_api_combats__combat_id__patch"];
+        trace?: never;
+    };
+    "/api/combats/{combat_id}/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Next Turn */
+        post: operations["next_turn_api_combats__combat_id__next_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/combats/{combat_id}/prev": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Previous Turn */
+        post: operations["previous_turn_api_combats__combat_id__prev_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/combats/{combat_id}/roll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Roll Initiative */
+        post: operations["roll_initiative_api_combats__combat_id__roll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/combats/{combat_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Combat */
+        post: operations["end_combat_api_combats__combat_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/combats/{combat_id}/combatants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Combatant */
+        post: operations["add_combatant_api_combats__combat_id__combatants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/combatants/{combatant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Combatant */
+        delete: operations["remove_combatant_api_combatants__combatant_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Combatant */
+        patch: operations["update_combatant_api_combatants__combatant_id__patch"];
+        trace?: never;
+    };
+    "/api/combatants/{combatant_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Combatant */
+        post: operations["restore_combatant_api_combatants__combatant_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/house-rules": {
         parameters: {
             query?: never;
@@ -1327,6 +1505,137 @@ export interface components {
             description?: string | null;
             /** Ingame Calendar */
             ingame_calendar?: string | null;
+        };
+        /** CombatOut */
+        CombatOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /** Session Id */
+            session_id: number | null;
+            /** Scene Id */
+            scene_id: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "ended";
+            /** Round */
+            round: number;
+            /** Current Id */
+            current_id: number | null;
+            /** Shown To Players */
+            shown_to_players: boolean;
+            /** Combatants */
+            combatants: components["schemas"]["CombatantOut"][];
+        };
+        /** CombatPatch */
+        CombatPatch: {
+            /** Round */
+            round?: number | null;
+            /** Current Id */
+            current_id?: number | null;
+            /** Shown To Players */
+            shown_to_players?: boolean | null;
+        };
+        /** CombatStart */
+        CombatStart: {
+            /** Session Id */
+            session_id?: number | null;
+            /** Scene Id */
+            scene_id?: number | null;
+            /**
+             * Pc Ids
+             * @default []
+             */
+            pc_ids?: number[];
+        };
+        /** CombatantIn */
+        CombatantIn: {
+            /**
+             * Kind
+             * @default other
+             * @enum {string}
+             */
+            kind?: "pc" | "npc" | "other";
+            /** Pc Id */
+            pc_id?: number | null;
+            /** Npc Id */
+            npc_id?: number | null;
+            /** Name */
+            name?: string | null;
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+            /** Initiative */
+            initiative?: number | null;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden?: boolean;
+        };
+        /** CombatantOut */
+        CombatantOut: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pc" | "npc" | "other";
+            /** Pc Id */
+            pc_id: number | null;
+            /** Npc Id */
+            npc_id: number | null;
+            /** Name */
+            name: string;
+            /** Initiative */
+            initiative: number | null;
+            /** Initiative Bonus */
+            initiative_bonus: number;
+            /** Hp Current */
+            hp_current: number | null;
+            /** Hp Max */
+            hp_max: number | null;
+            /** Hp Temp */
+            hp_temp: number;
+            /** Ac */
+            ac: number | null;
+            /** Conditions */
+            conditions: string[];
+            /** Hidden */
+            hidden: boolean;
+            /** Note */
+            note: string | null;
+            /** Portrait Media Id */
+            portrait_media_id: number | null;
+        };
+        /** CombatantPatch */
+        CombatantPatch: {
+            /** Name */
+            name?: string | null;
+            /** Initiative */
+            initiative?: number | null;
+            /** Initiative Bonus */
+            initiative_bonus?: number | null;
+            /** Hp Current */
+            hp_current?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Hp Temp */
+            hp_temp?: number | null;
+            /** Ac */
+            ac?: number | null;
+            /** Conditions */
+            conditions?: string[] | null;
+            /** Hidden */
+            hidden?: boolean | null;
+            /** Note */
+            note?: string | null;
         };
         /** FactionCreate */
         FactionCreate: {
@@ -2431,6 +2740,33 @@ export interface components {
             skills?: components["schemas"]["PCSkillIO"][] | null;
             /** Name */
             name?: string | null;
+        };
+        /**
+         * PlayerCombatant
+         * @description Für die Spieler: keine TP, keine Notizen, verdeckte Teilnehmer fehlen ganz.
+         */
+        PlayerCombatant: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Is Pc */
+            is_pc: boolean;
+            /** Current */
+            current: boolean;
+            /** Defeated */
+            defeated: boolean;
+            /** Conditions */
+            conditions: string[];
+            /** Portrait Media Id */
+            portrait_media_id: number | null;
+        };
+        /** PlayerInitiative */
+        PlayerInitiative: {
+            /** Round */
+            round: number;
+            /** Combatants */
+            combatants: components["schemas"]["PlayerCombatant"][];
         };
         /** PlayerMap */
         PlayerMap: {
@@ -6035,6 +6371,383 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    player_initiative_api_player_initiative_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerInitiative"] | null;
+                };
+            };
+        };
+    };
+    get_combat_api_campaigns__campaign_id__combat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_combat_api_campaigns__campaign_id__combat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombatStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_combat_api_combats__combat_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombatPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    next_turn_api_combats__combat_id__next_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    previous_turn_api_combats__combat_id__prev_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    roll_initiative_api_combats__combat_id__roll_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_combat_api_combats__combat_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_combatant_api_combats__combat_id__combatants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombatantIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_combatant_api_combatants__combatant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combatant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_combatant_api_combatants__combatant_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combatant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombatantPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_combatant_api_combatants__combatant_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combatant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

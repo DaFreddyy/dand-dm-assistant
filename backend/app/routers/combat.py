@@ -1,0 +1,243 @@
+"""Phase 5: Initiative-Tracker.
+
+GET    /api/campaigns/{cid}/combat          laufender Kampf (oder null)
+POST   /api/campaigns/{cid}/combat          Kampf beginnen (SC + Gegner der Szene)
+PATCH  /api/combats/{id}                    Runde, Zug, Spieleransicht
+POST   /api/combats/{id}/next | prev        Zugwechsel
+POST   /api/combats/{id}/roll               fehlende Initiative der NPCs würfeln
+POST   /api/combats/{id}/end                Kampf beenden
+POST   /api/combats/{id}/combatants         Teilnehmer hinzufügen
+PATCH  /api/combatants/{id}                 Initiative, TP, Zustände …
+DELETE /api/combatants/{id}  (+ /restore)   entfernen (Papierkorb)
+"""
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db import get_session
+from app.models import NPC, PC, Combat, Combatant, GameSession, Scene, SceneNPC
+from app.routers.campaigns import get_campaign_or_404
+from app.schemas import CombatantIn, CombatantPatch, CombatOut, CombatPatch, CombatStart
+from app.services import combat as svc
+from app.services import crud
+
+router = APIRouter(tags=["combat"])
+
+
+def _active(session: Session, campaign_id: int) -> Combat | None:
+    stmt = (
+        select(Combat)
+        .where(
+            Combat.campaign_id == campaign_id,
+            Combat.status == "active",
+            Combat.deleted_at.is_(None),
+        )
+        .order_by(Combat.id.desc())
+    )
+    return session.scalars(stmt).first()
+
+
+def _same_campaign(obj, campaign_id: int, what: str) -> None:
+    if obj is None or obj.campaign_id != campaign_id or obj.deleted_at is not None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{what} nicht gefunden")
+
+
+def _pc_combatant(pc: PC) -> Combatant:
+    return Combatant(
+        kind="pc", pc_id=pc.id, pc=pc, name=pc.name, initiative_bonus=pc.initiative_bonus or 0
+    )
+
+
+def _npc_combatants(npc: NPC, count: int) -> list[Combatant]:
+    return [
+        Combatant(
+            kind="npc",
+            npc_id=npc.id,
+            npc=npc,
+            name=f"{npc.name} {i + 1}" if count > 1 else npc.name,
+            initiative_bonus=svc.modifier(npc.dex_score),
+            hp_current=npc.hp_max,
+            hp_max=npc.hp_max,
+            ac=npc.ac,
+        )
+        for i in range(count)
+    ]
+
+
+@router.get("/api/campaigns/{campaign_id}/combat", response_model=CombatOut | None)
+def get_combat(campaign_id: int, session: Session = Depends(get_session)) -> CombatOut | None:
+    get_campaign_or_404(campaign_id, session)
+    combat = _active(session, campaign_id)
+    return svc.to_out(combat) if combat else None
+
+
+@router.post(
+    "/api/campaigns/{campaign_id}/combat",
+    response_model=CombatOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def start_combat(
+    campaign_id: int, body: CombatStart, session: Session = Depends(get_session)
+) -> CombatOut:
+    """Beginnt einen neuen Kampf; ein noch laufender wird beendet."""
+    get_campaign_or_404(campaign_id, session)
+    old = _active(session, campaign_id)
+    if old:
+        old.status, old.shown_to_players = "ended", False
+
+    pc_ids = list(body.pc_ids)
+    if body.session_id is not None:
+        game_session = session.get(GameSession, body.session_id)
+        _same_campaign(game_session, campaign_id, "Sitzung")
+        if not pc_ids:
+            pc_ids = game_session.pc_ids
+    combat = Combat(campaign_id=campaign_id, session_id=body.session_id, scene_id=body.scene_id)
+    for pc_id in pc_ids:
+        pc = session.get(PC, pc_id)
+        _same_campaign(pc, campaign_id, "Spielercharakter")
+        combat.combatants.append(_pc_combatant(pc))
+    if body.scene_id is not None:
+        scene = session.get(Scene, body.scene_id)
+        _same_campaign(scene, campaign_id, "Szene")
+        parts = session.scalars(select(SceneNPC).where(SceneNPC.scene_id == scene.id))
+        for part in parts:
+            npc = session.get(NPC, part.npc_id)
+            if npc is None or npc.deleted_at is not None or part.role not in ("enemy", "ally"):
+                continue
+            combat.combatants.extend(_npc_combatants(npc, part.count))
+    session.add(combat)
+    session.commit()
+    return svc.to_out(combat)
+
+
+def _combat(session: Session, combat_id: int) -> Combat:
+    combat = crud.get_or_404(session, Combat, combat_id)
+    if combat.status != "active":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Der Kampf ist bereits beendet")
+    return combat
+
+
+@router.patch("/api/combats/{combat_id}", response_model=CombatOut)
+def update_combat(
+    combat_id: int, body: CombatPatch, session: Session = Depends(get_session)
+) -> CombatOut:
+    combat = _combat(session, combat_id)
+    values = body.model_dump(exclude_unset=True)
+    if values.get("current_id") is not None and values["current_id"] not in {
+        c.id for c in svc.order(combat)
+    }:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Teilnehmer nicht gefunden")
+    if "round" in values and values["round"] is None:
+        del values["round"]
+    if "shown_to_players" in values and values["shown_to_players"] is None:
+        del values["shown_to_players"]
+    crud.apply(combat, values)
+    session.commit()
+    return svc.to_out(combat)
+
+
+@router.post("/api/combats/{combat_id}/next", response_model=CombatOut)
+def next_turn(combat_id: int, session: Session = Depends(get_session)) -> CombatOut:
+    combat = _combat(session, combat_id)
+    svc.step(combat, +1)
+    session.commit()
+    return svc.to_out(combat)
+
+
+@router.post("/api/combats/{combat_id}/prev", response_model=CombatOut)
+def previous_turn(combat_id: int, session: Session = Depends(get_session)) -> CombatOut:
+    combat = _combat(session, combat_id)
+    svc.step(combat, -1)
+    session.commit()
+    return svc.to_out(combat)
+
+
+@router.post("/api/combats/{combat_id}/roll", response_model=CombatOut)
+def roll_initiative(combat_id: int, session: Session = Depends(get_session)) -> CombatOut:
+    combat = _combat(session, combat_id)
+    svc.roll_missing(combat)
+    session.commit()
+    return svc.to_out(combat)
+
+
+@router.post("/api/combats/{combat_id}/end", response_model=CombatOut)
+def end_combat(combat_id: int, session: Session = Depends(get_session)) -> CombatOut:
+    combat = _combat(session, combat_id)
+    combat.status, combat.shown_to_players = "ended", False
+    session.commit()
+    return svc.to_out(combat)
+
+
+@router.post("/api/combats/{combat_id}/combatants", response_model=CombatOut)
+def add_combatant(
+    combat_id: int, body: CombatantIn, session: Session = Depends(get_session)
+) -> CombatOut:
+    combat = _combat(session, combat_id)
+    if body.kind == "pc":
+        pc = session.get(PC, body.pc_id) if body.pc_id else None
+        _same_campaign(pc, combat.campaign_id, "Spielercharakter")
+        new = [_pc_combatant(pc)]
+    elif body.kind == "npc":
+        npc = session.get(NPC, body.npc_id) if body.npc_id else None
+        _same_campaign(npc, combat.campaign_id, "NPC")
+        new = _npc_combatants(npc, body.count)
+    else:
+        if not body.name:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Name fehlt")
+        new = [
+            Combatant(kind="other", name=f"{body.name} {i + 1}" if body.count > 1 else body.name)
+            for i in range(body.count)
+        ]
+    for c in new:
+        c.initiative = body.initiative
+        c.hidden = body.hidden
+        combat.combatants.append(c)
+    session.commit()
+    return svc.to_out(combat)
+
+
+@router.patch("/api/combatants/{combatant_id}", response_model=CombatOut)
+def update_combatant(
+    combatant_id: int, body: CombatantPatch, session: Session = Depends(get_session)
+) -> CombatOut:
+    c = crud.get_or_404(session, Combatant, combatant_id)
+    combat = _combat(session, c.combat_id)
+    values = crud.patch_values(
+        body, {"name", "initiative_bonus", "hp_temp", "conditions", "hidden"}
+    )
+    if c.kind == "pc" and c.pc is not None:
+        # TP und RK eines Spielercharakters gehören zum Charakter (eine Quelle für alle Ansichten)
+        for field in ("hp_current", "hp_max", "hp_temp", "ac"):
+            if field in values:
+                setattr(c.pc, field, values.pop(field))
+    if "hp_current" in values and values["hp_current"] is not None:
+        maximum = values.get("hp_max", c.hp_max)
+        if maximum is not None:
+            values["hp_current"] = min(values["hp_current"], maximum)
+    crud.apply(c, values)
+    session.commit()
+    session.refresh(combat)
+    return svc.to_out(combat)
+
+
+@router.delete("/api/combatants/{combatant_id}", response_model=CombatOut)
+def remove_combatant(combatant_id: int, session: Session = Depends(get_session)) -> CombatOut:
+    c = crud.get_or_404(session, Combatant, combatant_id)
+    combat = _combat(session, c.combat_id)
+    if combat.current_id == c.id:
+        svc.step(combat, +1)
+        if combat.current_id == c.id:
+            combat.current_id = None
+    crud.soft_delete(session, c)
+    session.refresh(combat)
+    return svc.to_out(combat)
+
+
+@router.post("/api/combatants/{combatant_id}/restore", response_model=CombatOut)
+def restore_combatant(combatant_id: int, session: Session = Depends(get_session)) -> CombatOut:
+    c = crud.get_or_404(session, Combatant, combatant_id, deleted=True)
+    combat = _combat(session, c.combat_id)
+    crud.restore(session, c)
+    session.refresh(combat)
+    return svc.to_out(combat)

@@ -1,0 +1,375 @@
+import {
+  ChevronLeft,
+  ChevronRight,
+  Dices,
+  Eye,
+  EyeOff,
+  Heart,
+  Minus,
+  MonitorUp,
+  Plus,
+  Shield,
+  Square,
+  Swords,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { type KeyboardEvent, useMemo, useRef, useState } from 'react'
+import { type Combat, type Combatant, useCombatActions } from '@/api/combat'
+import { useNpcs, usePcs } from '@/api/entities'
+import { Portrait } from '@/components/Portrait'
+import { Button, Kbd } from '@/components/ui'
+import { useHotkey } from '@/hooks/useHotkey'
+import { applyHp, formatBonus } from '@/lib/dnd'
+import { cn } from '@/lib/utils'
+import { otherLang } from '@/rules/rulebook'
+import { useRulebooks } from '@/rules/useRulebooks'
+import { useApp } from '@/stores/app'
+import { useRules } from '@/stores/rules'
+import { useToasts } from '@/stores/toast'
+
+const CONCENTRATION = 'srd521:rule/concentration'
+
+/** Zustände (aus dem Regelwerk) + Konzentration, in der aktuellen Regelsprache */
+function useConditionOptions() {
+  const books = useRulebooks()
+  const lang = useRules((s) => s.lang)
+  return useMemo(() => {
+    const book = books[lang]
+    const list = [...book.rules.values()]
+      .filter((r) => r.kategorie === 'zustand' && !r.fallbackLang)
+      .map((r) => ({ id: r.id, titel: r.titel }))
+      .sort((a, b) => a.titel.localeCompare(b.titel, lang))
+    const conc = book.rules.get(CONCENTRATION)
+    return conc ? [{ id: conc.id, titel: conc.titel }, ...list] : list
+  }, [books, lang])
+}
+
+function useRuleTitle() {
+  const books = useRulebooks()
+  const lang = useRules((s) => s.lang)
+  return (id: string) => books[lang].rules.get(id)?.titel ?? books[otherLang(lang)].rules.get(id)?.titel ?? id
+}
+
+/**
+ * Initiative-Tracker im Sitzungsmodus. Tastatur: Alt+→ nächster Zug, Alt+← zurück;
+ * im Initiativefeld springt Enter zum nächsten Teilnehmer.
+ */
+export function InitiativeTracker({ combat }: { combat: Combat }) {
+  const cid = useApp((s) => s.campaignId)
+  const actions = useCombatActions(cid, combat.id)
+  const toast = useToasts((s) => s.show)
+  const iniRefs = useRef(new Map<number, HTMLInputElement>())
+  const [confirmEnd, setConfirmEnd] = useState(false)
+  const started = combat.current_id !== null
+  const missing = combat.combatants.filter((c) => c.initiative === null && c.kind !== 'pc').length
+
+  useHotkey('alt+arrowright', () => actions.next.mutate(undefined))
+  useHotkey('alt+arrowleft', () => actions.prev.mutate(undefined))
+
+  function focusNextIni(afterId: number) {
+    const ids = combat.combatants.map((c) => c.id)
+    const next = ids[ids.indexOf(afterId) + 1]
+    if (next) iniRefs.current.get(next)?.focus()
+  }
+
+  function remove(c: Combatant) {
+    actions.remove.mutate(c.id, {
+      onSuccess: () => toast(`„${c.name}“ entfernt`, { label: 'Rückgängig', run: () => actions.restore.mutate(c.id) }),
+    })
+  }
+
+  return (
+    <section className="space-y-3 rounded-lg border border-accent/40 bg-panel p-4" aria-label="Initiative">
+      <header className="flex flex-wrap items-center gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <Swords className="size-4 text-accent" /> Kampf · Runde {combat.round}
+        </h2>
+        <div className="ml-auto flex flex-wrap gap-2">
+          {missing > 0 && (
+            <Button size="sm" onClick={() => actions.roll.mutate(undefined)} title="Initiative für NPCs ohne Wert würfeln">
+              <Dices className="size-4" /> NPCs würfeln ({missing})
+            </Button>
+          )}
+          <Button size="sm" onClick={() => actions.prev.mutate(undefined)} disabled={!started} title="Vorheriger Zug (Alt+←)">
+            <ChevronLeft className="size-4" />
+          </Button>
+          <Button size="sm" variant="primary" onClick={() => actions.next.mutate(undefined)} title="Nächster Zug (Alt+→)">
+            {started ? 'Nächster Zug' : 'Kampf beginnen'} <ChevronRight className="size-4" /> <Kbd>Alt →</Kbd>
+          </Button>
+          <Button
+            size="sm"
+            variant={combat.shown_to_players ? 'primary' : 'secondary'}
+            onClick={() => actions.patch.mutate({ shown_to_players: !combat.shown_to_players })}
+            title="Reihenfolge in der Spieleransicht zeigen (ohne TP der Gegner)"
+          >
+            <MonitorUp className="size-4" /> {combat.shown_to_players ? 'Spieler sehen es' : 'Spielern zeigen'}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className={confirmEnd ? 'text-danger' : undefined}
+            onClick={() => {
+              if (confirmEnd) actions.end.mutate(undefined)
+              else {
+                setConfirmEnd(true)
+                window.setTimeout(() => setConfirmEnd(false), 3000)
+              }
+            }}
+          >
+            <Square className="size-4" /> {confirmEnd ? 'Wirklich beenden?' : 'Beenden'}
+          </Button>
+        </div>
+      </header>
+
+      <ol className="space-y-1.5">
+        {combat.combatants.map((c) => (
+          <CombatantRow
+            key={c.id}
+            c={c}
+            current={c.id === combat.current_id}
+            iniRef={(el) => {
+              if (el) iniRefs.current.set(c.id, el)
+              else iniRefs.current.delete(c.id)
+            }}
+            onIniDone={() => focusNextIni(c.id)}
+            onChange={(body) => actions.update.mutate({ id: c.id, body })}
+            onRemove={() => remove(c)}
+          />
+        ))}
+      </ol>
+      <AddCombatant combat={combat} onAdd={(body) => actions.add.mutate(body)} />
+    </section>
+  )
+}
+
+function CombatantRow({
+  c,
+  current,
+  iniRef,
+  onIniDone,
+  onChange,
+  onRemove,
+}: {
+  c: Combatant
+  current: boolean
+  iniRef: (el: HTMLInputElement | null) => void
+  onIniDone: () => void
+  onChange: (body: Parameters<ReturnType<typeof useCombatActions>['update']['mutate']>[0]['body']) => void
+  onRemove: () => void
+}) {
+  const [ini, setIni] = useState(c.initiative?.toString() ?? '')
+  const [lastIni, setLastIni] = useState(c.initiative)
+  const [amount, setAmount] = useState('')
+  const conditions = useConditionOptions()
+  const title = useRuleTitle()
+  const openRule = useRules((s) => s.openRule)
+  if (c.initiative !== lastIni) {
+    setLastIni(c.initiative)
+    setIni(c.initiative?.toString() ?? '')
+  }
+  const max = c.hp_max ?? 0
+  const cur = c.hp_current ?? max
+  const temp = c.hp_temp ?? 0
+  const ratio = max ? Math.max(0, Math.min(1, cur / max)) : 0
+  const defeated = max > 0 && cur <= 0
+
+  function saveIni() {
+    const n = ini.trim() === '' ? null : Number.parseInt(ini, 10)
+    if (n !== c.initiative && (n === null || !Number.isNaN(n))) onChange({ initiative: n })
+  }
+
+  function hp(kind: 'damage' | 'heal') {
+    const n = Number.parseInt(amount, 10)
+    if (!n || n < 0) return
+    onChange(applyHp({ current: cur, max, temp }, n, kind))
+    setAmount('')
+  }
+
+  function onIniKey(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') {
+      saveIni()
+      onIniDone()
+    }
+  }
+
+  return (
+    <li
+      aria-current={current ? 'true' : undefined}
+      className={cn(
+        'flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border px-2 py-1.5',
+        current ? 'border-accent bg-accent/10' : 'border-border',
+        defeated && 'opacity-50',
+      )}
+    >
+      <input
+        ref={iniRef}
+        aria-label={`Initiative ${c.name}`}
+        inputMode="numeric"
+        value={ini}
+        onChange={(e) => setIni(e.target.value.replace(/[^\d-]/g, ''))}
+        onBlur={saveIni}
+        onKeyDown={onIniKey}
+        placeholder={formatBonus(c.initiative_bonus)}
+        title={`Initiative (Bonus ${formatBonus(c.initiative_bonus)}) – Enter: weiter zum Nächsten`}
+        className="h-8 w-12 rounded-md border border-border bg-panel text-center text-sm font-semibold tabular-nums"
+      />
+      <Portrait mediaId={c.portrait_media_id} name={c.name} className="size-7 rounded-full text-[10px]" />
+      <div className="min-w-32 flex-1">
+        <div className={cn('truncate text-sm font-medium', defeated && 'line-through')}>
+          {c.name}
+          {c.kind === 'pc' && <span className="ml-1.5 text-[10px] font-semibold text-accent">SC</span>}
+        </div>
+        {(c.conditions ?? []).length > 0 && (
+          <div className="mt-0.5 flex flex-wrap gap-1">
+            {(c.conditions ?? []).map((id) => (
+              <span key={id} className="inline-flex items-center rounded border border-dashed border-accent/50 text-[11px]">
+                <button data-rule={id} onClick={() => openRule(id)} className="px-1 hover:underline">
+                  {title(id)}
+                </button>
+                <button
+                  aria-label={`${title(id)} entfernen`}
+                  onClick={() => onChange({ conditions: (c.conditions ?? []).filter((x) => x !== id) })}
+                  className="px-0.5 text-muted hover:text-fg"
+                >
+                  <X className="size-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      <select
+        aria-label={`Zustand hinzufügen ${c.name}`}
+        value=""
+        onChange={(e) => e.target.value && onChange({ conditions: [...(c.conditions ?? []), e.target.value] })}
+        className="h-8 w-28 rounded-md border border-border bg-panel px-1 text-xs text-muted"
+      >
+        <option value="">+ Zustand</option>
+        {conditions
+          .filter((o) => !(c.conditions ?? []).includes(o.id))
+          .map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.titel}
+            </option>
+          ))}
+      </select>
+      <span className="inline-flex w-10 items-center gap-1 text-xs text-muted tabular-nums" title="Rüstungsklasse">
+        <Shield className="size-3" /> {c.ac ?? '–'}
+      </span>
+      <div className="w-28">
+        <div className="text-sm tabular-nums">
+          <span className="font-semibold">{max ? cur : '–'}</span>
+          <span className="text-xs text-muted"> / {max || '–'}</span>
+          {temp > 0 && <span className="ml-1 text-xs text-sky-400">+{temp}</span>}
+        </div>
+        <div className="h-1 overflow-hidden rounded bg-panel-2">
+          <div
+            className={ratio > 0.5 ? 'h-full bg-success' : ratio > 0.25 ? 'h-full bg-amber-500' : 'h-full bg-danger'}
+            style={{ width: `${ratio * 100}%` }}
+          />
+        </div>
+      </div>
+      <div className="flex gap-1">
+        <input
+          aria-label={`TP-Änderung ${c.name}`}
+          inputMode="numeric"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') hp(e.shiftKey ? 'heal' : 'damage')
+          }}
+          placeholder="TP"
+          title="Enter = Schaden, Umschalt+Enter = Heilung"
+          className="h-8 w-14 rounded-md border border-border bg-panel px-2 text-sm tabular-nums"
+        />
+        <Button size="icon" variant="ghost" onClick={() => hp('damage')} aria-label={`Schaden ${c.name}`}>
+          <Minus className="size-3.5" />
+        </Button>
+        <Button size="icon" variant="ghost" onClick={() => hp('heal')} aria-label={`Heilen ${c.name}`}>
+          <Heart className="size-3.5" />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={() => onChange({ hidden: !c.hidden })}
+          aria-label={c.hidden ? `${c.name} den Spielern zeigen` : `${c.name} vor den Spielern verbergen`}
+          title={c.hidden ? 'Für Spieler verborgen' : 'Für Spieler sichtbar'}
+        >
+          {c.hidden ? <EyeOff className="size-3.5 text-danger" /> : <Eye className="size-3.5" />}
+        </Button>
+        <Button size="icon" variant="ghost" onClick={onRemove} aria-label={`${c.name} entfernen`}>
+          <Trash2 className="size-3.5" />
+        </Button>
+      </div>
+    </li>
+  )
+}
+
+/** Teilnehmer hinzufügen: NPC oder Spielercharakter aus der Kampagne, sonst freier Name */
+function AddCombatant({
+  combat,
+  onAdd,
+}: {
+  combat: Combat
+  onAdd: (body: { kind: 'pc' | 'npc' | 'other'; pc_id?: number; npc_id?: number; name?: string; count: number }) => void
+}) {
+  const cid = useApp((s) => s.campaignId)
+  const { data: npcs = [] } = useNpcs(cid)
+  const { data: pcs = [] } = usePcs(cid)
+  const [query, setQuery] = useState('')
+  const [count, setCount] = useState(1)
+  const q = query.trim().toLowerCase()
+  const inCombat = new Set(combat.combatants.filter((c) => c.pc_id).map((c) => c.pc_id))
+  const matches = q
+    ? [
+        ...pcs.filter((p) => !inCombat.has(p.id) && p.name.toLowerCase().includes(q)).map((p) => ({ kind: 'pc' as const, id: p.id, name: p.name })),
+        ...npcs.filter((n) => n.name.toLowerCase().includes(q)).map((n) => ({ kind: 'npc' as const, id: n.id, name: n.name })),
+      ].slice(0, 6)
+    : []
+
+  function add(m?: (typeof matches)[number]) {
+    if (m) onAdd(m.kind === 'pc' ? { kind: 'pc', pc_id: m.id, count: 1 } : { kind: 'npc', npc_id: m.id, count })
+    else if (q) onAdd({ kind: 'other', name: query.trim(), count })
+    setQuery('')
+    setCount(1)
+  }
+
+  return (
+    <div className="relative flex flex-wrap items-center gap-2">
+      <Plus className="size-4 text-muted" />
+      <input
+        aria-label="Teilnehmer hinzufügen"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') add(matches[0])
+        }}
+        placeholder="Teilnehmer hinzufügen: NPC, Charakter oder freier Name …"
+        className="h-8 min-w-48 flex-1 rounded-md border border-border bg-panel px-2 text-sm"
+      />
+      <label className="flex items-center gap-1 text-xs text-muted">
+        Anzahl
+        <input
+          type="number"
+          min={1}
+          max={20}
+          value={count}
+          onChange={(e) => setCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
+          className="h-8 w-14 rounded-md border border-border bg-panel px-2 text-sm"
+        />
+      </label>
+      {matches.length > 0 && (
+        <ul className="absolute top-9 left-6 z-10 w-72 rounded-md border border-border bg-panel p-1 shadow-xl">
+          {matches.map((m) => (
+            <li key={`${m.kind}:${m.id}`}>
+              <button onClick={() => add(m)} className="w-full rounded px-2 py-1 text-left text-sm hover:bg-panel-2">
+                {m.name} <span className="text-xs text-muted">{m.kind === 'pc' ? 'Spielercharakter' : 'NPC'}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

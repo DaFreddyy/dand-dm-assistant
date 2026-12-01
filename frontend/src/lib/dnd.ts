@@ -82,3 +82,19 @@ export function formatBonus(value: number | null | undefined): string {
 export function proficiencyBonus(level: number): number {
   return 2 + Math.floor((Math.min(Math.max(level, 1), 20) - 1) / 4)
 }
+
+/**
+ * Schaden oder Heilung anwenden. Schaden verbraucht zuerst temporäre TP, TP fallen nicht unter 0;
+ * Heilung geht höchstens bis zum Maximum (falls bekannt).
+ */
+export function applyHp(
+  hp: { current: number; max: number | null | undefined; temp: number },
+  amount: number,
+  kind: 'damage' | 'heal',
+): { hp_current: number; hp_temp: number } {
+  if (kind === 'heal') {
+    return { hp_current: hp.max ? Math.min(hp.max, hp.current + amount) : hp.current + amount, hp_temp: hp.temp }
+  }
+  const fromTemp = Math.min(hp.temp, amount)
+  return { hp_current: Math.max(0, hp.current - (amount - fromTemp)), hp_temp: hp.temp - fromTemp }
+}

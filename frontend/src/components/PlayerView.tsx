@@ -1,4 +1,10 @@
+import { usePlayerInitiative } from '@/api/combat'
+import { mediaUrl } from '@/api/client'
 import { usePlayerState } from '@/api/world'
+import { cn } from '@/lib/utils'
+import { otherLang } from '@/rules/rulebook'
+import { useRulebooks } from '@/rules/useRulebooks'
+import { useRules } from '@/stores/rules'
 
 /**
  * Was die Spieler sehen. Bekommt ausschließlich Daten von /api/player/* –
@@ -6,6 +12,7 @@ import { usePlayerState } from '@/api/world'
  */
 export function PlayerView({ banner }: { banner?: React.ReactNode }) {
   const { data: state } = usePlayerState(1000)
+  const { data: initiative } = usePlayerInitiative(1000)
   const m = state?.mode === 'map' ? state.map : null
 
   return (
@@ -50,8 +57,59 @@ export function PlayerView({ banner }: { banner?: React.ReactNode }) {
           ))}
         </div>
       )}
+      {initiative && <InitiativeBoard initiative={initiative} fullscreen={!m} />}
       {banner}
     </div>
+  )
+}
+
+/**
+ * Initiative-Reihenfolge für die Spieler. Die Daten kommen gefiltert von /api/player/initiative:
+ * keine TP, keine verdeckten Teilnehmer, unbekannte NPCs ohne Namen.
+ */
+function InitiativeBoard({
+  initiative,
+  fullscreen,
+}: {
+  initiative: NonNullable<ReturnType<typeof usePlayerInitiative>['data']>
+  fullscreen: boolean
+}) {
+  const books = useRulebooks()
+  const lang = useRules((s) => s.lang)
+  const title = (id: string) => books[lang].rules.get(id)?.titel ?? books[otherLang(lang)].rules.get(id)?.titel ?? ''
+  return (
+    <aside
+      aria-label="Initiative"
+      className={cn(
+        'absolute flex flex-col gap-1.5 rounded-xl bg-black/75 p-3 backdrop-blur',
+        fullscreen ? 'inset-x-0 top-1/2 mx-auto w-[min(36rem,90vw)] -translate-y-1/2 text-xl' : 'top-3 right-3 w-72 text-base',
+      )}
+    >
+      <div className="px-1 text-sm font-semibold tracking-wide text-white/60 uppercase">Runde {initiative.round}</div>
+      {initiative.combatants.map((c) => (
+        <div
+          key={c.id}
+          className={cn(
+            'flex items-center gap-2 rounded-lg px-2 py-1.5',
+            c.current ? 'bg-white/20 ring-2 ring-amber-400' : 'bg-white/5',
+            c.defeated && 'opacity-40',
+          )}
+        >
+          {c.portrait_media_id ? (
+            <img src={mediaUrl(c.portrait_media_id)} alt="" className="size-8 rounded-full object-cover" />
+          ) : (
+            <div className={cn('size-8 rounded-full', c.is_pc ? 'bg-sky-700' : 'bg-red-900')} />
+          )}
+          <div className="min-w-0 flex-1">
+            <div className={cn('truncate font-semibold', c.defeated && 'line-through')}>{c.name}</div>
+            {c.conditions.length > 0 && (
+              <div className="truncate text-xs text-amber-200">{c.conditions.map(title).filter(Boolean).join(' · ')}</div>
+            )}
+          </div>
+          {c.current && <span className="text-xs font-semibold text-amber-300">am Zug</span>}
+        </div>
+      ))}
+    </aside>
   )
 }
 
