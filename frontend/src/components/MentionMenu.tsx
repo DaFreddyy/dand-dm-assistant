@@ -1,11 +1,13 @@
+import { Scale } from 'lucide-react'
 import { ENTITY_ICON } from '@/lib/entityIcons'
+import type { EntityType } from '@/lib/richtext'
 import { cn } from '@/lib/utils'
 import { useMentionMenu } from '@/stores/mentionMenu'
 
 
-/** Schwebendes Vorschlagsmenü für @-Erwähnungen. */
+/** Schwebendes Vorschlagsmenü für @-Erwähnungen und #-Regelverweise. */
 export function MentionMenu() {
-  const { open, items, index, rect, query, select } = useMentionMenu()
+  const { open, items, index, rect, query, char, select } = useMentionMenu()
   if (!open || !rect) return null
 
   const top = Math.min(rect.bottom + 6, window.innerHeight - 280)
@@ -18,11 +20,11 @@ export function MentionMenu() {
     >
       {items.length === 0 ? (
         <div className="px-3 py-2 text-sm text-muted">
-          {query ? `Nichts zu „${query}“ gefunden` : 'Name tippen …'}
+          {query ? `Nichts zu „${query}“ gefunden` : char === '#' ? 'Regel tippen …' : 'Name tippen …'}
         </div>
       ) : (
         items.map((item, i) => {
-          const Icon = ENTITY_ICON[item.type]
+          const Icon = item.type === 'regel' ? Scale : ENTITY_ICON[item.type as EntityType]
           return (
             <button
               key={`${item.type}:${item.id}`}

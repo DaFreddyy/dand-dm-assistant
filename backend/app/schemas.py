@@ -350,6 +350,14 @@ class Backlink(BaseModel):
     field: str
 
 
+class RuleRef(BaseModel):
+    """Regelverweis [[regel:…]] in einem Eintrag; `ref` ist die Regel-ID (alte Texte: Slug)."""
+
+    ref: str
+    label: str
+    field: str
+
+
 # ---------------------------------------------------------------- Phase 3: Orte & Karten
 
 LocationType = Literal["world", "region", "city", "area", "building", "dungeon", "room", "other"]

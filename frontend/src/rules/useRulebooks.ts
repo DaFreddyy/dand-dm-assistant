@@ -1,4 +1,4 @@
-import { loadRulebooks, type Rulebooks } from './rulebook'
+import { loadRulebooks, resolveRuleRef, type Rulebooks } from './rulebook'
 
 // Regelwerke einmal pro Sitzung laden; Hausregeln kommen in einem späteren Schritt dazu.
 let cached: Rulebooks | null = null
@@ -6,6 +6,11 @@ let cached: Rulebooks | null = null
 export function getRulebooks(): Rulebooks {
   cached ??= loadRulebooks()
   return cached
+}
+
+/** Regel-ID zu einem gespeicherten Verweis (stabile ID oder alter Slug wie „zustand/liegend“) */
+export function resolveRef(ref: string): string | null {
+  return resolveRuleRef(ref, getRulebooks())
 }
 
 export function useRulebooks(): Rulebooks {

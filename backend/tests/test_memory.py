@@ -185,3 +185,28 @@ def test_index_rebuilt_on_startup(settings):
         c.post(f"/api/campaigns/{cid}/npcs", json={"name": "Nezznar"})
     with TestClient(create_app(settings)) as c:
         assert c.get(f"/api/campaigns/{cid}/search?q=nezz").json()[0]["title"] == "Nezznar"
+
+
+def test_rule_refs(client, world):
+    cid, g = world["cid"], world["gundren"]["id"]
+    text = (
+        "Fällt bei Treffern [[regel:srd521:condition/prone|Liegend]] um. "
+        "Siehe [[regel:zustand/vergiftet|Vergiftet]] und [[npc:"
+        f"{g}|Gundren]]; nochmal [[regel:srd521:condition/prone|liegend]]."
+    )
+    client.patch(
+        f"/api/npcs/{g}",
+        json={"dm_notes": text, "secrets": "[[regel:srd521:spell/fireball|Feuerball]]"},
+    )
+    refs = client.get(f"/api/campaigns/{cid}/rule-refs?type=npc&id={g}").json()
+    assert [(r["ref"], r["label"]) for r in refs] == [
+        ("srd521:spell/fireball", "Feuerball"),
+        ("srd521:condition/prone", "Liegend"),
+        ("zustand/vergiftet", "Vergiftet"),
+    ]
+    assert refs[0]["field"] == "secrets"
+    # Regelverweise sind keine Backlinks, der Anzeigename ist aber durchsuchbar
+    assert client.get(f"/api/campaigns/{cid}/search?q=feuerball").json()[0]["id"] == g
+    assert client.get(f"/api/campaigns/{cid}/rule-refs?type=npc&id=9999").status_code == 404
+    client.delete(f"/api/npcs/{g}")
+    assert client.get(f"/api/campaigns/{cid}/rule-refs?type=npc&id={g}").status_code == 404

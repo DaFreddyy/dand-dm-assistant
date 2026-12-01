@@ -999,6 +999,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/rule-refs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rule Refs
+         * @description Regeln, auf die ein Eintrag in seinen Texten verweist (#-Verweise), z. B. für Pins.
+         */
+        get: operations["rule_refs_api_campaigns__campaign_id__rule_refs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -2508,6 +2528,18 @@ export interface components {
             given_session_id?: number | null;
             /** Name */
             name?: string | null;
+        };
+        /**
+         * RuleRef
+         * @description Regelverweis [[regel:…]] in einem Eintrag; `ref` ist die Regel-ID (alte Texte: Slug).
+         */
+        RuleRef: {
+            /** Ref */
+            ref: string;
+            /** Label */
+            label: string;
+            /** Field */
+            field: string;
         };
         /** SceneBranchIO */
         SceneBranchIO: {
@@ -5895,6 +5927,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Backlink"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rule_refs_api_campaigns__campaign_id__rule_refs_get: {
+        parameters: {
+            query: {
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest";
+                id: number;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleRef"][];
                 };
             };
             /** @description Validation Error */

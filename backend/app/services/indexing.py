@@ -73,6 +73,15 @@ def find_links(value: str | None) -> set[tuple[str, int]]:
     return found
 
 
+def find_rule_refs(value: str | None) -> list[tuple[str, str]]:
+    """Regelverweise [[regel:<id>|Anzeige]] in Reihenfolge: (Regel-ID bzw. alter Slug, Anzeige)."""
+    if not value:
+        return []
+    return [
+        (ident, label or ident) for kind, ident, label in LINK_RE.findall(value) if kind == "regel"
+    ]
+
+
 def plain_text(value: str | None) -> str:
     """Verweise durch ihren Anzeigenamen ersetzen – für Suche und Vorschauen."""
     if not value:
@@ -280,6 +289,28 @@ def rebuild_all(session: Session) -> int:
             count += 1
     session.commit()
     return count
+
+
+def model_for(kind: str) -> tuple[type, Spec] | None:
+    for model, (k, spec) in SPECS.items():
+        if k == kind:
+            return model, spec
+    return None
+
+
+def rule_refs_of(obj) -> list[tuple[str, str, str]]:
+    """Alle Regelverweise eines Eintrags (ohne Dubletten): (Regel, Anzeige, Feld)."""
+    entry = SPECS.get(type(obj))
+    if entry is None:
+        return []
+    seen: set[str] = set()
+    refs = []
+    for field in entry[1].fields:
+        for ref, label in find_rule_refs(getattr(obj, field)):
+            if ref not in seen:
+                seen.add(ref)
+                refs.append((ref, label, field))
+    return refs
 
 
 def fts_query(q: str) -> str | None:

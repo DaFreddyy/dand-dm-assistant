@@ -8,6 +8,7 @@ import { WelcomePage } from '@/pages/WelcomePage'
 import { usePresent } from '@/api/world'
 import { PlayerView } from '@/components/PlayerView'
 import { useHotkey } from '@/hooks/useHotkey'
+import { RuleHoverPreview } from '@/components/rules/RuleHoverPreview'
 import { RuleOverlay } from '@/components/rules/RuleOverlay'
 import { prepareRuleSearchWhenIdle } from '@/rules/useRulebooks'
 import { useApp, usePlayerMode } from '@/stores/app'
@@ -97,6 +98,7 @@ export function AppShell() {
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <RuleOverlay />
+      <RuleHoverPreview />
       <Toaster />
       <MentionMenu />
       <QuickCapture />

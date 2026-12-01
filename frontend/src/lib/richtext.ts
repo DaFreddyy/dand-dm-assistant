@@ -74,6 +74,12 @@ export function fromDoc(doc: JSONNode): string {
   return lines.join('\n').replace(/\s+$/, '')
 }
 
+/** „npc:12“ → {npc, 12}; Regel-IDs enthalten selbst Doppelpunkte („regel:srd521:condition/prone“). */
+export function splitMentionId(value: string): { type: string; id: string } {
+  const i = value.indexOf(':')
+  return i < 0 ? { type: value, id: '' } : { type: value.slice(0, i), id: value.slice(i + 1) }
+}
+
 /** Verweise durch Anzeigenamen ersetzen (für Vorschauen, Tab-Titel …). */
 export function plainText(value: string | null | undefined): string {
   return (value ?? '').replace(LINK_RE, (_m, _t, id, label) => label ?? id)

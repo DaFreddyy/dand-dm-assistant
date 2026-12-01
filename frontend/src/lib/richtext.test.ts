@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entityPath, fromDoc, parseLine, plainText, toDoc } from './richtext'
+import { entityPath, fromDoc, parseLine, plainText, splitMentionId, toDoc } from './richtext'
 
 describe('richtext', () => {
   it('zerlegt Zeilen in Text und Verweise', () => {
@@ -15,6 +15,15 @@ describe('richtext', () => {
   it('ist hin und zurück verlustfrei', () => {
     const value = 'Erste Zeile mit [[npc:1|Sildar]]\n\nDritte Zeile [[regel:zustand/liegend|Liegend]]'
     expect(fromDoc(toDoc(value))).toBe(value)
+  })
+
+  it('Regel-IDs mit Doppelpunkt bleiben heil', () => {
+    const value = 'Bei Treffer [[regel:srd521:condition/prone|Liegend]].'
+    expect(parseLine(value)[1]).toEqual({ link: { type: 'regel', id: 'srd521:condition/prone', label: 'Liegend' } })
+    expect(fromDoc(toDoc(value))).toBe(value)
+    expect(plainText(value)).toBe('Bei Treffer Liegend.')
+    expect(splitMentionId('regel:srd521:condition/prone')).toEqual({ type: 'regel', id: 'srd521:condition/prone' })
+    expect(splitMentionId('npc:12')).toEqual({ type: 'npc', id: '12' })
   })
 
   it('behandelt leere Werte', () => {
