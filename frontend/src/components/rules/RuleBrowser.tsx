@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { useRules } from '@/stores/rules'
 import { Button, Kbd } from '@/components/ui'
 import { houseRuleDbId } from '@/rules/houseRules'
+import { ATTRIBUTION } from '@/rules/license'
 import { PinButton } from './PinButton'
 import { useHouseRuleActions } from './useHouseRuleActions'
 import { RuleCard, RuleCategoryPill } from './RuleCard'
@@ -239,7 +240,10 @@ export function RuleBrowser({
             }
           />
         ) : (
-          <p className="pt-10 text-center text-sm text-muted">Keine Regel gewählt</p>
+          <div className="space-y-6 pt-10 text-center text-sm text-muted">
+            <p>Keine Regel gewählt</p>
+            <p className="mx-auto max-w-md text-[11px] leading-relaxed">{ATTRIBUTION[lang]}</p>
+          </div>
         )}
       </div>
     </div>

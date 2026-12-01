@@ -58,4 +58,9 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Phase 2 – Begegnungsgedächtnis: Sitzungen, Begegnungen (Alt+I), Haltungen, offene Fäden, @-Verweise, Volltextsuche
 - [x] Phase 3 – Orte als Baum mit Hinweisen (SG), Karten mit Pins und Fog of War, Spieleransicht (F9, Präsentationsfenster, Alt+B Schwarzbild)
 - [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (DMG 2024), Quests, Belohnungen, Sitzungsmodus
-- [ ] Phase 5 – Vollausbau
+- [ ] Phase 5 – Vollausbau; erledigt: Regelwerk (SRD 5.2.1 DE/EN) mit Suche (Alt+R), #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC
+
+## Regeldaten & Lizenz
+Das Regelwerk (Modul „Regeln“, `Alt+R`) stammt aus dem Repo [dand-rule-assistant](https://github.com/DaFreddyy/dand-rule-assistant) und wird mit `cd frontend && pnpm sync:rules <pfad-zum-regel-repo>` aktualisiert. Quellen und Bereinigungen: `frontend/src/rules/srd/QUELLEN.md`.
+
+Dieses Werk enthält Material aus dem Systemreferenzdokument 5.2.1 („SRD 5.2.1“) von Wizards of the Coast LLC, verfügbar unter https://www.dndbeyond.com/srd. Das SRD 5.2.1 ist lizenziert gemäß Creative Commons Namensnennung 4.0 International Public License (verfügbar unter https://creativecommons.org/licenses/by/4.0/legalcode.de).

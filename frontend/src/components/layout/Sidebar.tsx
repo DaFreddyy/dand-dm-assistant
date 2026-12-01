@@ -67,7 +67,7 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
           >
             <m.icon className="size-4" />
             <span className="flex-1">{m.label}</span>
-            {m.phase > CURRENT_PHASE && <span className="text-[10px] text-muted/70">P{m.phase}</span>}
+            {m.phase > CURRENT_PHASE && !m.ready && <span className="text-[10px] text-muted/70">P{m.phase}</span>}
           </NavLink>
         ))}
       </nav>
