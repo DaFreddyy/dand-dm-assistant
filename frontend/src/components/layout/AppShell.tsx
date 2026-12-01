@@ -8,7 +8,10 @@ import { WelcomePage } from '@/pages/WelcomePage'
 import { usePresent } from '@/api/world'
 import { PlayerView } from '@/components/PlayerView'
 import { useHotkey } from '@/hooks/useHotkey'
+import { RuleOverlay } from '@/components/rules/RuleOverlay'
+import { prepareRuleSearchWhenIdle } from '@/rules/useRulebooks'
 import { useApp, usePlayerMode } from '@/stores/app'
+import { useRules } from '@/stores/rules'
 import { useToasts } from '@/stores/toast'
 import { CommandPalette } from './CommandPalette'
 import { ContextPanel } from './ContextPanel'
@@ -25,7 +28,10 @@ export function AppShell() {
   const hideContext = pathname === '/spieltisch' || /^\/karten\/\d+/.test(pathname)
   const present = usePresent()
   const toast = useToasts((s) => s.show)
+  const openRule = useRules((s) => s.openRule)
   useHotkey('f9', playerMode.toggle)
+  useHotkey('alt+r', () => openRule())
+  useEffect(() => prepareRuleSearchWhenIdle(), [])
   useHotkey('alt+b', () => present.mutate({ mode: 'blank' }, { onSuccess: () => toast('Schwarzbild für die Spieler') }))
 
   useEffect(() => {
@@ -90,6 +96,7 @@ export function AppShell() {
         </div>
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <RuleOverlay />
       <Toaster />
       <MentionMenu />
       <QuickCapture />

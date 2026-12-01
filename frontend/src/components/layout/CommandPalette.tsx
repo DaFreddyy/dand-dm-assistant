@@ -1,4 +1,4 @@
-import { CornerDownLeft, type LucideIcon } from 'lucide-react'
+import { CornerDownLeft, Scale, type LucideIcon } from 'lucide-react'
 import { type KeyboardEvent, useDeferredValue, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useSearch } from '@/api/memory'
@@ -7,14 +7,19 @@ import { Modal } from '@/components/ui'
 import { ENTITY_LABEL, entityPath } from '@/lib/richtext'
 import { cn } from '@/lib/utils'
 import { MODULES } from '@/modules'
+import { CATEGORY_LABEL } from '@/rules/labels'
+import { useRulebooks } from '@/rules/useRulebooks'
 import { useApp } from '@/stores/app'
+import { useRules } from '@/stores/rules'
 
 interface Item {
   key: string
   icon: LucideIcon
   label: string
   sub?: string | null
-  path: string
+  /** Pfad zum Navigieren – oder eine Regel-ID, die in der Schnellsuche geöffnet wird */
+  path?: string
+  ruleId?: string
   group: string
 }
 
@@ -26,6 +31,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const cid = useApp((s) => s.campaignId)
   const deferred = useDeferredValue(query)
   const { data: hits = [] } = useSearch(cid, deferred)
+  const books = useRulebooks()
+  const { lang, openRule } = useRules()
 
   const items = useMemo<Item[]>(() => {
     const q = query.trim().toLowerCase()
@@ -45,14 +52,26 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             : []
         })
       : []
-    return [...entries, ...modules]
-  }, [hits, query])
+    const rules =
+      q.length >= 2
+        ? books[lang].search.search(query, { limit: 5 }).map<Item>((h) => ({
+            key: `r:${h.id}`,
+            icon: Scale,
+            label: h.titel,
+            sub: CATEGORY_LABEL[lang][h.kategorie],
+            ruleId: h.id,
+            group: 'Regeln',
+          }))
+        : []
+    return [...entries, ...rules, ...modules]
+  }, [hits, query, books, lang])
 
-  function go(path: string) {
-    navigate(path)
+  function go(item: Item) {
     setQuery('')
     setIndex(0)
     onClose()
+    if (item.ruleId) openRule(item.ruleId)
+    else if (item.path) navigate(item.path)
   }
 
   function onKey(e: KeyboardEvent) {
@@ -63,7 +82,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       e.preventDefault()
       setIndex((i) => Math.max(i - 1, 0))
     } else if (e.key === 'Enter' && items[index]) {
-      go(items[index].path)
+      go(items[index])
     }
   }
 
@@ -77,7 +96,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           setIndex(0)
         }}
         onKeyDown={onKey}
-        placeholder="Suchen: NPCs, Charaktere, Begegnungen, Notizen …"
+        placeholder="Suchen: NPCs, Charaktere, Begegnungen, Notizen, Regeln …"
         className="w-full border-b border-border bg-transparent px-4 py-3 text-sm outline-none placeholder:text-muted"
       />
       <ul className="max-h-96 overflow-y-auto p-1">
@@ -88,7 +107,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             )}
             <button
               onMouseEnter={() => setIndex(i)}
-              onClick={() => go(item.path)}
+              onClick={() => go(item)}
               className={cn('flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm', i === index && 'bg-panel-2')}
             >
               <item.icon className="size-4 shrink-0 text-muted" />
