@@ -1,3 +1,4 @@
+import { CreatureToNpcButton } from '@/components/rules/CreatureToNpcButton'
 import { Modal } from '@/components/ui'
 import { useRules } from '@/stores/rules'
 import { RuleBrowser } from './RuleBrowser'
@@ -7,7 +8,7 @@ export function RuleOverlay() {
   const { overlayOpen, overlayRuleId, closeOverlay } = useRules()
   return (
     <Modal open={overlayOpen} onClose={closeOverlay} className="mt-16 mb-auto h-[min(42rem,80vh)] max-w-4xl overflow-hidden">
-      <RuleBrowser initialRuleId={overlayRuleId} className="h-full" />
+      <RuleBrowser initialRuleId={overlayRuleId} className="h-full" cardActions={(rule) => <CreatureToNpcButton rule={rule} />} />
     </Modal>
   )
 }
