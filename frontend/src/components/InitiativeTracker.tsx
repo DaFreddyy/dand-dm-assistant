@@ -101,7 +101,7 @@ export function InitiativeTracker({ combat }: { combat: Combat }) {
             size="sm"
             variant={combat.shown_to_players ? 'primary' : 'secondary'}
             onClick={() => actions.patch.mutate({ shown_to_players: !combat.shown_to_players })}
-            title="Reihenfolge in der Spieleransicht zeigen (ohne TP der Gegner)"
+            title="Reihenfolge in der Spieleransicht (F9) und im Präsentationsfenster zeigen – ohne TP der Gegner"
           >
             <MonitorUp className="size-4" /> {combat.shown_to_players ? 'Spieler sehen es' : 'Spielern zeigen'}
           </Button>
