@@ -97,7 +97,12 @@ class NPC(TimestampMixin, Base):
     faction_id: Mapped[int | None] = mapped_column(
         ForeignKey("factions.id", ondelete="SET NULL"), index=True
     )
-    # home_location_id / current_location_id folgen mit der Ortstabelle in Phase 3
+    home_location_id: Mapped[int | None] = mapped_column(
+        ForeignKey("locations.id", ondelete="SET NULL"), index=True
+    )
+    current_location_id: Mapped[int | None] = mapped_column(
+        ForeignKey("locations.id", ondelete="SET NULL"), index=True
+    )
     status: Mapped[str] = mapped_column(String(20), default="alive")
     is_generic: Mapped[bool] = mapped_column(default=False)
     portrait_media_id: Mapped[int | None] = _media_fk()

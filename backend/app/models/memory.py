@@ -81,8 +81,10 @@ class Interaction(TimestampMixin, Base):
     session_id: Mapped[int | None] = mapped_column(
         ForeignKey("sessions.id", ondelete="SET NULL"), index=True
     )
-    # location_id folgt mit der Ortstabelle in Phase 3; bis dahin Freitext
-    place: Mapped[str | None] = mapped_column(String(200))
+    location_id: Mapped[int | None] = mapped_column(
+        ForeignKey("locations.id", ondelete="SET NULL"), index=True
+    )
+    place: Mapped[str | None] = mapped_column(String(200))  # Freitext, z. B. ohne angelegten Ort
     ingame_date: Mapped[str | None] = mapped_column(String(200))
     whole_party: Mapped[bool] = mapped_column(default=False)
     summary: Mapped[str] = mapped_column(Text)

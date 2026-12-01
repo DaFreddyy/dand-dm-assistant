@@ -88,6 +88,34 @@ def start_server(settings: Settings) -> tuple[uvicorn.Server | None, str]:
     return server, url
 
 
+class DesktopApi:
+    """Aus dem Frontend aufrufbar als window.pywebview.api.<methode>()."""
+
+    def __init__(self, url: str) -> None:
+        self._url = url
+        self._presentation = None
+
+    def open_presentation(self) -> bool:
+        """Zweites Fenster für Beamer/TV/zweiten Monitor – zeigt nur die Spieleransicht."""
+        import webview
+
+        if self._presentation is not None:
+            try:
+                self._presentation.show()
+                self._presentation.restore()
+                return True
+            except Exception:
+                self._presentation = None
+        self._presentation = webview.create_window(
+            f"{APP_NAME} – Spieleransicht", f"{self._url}/praesentation", width=1280, height=800
+        )
+        self._presentation.events.closed += self._on_presentation_closed
+        return True
+
+    def _on_presentation_closed(self) -> None:
+        self._presentation = None
+
+
 def open_window(url: str, settings: Settings) -> bool:
     """Öffnet das App-Fenster und blockiert, bis es geschlossen wird. False = nicht möglich."""
     try:
@@ -96,7 +124,11 @@ def open_window(url: str, settings: Settings) -> bool:
         return False
     try:
         webview.settings["ALLOW_DOWNLOADS"] = True  # „Sicherung herunterladen“ im App-Fenster
-        webview.create_window(APP_NAME, url, width=1440, height=900, min_size=(1000, 650))
+        main_window = webview.create_window(
+            APP_NAME, url, width=1440, height=900, min_size=(1000, 650), js_api=DesktopApi(url)
+        )
+        # Hauptfenster zu → alles beenden (auch ein offenes Präsentationsfenster)
+        main_window.events.closed += lambda: [w.destroy() for w in webview.windows[1:]]
         # private_mode=False: UI-Einstellungen (Tabs, Design) bleiben zwischen Starts erhalten
         webview.start(private_mode=False, storage_path=str(settings.data_dir / "webview"))
         return True

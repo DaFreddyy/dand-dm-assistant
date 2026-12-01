@@ -14,10 +14,30 @@ from dataclasses import dataclass
 from sqlalchemy import delete, event, insert, select, text
 from sqlalchemy.orm import Session
 
-from app.models import NPC, PC, EntityLink, Faction, GameSession, Interaction, Thread
+from app.models import (
+    NPC,
+    PC,
+    EntityLink,
+    Faction,
+    GameMap,
+    GameSession,
+    Interaction,
+    Location,
+    Thread,
+)
 
 LINK_RE = re.compile(r"\[\[([a-z]+):([^\]|]+)(?:\|([^\]]*))?\]\]")
-ENTITY_TYPES = {"pc", "npc", "faction", "session", "interaction", "thread"}
+ENTITY_TYPES = {"pc", "npc", "faction", "session", "interaction", "thread", "location", "map"}
+LOCATION_TYPE_LABELS = {
+    "world": "Welt",
+    "region": "Region",
+    "city": "Stadt",
+    "area": "Gebiet",
+    "building": "Gebäude",
+    "dungeon": "Dungeon",
+    "room": "Raum",
+    "other": "Ort",
+}
 
 
 def find_links(value: str | None) -> set[tuple[str, int]]:
@@ -99,6 +119,22 @@ SPECS: dict[type, tuple[str, Spec]] = {
             lambda o: plain_text(o.summary)[:120],
             lambda o: "Begegnung" + (f" · {o.place}" if o.place else ""),
             ("summary", "details"),
+        ),
+    ),
+    Location: (
+        "location",
+        Spec(
+            lambda o: o.name,
+            lambda o: LOCATION_TYPE_LABELS.get(o.type, "Ort"),
+            ("read_aloud", "visible_details", "dm_notes"),
+        ),
+    ),
+    GameMap: (
+        "map",
+        Spec(
+            lambda o: o.name,
+            lambda o: "Battlemap" if o.kind == "battlemap" else "Karte",
+            ("dm_notes",),
         ),
     ),
     Thread: (

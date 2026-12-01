@@ -161,6 +161,8 @@ class NPCActionIO(_Orm):
 class NPCFields(BaseModel):
     title: str | None = None
     faction_id: int | None = None
+    home_location_id: int | None = None
+    current_location_id: int | None = None
     status: NpcStatus = "alive"
     is_generic: bool = False
     portrait_media_id: int | None = None
@@ -208,7 +210,7 @@ class NPCOut(NPCFields, _Meta):
 Attitude = Literal["allied", "friendly", "neutral", "suspicious", "hostile"]
 ThreadKind = Literal["promise", "debt", "rumor", "consequence"]
 ThreadStatus = Literal["open", "resolved", "dropped"]
-EntityType = Literal["pc", "npc", "faction", "session", "interaction", "thread"]
+EntityType = Literal["pc", "npc", "faction", "session", "interaction", "thread", "location", "map"]
 
 
 class SessionFields(BaseModel):
@@ -294,6 +296,7 @@ class NewThreadIn(BaseModel):
 
 class InteractionFields(BaseModel):
     session_id: int | None = None
+    location_id: int | None = None
     place: str | None = None
     ingame_date: str | None = None
     whole_party: bool = False
@@ -333,3 +336,134 @@ class Backlink(BaseModel):
     title: str
     subtitle: str | None
     field: str
+
+
+# ---------------------------------------------------------------- Phase 3: Orte & Karten
+
+LocationType = Literal["world", "region", "city", "area", "building", "dungeon", "room", "other"]
+MapKind = Literal["overview", "battlemap"]
+
+
+class LocationSecretIO(_Orm):
+    description: str = Field(min_length=1)
+    skill_key: str | None = None
+    dc: int | None = Field(default=None, ge=0, le=40)
+    discovered: bool = False
+
+
+class LocationFields(BaseModel):
+    parent_id: int | None = None
+    type: LocationType = "other"
+    read_aloud: str | None = None
+    visible_details: str | None = None
+    dm_notes: str | None = None
+    sort_order: int = 0
+    known_to_players: bool = False
+    secrets: list[LocationSecretIO] = []
+
+
+class LocationCreate(LocationFields):
+    name: str = Name()
+
+
+class LocationUpdate(LocationFields):
+    name: str | None = Name(required=False)
+    type: LocationType | None = None  # type: ignore[assignment]
+    sort_order: int | None = None  # type: ignore[assignment]
+    known_to_players: bool | None = None  # type: ignore[assignment]
+    secrets: list[LocationSecretIO] | None = None  # type: ignore[assignment]
+
+
+class LocationOut(LocationFields, _Meta):
+    name: str
+
+
+class MapPinIO(_Orm):
+    id: int | None = None
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    label: str | None = None
+    color: str | None = None
+    dm_only: bool = True
+    note: str | None = None
+    target_location_id: int | None = None
+    target_npc_id: int | None = None
+    target_map_id: int | None = None
+
+
+class RevealIO(_Orm):
+    id: int | None = None
+    x1: float = Field(ge=0, le=1)
+    y1: float = Field(ge=0, le=1)
+    x2: float = Field(ge=0, le=1)
+    y2: float = Field(ge=0, le=1)
+
+
+class MapFields(BaseModel):
+    location_id: int | None = None
+    kind: MapKind = "overview"
+    grid_size_px: int | None = Field(default=None, ge=4, le=1000)
+    grid_offset_x: int = 0
+    grid_offset_y: int = 0
+    show_grid: bool = False
+    scale_note: str | None = None
+    dm_notes: str | None = None
+    fog_enabled: bool = True
+
+
+class MapCreate(MapFields):
+    name: str = Name()
+    media_id: int
+
+
+class MapUpdate(MapFields):
+    name: str | None = Name(required=False)
+    kind: MapKind | None = None  # type: ignore[assignment]
+    grid_offset_x: int | None = None  # type: ignore[assignment]
+    grid_offset_y: int | None = None  # type: ignore[assignment]
+    show_grid: bool | None = None  # type: ignore[assignment]
+    fog_enabled: bool | None = None  # type: ignore[assignment]
+
+
+class MapOut(MapFields, _Meta):
+    name: str
+    media_id: int
+    width: int | None = None
+    height: int | None = None
+    pins: list[MapPinIO] = []
+    reveals: list[RevealIO] = []
+
+
+# ---------------------------------------------------------------- Spieleransicht
+# Eigene, bewusst schmale Schemas: Hier darf nie ein DM-Feld auftauchen.
+
+
+class PlayerPin(BaseModel):
+    x: float
+    y: float
+    label: str | None
+    color: str | None
+
+
+class PlayerMap(BaseModel):
+    id: int
+    name: str
+    width: int
+    height: int
+    image_version: str  # ändert sich mit jedem Aufdecken → Bild neu laden
+    pins: list[PlayerPin]
+    show_grid: bool
+    grid_size_px: int | None
+    grid_offset_x: int
+    grid_offset_y: int
+
+
+class PresentationState(BaseModel):
+    mode: Literal["blank", "map"]
+    map: PlayerMap | None = None
+    version: int
+
+
+class PresentIn(BaseModel):
+    mode: Literal["blank", "map"]
+    map_id: int | None = None

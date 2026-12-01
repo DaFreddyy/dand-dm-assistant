@@ -1,0 +1,58 @@
+"""Fog of War serverseitig: Die Spieleransicht bekommt ein Bild, in dem alles
+Nicht-Aufgedeckte schon schwarz ist. Verdeckte Kartenteile verlassen den Server nie.
+"""
+
+import hashlib
+from pathlib import Path
+
+from PIL import Image
+
+from app.config import Settings
+from app.models import GameMap
+from app.services.media import variant_path
+
+MAX_SIDE = 4096  # Spieleransicht braucht keine 20k-Pixel – hält Erzeugung schnell
+
+
+def fog_version(game_map: GameMap) -> str:
+    """Ändert sich, sobald sich Bild, Nebel-Einstellung oder aufgedeckte Bereiche ändern."""
+    parts = [game_map.media.sha256, str(game_map.fog_enabled)]
+    parts += [f"{r.x1:.4f},{r.y1:.4f},{r.x2:.4f},{r.y2:.4f}" for r in game_map.reveals]
+    return hashlib.sha1("|".join(parts).encode()).hexdigest()[:16]
+
+
+def is_visible(game_map: GameMap, x: float, y: float) -> bool:
+    if not game_map.fog_enabled:
+        return True
+    return any(r.x1 <= x <= r.x2 and r.y1 <= y <= r.y2 for r in game_map.reveals)
+
+
+def player_image(settings: Settings, game_map: GameMap) -> Path:
+    """Liefert (und cached) das Spielerbild der Karte."""
+    version = fog_version(game_map)
+    cache_dir = settings.data_dir / "cache" / "player"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    target = cache_dir / f"map{game_map.id}_{version}.webp"
+    if target.exists():
+        return target
+
+    # alte Versionen dieser Karte aufräumen
+    for old in cache_dir.glob(f"map{game_map.id}_*.webp"):
+        old.unlink(missing_ok=True)
+
+    media = game_map.media
+    with Image.open(variant_path(settings, media.sha256, media.ext, "original")) as src:
+        img = src.convert("RGB")
+    img.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
+
+    if game_map.fog_enabled:
+        w, h = img.size
+        out = Image.new("RGB", img.size, (0, 0, 0))
+        for r in game_map.reveals:
+            box = (int(r.x1 * w), int(r.y1 * h), int(round(r.x2 * w)), int(round(r.y2 * h)))
+            if box[2] > box[0] and box[3] > box[1]:
+                out.paste(img.crop(box), box[:2])
+        img = out
+
+    img.save(target, "WEBP", quality=85)
+    return target

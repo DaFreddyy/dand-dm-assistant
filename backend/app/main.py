@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings, get_settings
 from app.db import get_session, init_engine
-from app.routers import campaigns, characters, media, memory, search, system
+from app.routers import campaigns, characters, media, memory, player, search, system, world
 from app.schemas import Health
 from app.services import indexing
 from app.services.backup import backup_database
@@ -44,6 +44,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(media.router)
     app.include_router(characters.router)
     app.include_router(memory.router)
+    app.include_router(world.router)
+    app.include_router(player.router)
     app.include_router(search.router)
     app.include_router(system.router)
 

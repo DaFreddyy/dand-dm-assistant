@@ -5,7 +5,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.models import NPC, PC, GameSession, Interaction, NPCAttitude, Thread
+from app.models import NPC, PC, GameSession, Interaction, Location, NPCAttitude, Thread
 from app.models.memory import interaction_npcs, interaction_pcs
 from app.routers.campaigns import get_campaign_or_404
 from app.schemas import (
@@ -198,6 +198,7 @@ def create_interaction(
     npc_ids, pc_ids = values.pop("npc_ids"), values.pop("pc_ids")
     changes, threads = values.pop("attitude_changes"), values.pop("new_threads")
     _check_ref(session, GameSession, campaign_id, values["session_id"], "Sitzung")
+    _check_ref(session, Location, campaign_id, values["location_id"], "Ort")
 
     last = session.scalar(
         select(func.max(Interaction.sort_key)).where(
@@ -235,6 +236,8 @@ def update_interaction(
     values = crud.patch_values(body, {"summary", "whole_party", "npc_ids", "pc_ids"})
     if "session_id" in values:
         _check_ref(session, GameSession, obj.campaign_id, values["session_id"], "Sitzung")
+    if "location_id" in values:
+        _check_ref(session, Location, obj.campaign_id, values["location_id"], "Ort")
     if "npc_ids" in values:
         obj.npcs = _members(session, NPC, obj.campaign_id, values.pop("npc_ids"), "NPC")
     if "pc_ids" in values:

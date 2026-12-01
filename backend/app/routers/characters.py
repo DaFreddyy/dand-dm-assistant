@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.models import NPC, PC, Faction, NPCAction, PCSkill
+from app.models import NPC, PC, Faction, Location, NPCAction, PCSkill
 from app.routers.campaigns import get_campaign_or_404
 from app.schemas import (
     FactionCreate,
@@ -174,6 +174,16 @@ def _check_faction(session: Session, campaign_id: int, faction_id: int | None) -
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Fraktion nicht gefunden")
 
 
+def _check_locations(session: Session, campaign_id: int, values: dict) -> None:
+    for key in ("home_location_id", "current_location_id"):
+        loc_id = values.get(key)
+        if loc_id is None:
+            continue
+        loc = session.get(Location, loc_id)
+        if loc is None or loc.campaign_id != campaign_id or loc.deleted_at is not None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Ort nicht gefunden")
+
+
 def _set_actions(npc: NPC, actions: list[dict]) -> None:
     npc.actions = [NPCAction(sort_order=i, **a) for i, a in enumerate(actions)]
 
@@ -208,6 +218,7 @@ def create_npc(campaign_id: int, body: NPCCreate, session: Session = Depends(get
     actions = values.pop("actions")
     crud.check_media(session, campaign_id, values)
     _check_faction(session, campaign_id, values.get("faction_id"))
+    _check_locations(session, campaign_id, values)
     npc = NPC(campaign_id=campaign_id, **values)
     _set_actions(npc, actions)
     session.add(npc)
@@ -229,6 +240,7 @@ def update_npc(npc_id: int, body: NPCUpdate, session: Session = Depends(get_sess
     crud.check_media(session, npc.campaign_id, values)
     if "faction_id" in values:
         _check_faction(session, npc.campaign_id, values["faction_id"])
+    _check_locations(session, npc.campaign_id, values)
     if "actions" in values:
         _set_actions(npc, values.pop("actions"))
     crud.apply(npc, values)
