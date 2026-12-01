@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBonus, modifier, proficiencyBonus } from './dnd'
+import { applyHp, formatBonus, modifier, proficiencyBonus } from './dnd'
 
 describe('dnd helpers', () => {
   it('berechnet Attributsmodifikatoren', () => {
@@ -18,5 +18,16 @@ describe('dnd helpers', () => {
     expect([1, 4, 5, 8, 9, 12, 13, 16, 17, 20].map(proficiencyBonus)).toEqual([
       2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
     ])
+  })
+})
+
+describe('applyHp', () => {
+  it('Schaden zuerst von temporären TP, nicht unter 0', () => {
+    expect(applyHp({ current: 10, max: 20, temp: 3 }, 5, 'damage')).toEqual({ hp_current: 8, hp_temp: 0 })
+    expect(applyHp({ current: 4, max: 20, temp: 0 }, 9, 'damage')).toEqual({ hp_current: 0, hp_temp: 0 })
+  })
+  it('Heilung bis zum Maximum', () => {
+    expect(applyHp({ current: 18, max: 20, temp: 2 }, 5, 'heal')).toEqual({ hp_current: 20, hp_temp: 2 })
+    expect(applyHp({ current: 5, max: null, temp: 0 }, 5, 'heal')).toEqual({ hp_current: 10, hp_temp: 0 })
   })
 })
