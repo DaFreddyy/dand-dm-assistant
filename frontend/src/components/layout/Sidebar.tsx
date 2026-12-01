@@ -17,9 +17,9 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const { data: player } = usePlayerState(5000)
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-panel">
+    <aside className="wood flex w-60 shrink-0 flex-col border-r-2 border-border shadow-[inset_-1px_0_0_rgb(255_255_255/0.06)]">
       <div className="border-b border-border p-3">
-        <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
+        <div className="mb-2 flex items-center gap-2 font-display text-[15px] font-bold tracking-wide">
           <img src="/favicon.svg" alt="" className="size-5" />
           DM-Assistent
         </div>
@@ -106,7 +106,7 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
           className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg"
         >
           {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          {theme === 'dark' ? 'Helles Design' : 'Dunkles Design'}
+          {theme === 'dark' ? 'Pergament (hell)' : 'Taverne (dunkel)'}
         </button>
       </div>
 

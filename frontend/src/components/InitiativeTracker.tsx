@@ -198,7 +198,7 @@ function CombatantRow({
       aria-current={current ? 'true' : undefined}
       className={cn(
         'flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border px-2 py-1.5',
-        current ? 'border-accent bg-accent/10' : 'border-border',
+        current ? 'border-accent bg-accent/10 shadow-[inset_4px_0_0_var(--accent)]' : 'border-border',
         defeated && 'opacity-50',
       )}
     >
@@ -261,7 +261,7 @@ function CombatantRow({
         <div className="text-sm tabular-nums">
           <span className="font-semibold">{max ? cur : '–'}</span>
           <span className="text-xs text-muted"> / {max || '–'}</span>
-          {temp > 0 && <span className="ml-1 text-xs text-sky-400">+{temp}</span>}
+          {temp > 0 && <span className="ml-1 text-xs text-sky-700 dark:text-sky-300">+{temp}</span>}
         </div>
         <div className="h-1 overflow-hidden rounded bg-panel-2">
           <div

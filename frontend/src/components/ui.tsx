@@ -15,7 +15,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-accent text-accent-fg hover:brightness-110',
+        primary: 'bg-accent text-accent-fg shadow-sm hover:brightness-110',
         secondary: 'border border-border bg-panel-2 hover:bg-border/60',
         ghost: 'hover:bg-panel-2',
       },
@@ -35,7 +35,7 @@ export function Button({
 }
 
 const fieldClass =
-  'w-full rounded-md border border-border bg-panel px-3 py-2 text-sm placeholder:text-muted focus:border-accent focus:outline-none'
+  'w-full rounded-md border border-border bg-panel px-3 py-2 text-sm placeholder:text-muted focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/35'
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(fieldClass, 'h-9', className)} {...props} />
@@ -89,13 +89,13 @@ export function Modal({
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       className={cn(
-        'm-auto w-full max-w-lg rounded-lg border border-border bg-panel p-0 text-fg shadow-2xl backdrop:bg-black/60',
+        'paper m-auto w-full max-w-lg rounded-lg border border-border bg-panel p-0 text-fg shadow-2xl backdrop:bg-black/60',
         className,
       )}
     >
       {title && (
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 className="font-semibold">{title}</h2>
+        <div className="wood wood-h flex items-center justify-between rounded-t-[7px] border-b-2 border-border px-4 py-2.5">
+          <h2 className="text-lg font-semibold">{title}</h2>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Schließen">
             <X className="size-4" />
           </Button>

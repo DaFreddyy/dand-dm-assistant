@@ -11,7 +11,7 @@ export function StatBlock({ npc }: { npc: NPC }) {
     .filter((g) => g.actions.length > 0)
 
   return (
-    <article className="rounded-lg border border-accent/40 bg-panel p-4 text-sm shadow-sm">
+    <article className="stat-block rounded-lg border border-accent/40 bg-panel p-4 text-sm shadow-sm">
       <h3 className="font-serif text-xl font-bold text-accent">{npc.name}</h3>
       {npc.title && <p className="text-xs italic text-muted">{npc.title}</p>}
       <hr className="my-2 border-accent/40" />

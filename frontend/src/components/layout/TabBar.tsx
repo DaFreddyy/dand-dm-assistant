@@ -15,7 +15,7 @@ export function TabBar() {
   }
 
   return (
-    <div className="flex h-10 shrink-0 items-end border-b border-border bg-panel pr-2">
+    <div className="wood wood-h flex h-10 shrink-0 items-end border-b-2 border-border pr-2">
       <div role="tablist" className="flex min-w-0 flex-1 overflow-x-auto">
         {tabs.map((tab) => {
           const active = tab.path === pathname
@@ -28,7 +28,7 @@ export function TabBar() {
               onAuxClick={(e) => e.button === 1 && close(tab.path)}
               className={cn(
                 'group flex h-9 max-w-48 shrink-0 cursor-pointer items-center gap-2 border-r border-border px-3 text-sm',
-                active ? 'bg-bg text-fg' : 'text-muted hover:bg-panel-2',
+                active ? 'paper rounded-t-md bg-bg font-medium text-fg' : 'text-muted hover:bg-panel-2 hover:text-fg',
               )}
             >
               <span className="truncate">{tab.title}</span>
