@@ -14,6 +14,9 @@ export type RuleCategory =
   | 'magisch'
   | 'waffenmeisterschaft'
   | 'kreatur'
+  | 'klasse'
+  | 'herkunft'
+  | 'talent'
   | 'sonstiges'
 
 export interface MechanicsRow {

@@ -14,6 +14,9 @@ RULE_CATEGORIES = (
     "magic_item",
     "weapon_mastery",
     "creature",
+    "character_class",
+    "origin",
+    "feat",
     "other",
 )
 

@@ -7,7 +7,20 @@ import { otherLang, type Rulebooks } from '@/rules/rulebook'
 import type { Lang, Rule } from '@/rules/types'
 import { cn } from '@/lib/utils'
 
-const HIDDEN_DATA = new Set(['konzentration', 'ritual', 'einstimmung', 'schuleCode', 'seltenheitCode', 'hgWert', 'quelle', 'attribute'])
+const MAX_REFS = 12
+const HIDDEN_DATA = new Set([
+  'konzentration',
+  'ritual',
+  'einstimmung',
+  'schuleCode',
+  'seltenheitCode',
+  'hgWert',
+  'quelle',
+  'attribute',
+  'klasse',
+  'stufe',
+  'art',
+])
 
 function renderMarkdown(md: string): string {
   return DOMPurify.sanitize(marked.parse(md, { async: false }))
@@ -72,6 +85,7 @@ export function RuleCard({
   actions?: ReactNode
 }) {
   const [fullText, setFullText] = useState(rule.kurzfassung.length === 0)
+  const [allRefs, setAllRefs] = useState(false)
   const t = UI[lang]
   const book = books[lang]
   const other = books[otherLang(lang)].rules.get(rule.id)
@@ -84,6 +98,10 @@ export function RuleCard({
     ? []
     : Object.entries(rule.daten ?? {}).filter(([k, v]) => !HIDDEN_DATA.has(k) && v !== '' && v != null)
   const isHouse = rule.quelle.typ === 'custom'
+  // Stichpunkte, die nur eine Zeile der Mechanik-Tabelle wiederholen, nicht doppelt zeigen
+  const summary = rule.kurzfassung.filter((line) => !mechanics.some((m) => line.startsWith(`${m.betrifft}: `)))
+  const refs = (rule.verweise ?? []).filter((id) => book.rules.has(id))
+  const shownRefs = allRefs ? refs : refs.slice(0, MAX_REFS)
 
   return (
     <article className="space-y-3 text-sm" data-rule-id={rule.id}>
@@ -117,9 +135,9 @@ export function RuleCard({
         </button>
       ))}
 
-      {rule.kurzfassung.length > 0 && (
+      {summary.length > 0 && (
         <ul className="list-disc space-y-1 pl-5">
-          {rule.kurzfassung.map((line, i) => (
+          {summary.map((line, i) => (
             <li key={i}>{line}</li>
           ))}
         </ul>
@@ -205,21 +223,19 @@ export function RuleCard({
         </section>
       )}
 
-      {rule.verweise && rule.verweise.length > 0 && (
+      {refs.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-semibold text-muted uppercase">{t.seeAlso}</span>
-          {rule.verweise.map((id) => {
-            const target = book.rules.get(id)
-            return target ? (
-              <button
-                key={id}
-                onClick={() => onOpenRule?.(id)}
-                className="mention-rule text-xs"
-              >
-                {target.titel}
-              </button>
-            ) : null
-          })}
+          {shownRefs.map((id) => (
+            <button key={id} data-rule={id} onClick={() => onOpenRule?.(id)} className="mention-rule text-xs">
+              {book.rules.get(id)!.titel}
+            </button>
+          ))}
+          {refs.length > MAX_REFS && (
+            <button onClick={() => setAllRefs((v) => !v)} className="text-xs text-muted hover:text-fg">
+              {allRefs ? t.fewer : `+${refs.length - MAX_REFS} ${t.more}`}
+            </button>
+          )}
         </div>
       )}
 

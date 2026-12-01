@@ -104,6 +104,9 @@ body {
 .rule-cat-magisch { color: #0f766e; }
 .rule-cat-waffenmeisterschaft { color: #be185d; }
 .rule-cat-kreatur { color: #c2410c; }
+.rule-cat-klasse { color: #8a2aa8; }
+.rule-cat-herkunft { color: #2f7a33; }
+.rule-cat-talent { color: #8a5d00; }
 .dark .rule-cat-zustand { color: #ff8f8f; }
 .dark .rule-cat-aktion { color: #7cc7ff; }
 .dark .rule-cat-mechanik { color: #b7e07a; }
@@ -112,6 +115,9 @@ body {
 .dark .rule-cat-magisch { color: #7fe0d0; }
 .dark .rule-cat-waffenmeisterschaft { color: #ffb3d9; }
 .dark .rule-cat-kreatur { color: #ffa66e; }
+.dark .rule-cat-klasse { color: #f0b8ff; }
+.dark .rule-cat-herkunft { color: #9fe0a0; }
+.dark .rule-cat-talent { color: #ffd479; }
 
 /* Regel-Verweise im Text (#-Erwähnungen) */
 .mention-rule {

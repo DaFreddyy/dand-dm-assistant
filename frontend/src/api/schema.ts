@@ -1421,7 +1421,7 @@ export interface components {
              * @default other
              * @enum {string}
              */
-            category?: "condition" | "action" | "rule" | "spell" | "equipment" | "magic_item" | "weapon_mastery" | "creature" | "other";
+            category?: "condition" | "action" | "rule" | "spell" | "equipment" | "magic_item" | "weapon_mastery" | "creature" | "character_class" | "origin" | "feat" | "other";
             /** Subcategory */
             subcategory?: string | null;
             /** Summary */
@@ -1473,7 +1473,7 @@ export interface components {
              * @default other
              * @enum {string}
              */
-            category?: "condition" | "action" | "rule" | "spell" | "equipment" | "magic_item" | "weapon_mastery" | "creature" | "other";
+            category?: "condition" | "action" | "rule" | "spell" | "equipment" | "magic_item" | "weapon_mastery" | "creature" | "character_class" | "origin" | "feat" | "other";
             /** Subcategory */
             subcategory?: string | null;
             /** Summary */
@@ -1503,7 +1503,7 @@ export interface components {
             /** Lang */
             lang?: ("de" | "en") | null;
             /** Category */
-            category?: ("condition" | "action" | "rule" | "spell" | "equipment" | "magic_item" | "weapon_mastery" | "creature" | "other") | null;
+            category?: ("condition" | "action" | "rule" | "spell" | "equipment" | "magic_item" | "weapon_mastery" | "creature" | "character_class" | "origin" | "feat" | "other") | null;
             /** Subcategory */
             subcategory?: string | null;
             /** Summary */

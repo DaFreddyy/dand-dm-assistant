@@ -661,6 +661,9 @@ RuleCategoryKey = Literal[
     "magic_item",
     "weapon_mastery",
     "creature",
+    "character_class",
+    "origin",
+    "feat",
     "other",
 ]
 OverrideMode = Literal["replace", "supplement"]

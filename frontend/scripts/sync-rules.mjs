@@ -28,6 +28,8 @@ for (const lang of ['de', 'en']) {
 }
 cpSync(join(source, 'data/srd/QUELLEN.md'), join(target, 'QUELLEN.md'))
 cpSync(join(source, 'schema/rule.schema.json'), join(target, 'rule.schema.json'))
+// Suchfälle des Regel-Repos laufen hier als Tests mit (src/rules/rules.test.ts)
+cpSync(join(source, 'tests/search-cases.json'), resolve(target, '../search-cases.json'))
 
 let commit = 'unbekannt'
 try {

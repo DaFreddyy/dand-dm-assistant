@@ -39,3 +39,33 @@ def test_upgrade_keeps_dependent_rows(settings: Settings):
     for table in ("npcs", "npc_actions", "interactions", "interaction_npcs", "npc_attitudes"):
         assert con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 1, table
     con.close()
+
+
+def test_house_rule_categories_extended_without_data_loss(settings: Settings):
+    cfg = alembic_config(settings)
+    settings.data_dir.mkdir(parents=True)
+    command.upgrade(cfg, "cec7c2def12a")  # Hausregeln ohne Charakteroptionen
+
+    con = sqlite3.connect(settings.db_path)
+    now = "2026-01-01 00:00:00"
+    con.executescript(
+        f"""
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (1, 'K', '{now}', '{now}');
+        INSERT INTO house_rules (id, campaign_id, lang, title, category, aliases, override_mode,
+                                 created_at, updated_at)
+            VALUES (1, 1, 'de', 'Krits', 'rule', '[]', 'replace', '{now}', '{now}');
+        """
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(cfg, "head")
+    con = sqlite3.connect(settings.db_path)
+    assert con.execute("SELECT title, category FROM house_rules").fetchall() == [("Krits", "rule")]
+    con.execute("UPDATE house_rules SET category = 'feat'")  # neue Kategorie erlaubt
+    try:
+        con.execute("UPDATE house_rules SET category = 'spam'")
+        raise AssertionError("ungültige Kategorie wurde akzeptiert")
+    except sqlite3.IntegrityError:
+        pass
+    con.close()

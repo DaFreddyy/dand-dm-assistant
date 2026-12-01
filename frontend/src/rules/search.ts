@@ -16,6 +16,9 @@ const PREFIXES: Record<Lang, Record<string, Exclude<RuleFilter, null>>> = {
     mg: 'magisch',
     w: 'waffenmeisterschaft',
     k: 'kreatur',
+    kl: 'klasse',
+    he: 'herkunft',
+    t: 'talent',
     h: 'haus',
   },
   en: {
@@ -27,12 +30,19 @@ const PREFIXES: Record<Lang, Record<string, Exclude<RuleFilter, null>>> = {
     mi: 'magisch',
     w: 'waffenmeisterschaft',
     cr: 'kreatur',
+    cl: 'klasse',
+    o: 'herkunft',
+    f: 'talent',
     h: 'haus',
   },
 }
 
 /** Nur hier wird der komplette Fließtext indiziert; sonst Titel, Kurzfassung, Werte. */
 const FULLTEXT_CATEGORIES = new Set<string>(['zustand', 'aktion', 'mechanik', 'waffenmeisterschaft', 'sonstiges'])
+/** Zauberlisten und Klassen-Übersichten wiederholen nur Namen anderer Karten – Werte nicht indizieren. */
+const AGGREGATE_CARD = /^srd521:(class|spell-list)\//
+/** Charakteroptionen werden am Tisch seltener gesucht als Regeln und Gegenstände – leicht zurückstufen. */
+const CATEGORY_WEIGHT: Record<string, number> = { klasse: 0.5, herkunft: 0.8, talent: 0.8 }
 const HEAD_FIELDS = ['titel', 'aliase', 'fremdtitel', 'tags', 'titelTeile']
 const TEXT_FIELDS = ['kurzfassung', 'details']
 
@@ -84,6 +94,7 @@ export class RuleSearch {
   private synonyms: Record<string, string[]>
   private index: MiniSearch<Doc> | null = null
   private titleNorm = new Map<string, string>()
+  private weight = new Map<string, number>()
 
   constructor(
     lang: Lang,
@@ -119,6 +130,7 @@ export class RuleSearch {
     index.addAll(
       this.rules.map((r) => {
         this.titleNorm.set(r.id, this.normText(r.titel))
+        if (CATEGORY_WEIGHT[r.kategorie]) this.weight.set(r.id, CATEGORY_WEIGHT[r.kategorie])
         return {
           id: r.id,
           titel: r.titel,
@@ -128,7 +140,9 @@ export class RuleSearch {
           kurzfassung: r.kurzfassung.join(' '),
           details: FULLTEXT_CATEGORIES.has(r.kategorie)
             ? (r.details ?? '')
-            : (r.mechanik ?? []).map((m) => m.effekt).join(' '),
+            : AGGREGATE_CARD.test(r.id)
+              ? ''
+              : (r.mechanik ?? []).map((m) => m.effekt).join(' '),
           titelTeile: titleSuffixes(r.titel).join(' '),
           kategorie: r.kategorie,
           unterkategorie: r.unterkategorie,
@@ -199,8 +213,11 @@ export class RuleSearch {
           boostDocument: (id) => {
             let factor = 1
             const title = this.titleNorm.get(id as string) ?? ''
+            // exakter Titel zählt voll, sonst Charakteroptionen leicht zurückstufen
+            const weight = this.weight.get(id as string) ?? 1
             if (title === queryNorm) factor *= 3
-            else if (title.startsWith(queryNorm)) factor *= 1.5
+            else if (title.startsWith(queryNorm)) factor *= 1.5 * weight
+            else factor *= weight
             if (preferred?.has(id as string)) factor *= 1.3
             return factor
           },
