@@ -2,11 +2,18 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Nur Systemschriften – keine Web-Fonts, damit alles offline funktioniert */
-@theme {
+/*
+ * Schriften: lokal gebündelt über @fontsource (SIL Open Font License), keine Web-Fonts/CDNs.
+ * Cinzel für Seitentitel, Alegreya für Überschriften und Vorlesetexte. Fließtext und Zahlen
+ * bleiben in der gut lesbaren Systemschrift (tabellarische Ziffern).
+ */
+@theme inline {
   --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+  --font-serif: 'Alegreya Variable', Georgia, Cambria, 'Times New Roman', serif;
+  --font-display: 'Cinzel Variable', 'Alegreya Variable', Georgia, serif;
 
+  /* „inline“: Utilities verweisen direkt auf die Variablen, damit Bereiche wie die Holzleiste
+     die Tokens lokal umdefinieren können. */
   --color-bg: var(--bg);
   --color-panel: var(--panel);
   --color-panel-2: var(--panel-2);
@@ -19,30 +26,102 @@
   --color-success: var(--success);
 }
 
+/*
+ * Themen. Rohwerte je Thema als --paper-* (Inhaltsflächen) und --wood-* (Rahmenflächen).
+ * Alle Paare erfüllen WCAG AA (Text ≥ 4,5:1, siehe scripts/check-contrast.mjs).
+ */
+
+/* Helles Thema „Pergament“: cremefarbenes Papier, braune Schrift, Holzleiste */
 :root {
-  --bg: #f6f4ef;
-  --panel: #ffffff;
-  --panel-2: #efebe3;
-  --border: #ddd6c9;
-  --fg: #1f1b16;
-  --muted: #6f665a;
-  --accent: #a3261f;
-  --accent-fg: #ffffff;
-  --danger: #b42318;
-  --success: #2f7d32;
+  --paper-bg: #f3e9d2;
+  --paper-panel: #fbf6ea;
+  --paper-panel-2: #ebdec2;
+  --paper-border: #cdb894;
+  --paper-fg: #2a1c0f;
+  --paper-muted: #66503a;
+  --paper-accent: #7a5212;
+  --paper-accent-fg: #fffaf0;
+  --paper-danger: #a3241a;
+  --paper-success: #2c6a28;
+
+  --wood: #6b4425;
+  --wood-2: #7a4d2c;
+  --wood-edge: #3f2614;
+  --wood-fg: #fdf3df;
+  --wood-muted: #ecd8b6;
+  --wood-accent: #f6cf78;
+  --wood-accent-fg: #2a1c0f;
+  --wood-shade: rgb(255 236 200 / 0.07);
 }
 
+/* Dunkles Standard-Thema „Taverne“: Nussbaum-Rahmen, warmes dunkles Braun im Inhalt */
 .dark {
-  --bg: #121214;
-  --panel: #1a1a1e;
-  --panel-2: #232328;
-  --border: #2f2f36;
-  --fg: #e8e6e3;
-  --muted: #9a968f;
-  --accent: #d0453b;
-  --accent-fg: #ffffff;
-  --danger: #ef5350;
-  --success: #66bb6a;
+  --paper-bg: #1c150f;
+  --paper-panel: #251c14;
+  --paper-panel-2: #30251a;
+  --paper-border: #4a3928;
+  --paper-fg: #f0e5d1;
+  --paper-muted: #b8a588;
+  --paper-accent: #d9ab52;
+  --paper-accent-fg: #1d1408;
+  --paper-danger: #f2705f;
+  --paper-success: #88c26e;
+
+  --wood: #2f1f13;
+  --wood-2: #46301e;
+  --wood-edge: #120b06;
+  --wood-fg: #f3e7cf;
+  --wood-muted: #cdb592;
+  --wood-accent: #e6bb62;
+  --wood-accent-fg: #1d1408;
+  --wood-shade: rgb(255 220 170 / 0.05);
+}
+
+/* Inhaltsflächen („Papier“) – auch zum Zurücksetzen innerhalb von Holzflächen, z. B. Dialoge */
+:root,
+.paper {
+  --bg: var(--paper-bg);
+  --panel: var(--paper-panel);
+  --panel-2: var(--paper-panel-2);
+  --border: var(--paper-border);
+  --fg: var(--paper-fg);
+  --muted: var(--paper-muted);
+  --accent: var(--paper-accent);
+  --accent-fg: var(--paper-accent-fg);
+  --danger: var(--paper-danger);
+  --success: var(--paper-success);
+}
+.paper {
+  color: var(--fg);
+}
+
+/*
+ * Rahmenflächen aus Holz (Seitenleiste, Tab-Leiste). Die Maserung ist eine kleine, mitgelieferte
+ * SVG-Textur und liegt nur hier – nie hinter Fließtext im Inhaltsbereich.
+ */
+.wood {
+  --panel: var(--wood);
+  --panel-2: var(--wood-2);
+  --border: var(--wood-edge);
+  --fg: var(--wood-fg);
+  --muted: var(--wood-muted);
+  --accent: var(--wood-accent);
+  --accent-fg: var(--wood-accent-fg);
+  color: var(--fg);
+  background-color: var(--wood);
+  background-image:
+    linear-gradient(var(--wood-shade), transparent 40%), url('./assets/wood-grain-v.svg');
+}
+.wood-h {
+  background-image:
+    linear-gradient(to bottom, var(--wood-shade), transparent), url('./assets/wood-grain-h.svg');
+}
+/* Eingabefelder auf Holz bleiben hell/dunkel wie das Papier, damit Text gut lesbar ist */
+.wood select,
+.wood input {
+  background-color: var(--paper-panel);
+  color: var(--paper-fg);
+  border-color: var(--wood-edge);
 }
 
 html,
@@ -55,9 +134,42 @@ body {
   @apply bg-bg font-sans text-fg antialiased;
 }
 
-/* Vorlesetexte: dezenter Pergament-Look */
+/* Überschriften in Serifenschrift; Seitentitel in Cinzel */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-serif);
+  letter-spacing: 0.01em;
+}
+/* Alegreya hat eine kleine x-Höhe – angleichen, damit kleine Überschriften gut lesbar bleiben */
+h2,
+h3,
+h4 {
+  font-size-adjust: ex-height 0.5;
+}
+h1 {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+/* Sichtbare Fokus-Ringe für alle bedienbaren Elemente (Tastaturbedienung am Spieltisch) */
+:where(a, button, summary, select, [role='tab'], [role='option'], [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:where(input, textarea, select):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 0;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Vorlesetexte: Pergament-Look */
 .read-aloud {
-  @apply rounded-md border-l-4 border-accent bg-panel-2 px-4 py-3 font-serif italic;
+  @apply rounded-md border-l-4 border-accent bg-panel-2 px-4 py-3 font-serif text-[15px] italic;
 }
 
 /* Verweise auf Einträge (@-Erwähnungen) */
@@ -80,10 +192,16 @@ body {
 
 /* Vorlesetext-Feld im Pergament-Look */
 .read-aloud-field .rich-text {
-  @apply font-serif text-[15px] italic;
+  @apply font-serif text-[16px] italic;
 }
 .read-aloud-field > div > div {
   @apply border-l-4 border-l-accent bg-panel-2;
+}
+
+/* Stat-Block: Messingleisten oben und unten wie im klassischen Stat-Block */
+.stat-block {
+  border-top: 4px solid var(--accent);
+  border-bottom: 4px solid var(--accent);
 }
 
 /* Karten */
@@ -95,38 +213,50 @@ body {
   border: none;
 }
 
-/* Regeln: Kategorie-Farben (Text + Rahmen, nie Farbe allein) */
-.rule-cat-zustand { color: #c2413a; }
-.rule-cat-aktion { color: #1f6fb2; }
-.rule-cat-mechanik { color: #4d7c0f; }
-.rule-cat-zauber { color: #7c3aed; }
-.rule-cat-ausruestung { color: #a16207; }
-.rule-cat-magisch { color: #0f766e; }
-.rule-cat-waffenmeisterschaft { color: #be185d; }
-.rule-cat-kreatur { color: #c2410c; }
-.rule-cat-klasse { color: #8a2aa8; }
-.rule-cat-herkunft { color: #2f7a33; }
-.rule-cat-talent { color: #8a5d00; }
-.dark .rule-cat-zustand { color: #ff8f8f; }
-.dark .rule-cat-aktion { color: #7cc7ff; }
-.dark .rule-cat-mechanik { color: #b7e07a; }
-.dark .rule-cat-zauber { color: #d3a6ff; }
-.dark .rule-cat-ausruestung { color: #f5c27a; }
-.dark .rule-cat-magisch { color: #7fe0d0; }
-.dark .rule-cat-waffenmeisterschaft { color: #ffb3d9; }
-.dark .rule-cat-kreatur { color: #ffa66e; }
-.dark .rule-cat-klasse { color: #f0b8ff; }
-.dark .rule-cat-herkunft { color: #9fe0a0; }
-.dark .rule-cat-talent { color: #ffd479; }
+/* Regeln: Kategorie-Farben (Text + Rahmen, nie Farbe allein), auf Papier ≥ 4,5:1 */
+.rule-cat-zustand { color: #a4281f; }
+.rule-cat-aktion { color: #1d5a8c; }
+.rule-cat-mechanik { color: #46651a; }
+.rule-cat-zauber { color: #6b3aa6; }
+.rule-cat-ausruestung { color: #7f4d10; }
+.rule-cat-magisch { color: #0f6159; }
+.rule-cat-waffenmeisterschaft { color: #9c1f59; }
+.rule-cat-kreatur { color: #9a3a0c; }
+.rule-cat-klasse { color: #7a2894; }
+.rule-cat-herkunft { color: #2f6a2c; }
+.rule-cat-talent { color: #6e4f05; }
+.dark .rule-cat-zustand { color: #ff8f84; }
+.dark .rule-cat-aktion { color: #86c4f2; }
+.dark .rule-cat-mechanik { color: #b9dc80; }
+.dark .rule-cat-zauber { color: #d2adff; }
+.dark .rule-cat-ausruestung { color: #f0c27e; }
+.dark .rule-cat-magisch { color: #80dccb; }
+.dark .rule-cat-waffenmeisterschaft { color: #ffb0d4; }
+.dark .rule-cat-kreatur { color: #ffa877; }
+.dark .rule-cat-klasse { color: #ecb8fb; }
+.dark .rule-cat-herkunft { color: #a3dc9c; }
+.dark .rule-cat-talent { color: #f5d37c; }
 
 /* Regel-Verweise im Text (#-Erwähnungen) */
 .mention-rule {
-  @apply cursor-pointer rounded border border-dashed border-accent/50 px-1 font-medium text-fg hover:bg-panel-2;
+  @apply cursor-pointer rounded border border-dashed border-accent/60 px-1 font-medium text-fg hover:bg-panel-2;
 }
 
 /* Regel-Volltext (Markdown aus dem SRD) */
 .rule-details p { margin: 0.4rem 0; }
-.rule-details h2, .rule-details h3, .rule-details h4 { @apply mt-3 mb-1 text-sm font-semibold; }
+.rule-details h2, .rule-details h3, .rule-details h4 { @apply mt-3 mb-1 text-base font-semibold; }
 .rule-details ul { @apply my-1 list-disc pl-5; }
 .rule-details table { @apply my-2 border-collapse text-xs; }
 .rule-details th, .rule-details td { @apply border border-border px-2 py-1 text-left align-top; }
+
+/* Spieleransicht/Präsentation: unabhängig vom Thema dunkel (Beamer), warmes Holz am Rand */
+.player-stage {
+  background:
+    radial-gradient(ellipse at center, #1a120b 0%, #0b0705 70%, #050302 100%);
+  color: #f6ecd8;
+}
+.player-board {
+  background-color: rgb(28 19 12 / 0.92);
+  border: 2px solid #6b4a24;
+  box-shadow: 0 0 0 1px #1a0f06, 0 12px 40px rgb(0 0 0 / 0.6);
+}

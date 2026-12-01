@@ -20,6 +20,9 @@ import { ScenePage } from '@/pages/adventures/ScenePage'
 import { RulesPage } from '@/pages/RulesPage'
 import { SessionModePage } from '@/pages/SessionModePage'
 import { SessionDetailPage, SessionListPage } from '@/pages/sessions/SessionPages'
+import '@fontsource-variable/alegreya/wght.css'
+import '@fontsource-variable/alegreya/wght-italic.css'
+import '@fontsource-variable/cinzel/wght.css'
 import './index.css'
 
 const queryClient = new QueryClient({
