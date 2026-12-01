@@ -1,0 +1,624 @@
+# D&D DM-Assistent – Architektur & Entwicklungsplan
+
+Lokal lauffähige Web-/Desktop-Anwendung für Dungeon Master (deutschsprachig): Spielercharaktere, NPCs, Begegnungsgedächtnis, Orte & Karten, Abenteuer- und Encounter-Planung.
+
+## 0. Leitprinzipien (nicht verhandelbar)
+
+**Komplett lokal & offline**
+- Nach der einmaligen Installation läuft die App ohne Internet: keine Cloud, kein Login, keine Telemetrie.
+- Keine externen Ressourcen zur Laufzeit: keine CDNs, Web-Fonts, Kartenkacheln oder APIs aus dem Netz. Schriften, Icons und Bibliotheken werden mitgebündelt.
+- Backend bindet nur an `127.0.0.1`.
+- Alle Daten (DB + Medien) liegen in einem Ordner `data/` auf dem Rechner des DM.
+- Optionale Funktionen, die Netz bräuchten (z. B. KI-Hilfen), sind standardmäßig aus und dürfen nie Voraussetzung für eine Kernfunktion sein.
+
+**Pflege während des Spiels**
+- Der DM erfasst live am Tisch: jede Eingabe muss in wenigen Sekunden und mit wenigen Klicks möglich sein.
+- **Autosave** für alle Felder (debounced ~500 ms), kein „Speichern“-Knopf, kein Datenverlust bei Absturz oder Stromausfall (SQLite WAL).
+- **Rückgängig** für die letzten Änderungen; Löschen nur mit Papierkorb (Soft Delete), nicht endgültig.
+- Automatisches lokales Backup beim Start und bei „Sitzung abschließen“ (rotierend, z. B. letzte 10).
+- Tastatur-first: Strg+K überall, Schnellerfassungs-Dialoge (`N` = Notiz, `I` = Interaktion, `H` = Haltung ändern), sinnvolle Vorbelegung (aktuelle Session, aktueller Ort).
+- Schnelle Antwortzeiten auch mit großen Kampagnen (Ziel: < 100 ms pro Ansicht).
+
+---
+
+## 1. Tech-Stack
+
+| Schicht | Wahl | Begründung |
+|---|---|---|
+| Backend | **Python 3.12 + FastAPI** | Schnell, typisiert (Pydantic), automatische OpenAPI-Doku → Frontend-Client wird generiert |
+| ORM / Migrationen | **SQLModel / SQLAlchemy 2 + Alembic** | Saubere Modelle, Schema-Evolution über Phasen hinweg ohne Datenverlust |
+| Datenbank | **SQLite** (WAL-Modus, `foreign_keys=ON`) + **FTS5** | Eine Datei, kein Server, Backup = Datei kopieren; FTS5 für globale Volltextsuche |
+| Bilder | **Pillow** (MVP), **pyvips** (große Karten, Phase 3) | Thumbnails, EXIF-Rotation, Größenbegrenzung; pyvips erzeugt Kacheln für Karten > 8000 px |
+| Frontend | **React 18 + TypeScript + Vite** | Großes Ökosystem, gute Komponentenbibliotheken |
+| UI | **Tailwind CSS + shadcn/ui** (Radix), Icons: **lucide-react** | Modernes, zugängliches Design, Dark Mode ohne Mehraufwand |
+| Daten-Fetching | **TanStack Query** + per `openapi-typescript` generierter Client | Caching, optimistische Updates, typsichere API |
+| Routing | **TanStack Router** oder React Router | Deep-Links auf jeden Eintrag (`/npcs/42`) |
+| Rich Text | **TipTap** (Markdown-kompatibel) | `@`-Erwähnungen für Verlinkungen (`@Gundren`, `#regel:Liegend`) |
+| Karten | **Leaflet** (`CRS.Simple`) via react-leaflet | Zoom/Pan/Pins auf beliebigen Bildern; später Kachel-Layer für Riesenkarten |
+| Graph (optional) | **React Flow** | Beziehungsnetz NPC↔PC, Szenen-Verzweigungen |
+| Desktop-Hülle (optional) | **pywebview** | Gleiche App als natives Fenster, kein Browser nötig |
+| Tooling | uv, ruff, pytest · pnpm, eslint, vitest, Playwright | |
+
+**Start:** ein Befehl (`uv run dm-assistant`) startet FastAPI, das auch das gebaute Frontend ausliefert und den Browser öffnet. In der Entwicklung laufen Vite (Port 5173) und FastAPI (Port 8000) getrennt.
+
+### Medienverwaltung
+- Ablage außerhalb der DB: `data/media/<sha256[:2]>/<sha256>.<ext>` → Deduplizierung über Hash.
+- DB speichert nur Metadaten (Tabelle `media`).
+- Beim Upload: MIME-Prüfung, EXIF-Rotation, Original behalten, Thumbnail (256 px) + Vorschau (1600 px) erzeugen.
+- Karten > 8000 px: zusätzlich Kacheln (`pyvips dzsave`, Format `{z}/{x}/{y}.webp`).
+- Auslieferung über `GET /media/{id}/{variant}` mit Cache-Headern.
+- Backup/Export: `data/` als ZIP (DB + Medien).
+
+### Projektstruktur
+```
+backend/
+  app/
+    main.py            # FastAPI, Static-Serving, Startup
+    db.py              # Engine, Session, SQLite-Pragmas
+    models/            # SQLModel-Tabellen je Modul
+    schemas/           # Pydantic Ein-/Ausgabe
+    routers/           # pcs, npcs, interactions, locations, maps, adventures …
+    services/          # media, links (Backlink-Index), search
+  alembic/
+  tests/
+frontend/
+  src/
+    features/          # pcs/, npcs/, memory/, locations/, maps/, adventures/, sessions/
+    components/        # Layout, Sidebar, EntityLink, RichText, StatBlock
+    api/               # generierter Client
+data/                  # gitignored: dm.sqlite, media/
+docs/
+```
+
+---
+
+## 2. Datenbank-Schema
+
+Konventionen: `id INTEGER PRIMARY KEY`, `created_at`/`updated_at` und `deleted_at` (Soft Delete/Papierkorb) auf allen Haupttabellen (hier weggelassen), Änderungsprotokoll `change_log` (Entität, Feld, alter/neuer Wert) als Basis für „Rückgängig“, Enums als `TEXT` + `CHECK`, Langtexte als Markdown. Alles hängt an `campaign_id` → mehrere Kampagnen in einer DB.
+
+### 2.1 Basis
+```sql
+CREATE TABLE campaigns (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT,
+  ingame_calendar TEXT              -- optional: Name/Format des Kalenders
+);
+
+CREATE TABLE media (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('portrait','map','handout','other')),
+  sha256 TEXT NOT NULL,
+  original_name TEXT,
+  mime TEXT NOT NULL,
+  width INTEGER, height INTEGER,
+  has_tiles INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (campaign_id, sha256)
+);
+
+CREATE TABLE factions (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  description TEXT,
+  goals TEXT,
+  emblem_media_id INTEGER REFERENCES media(id) ON DELETE SET NULL
+);
+```
+
+### 2.2 Charaktere (Phase 1)
+```sql
+CREATE TABLE pcs (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  player_name TEXT,
+  class TEXT, subclass TEXT,
+  level INTEGER NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 20),
+  species TEXT, background TEXT,
+  portrait_media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
+  ac INTEGER, hp_max INTEGER, hp_current INTEGER, hp_temp INTEGER DEFAULT 0,
+  initiative_bonus INTEGER, passive_perception INTEGER,
+  passive_insight INTEGER, passive_investigation INTEGER,
+  save_str INTEGER, save_dex INTEGER, save_con INTEGER,
+  save_int INTEGER, save_wis INTEGER, save_cha INTEGER,
+  backstory TEXT, goals TEXT, secrets TEXT, bonds TEXT,
+  is_active INTEGER NOT NULL DEFAULT 1        -- ausgeschiedene PCs archivieren
+);
+
+CREATE TABLE pc_skills (
+  pc_id INTEGER NOT NULL REFERENCES pcs(id) ON DELETE CASCADE,
+  skill_key TEXT NOT NULL,                    -- 'wahrnehmung', 'heimlichkeit' …
+  bonus INTEGER NOT NULL,
+  proficiency TEXT CHECK (proficiency IN ('none','proficient','expertise')),
+  PRIMARY KEY (pc_id, skill_key)
+);
+
+CREATE TABLE npcs (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  title TEXT,                                 -- Titel/Beruf
+  faction_id INTEGER REFERENCES factions(id) ON DELETE SET NULL,
+  home_location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,     -- "ansässig"
+  current_location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,  -- "aktuell"
+  status TEXT NOT NULL DEFAULT 'alive'
+    CHECK (status IN ('alive','missing','dead','unknown')),
+  is_generic INTEGER NOT NULL DEFAULT 0,      -- Gegner-Vorlage ("Banditenhauptmann")
+  portrait_media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
+  appearance TEXT, voice TEXT, motivation TEXT, secrets TEXT, backstory TEXT,
+  -- kompakter Stat-Block
+  ac INTEGER, hp_max INTEGER, speed TEXT,
+  str INTEGER, dex INTEGER, con INTEGER, int INTEGER, wis INTEGER, cha INTEGER,
+  challenge TEXT,                             -- HG/CR
+  key_bonuses TEXT                            -- "Heimlichkeit +6, Täuschung +5"
+);
+
+CREATE TABLE npc_actions (
+  id INTEGER PRIMARY KEY,
+  npc_id INTEGER NOT NULL REFERENCES npcs(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('attack','ability','reaction','legendary')),
+  name TEXT NOT NULL,
+  to_hit INTEGER,                             -- +5
+  damage TEXT,                                -- "1W8+3 Stich"
+  save_dc INTEGER, save_ability TEXT,
+  description TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+```
+
+### 2.3 Sessions & Begegnungsgedächtnis (Phase 2)
+```sql
+CREATE TABLE sessions (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  number INTEGER NOT NULL,
+  real_date DATE,
+  ingame_date TEXT,                           -- frei, da Kalender variieren
+  title TEXT,
+  summary TEXT,
+  notes TEXT,                                 -- Schnellnotizen während der Sitzung
+  UNIQUE (campaign_id, number)
+);
+
+CREATE TABLE session_pcs (                    -- Anwesenheit
+  session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  pc_id INTEGER NOT NULL REFERENCES pcs(id) ON DELETE CASCADE,
+  PRIMARY KEY (session_id, pc_id)
+);
+
+-- Kern des Begegnungsgedächtnisses: ein Eintrag = eine Interaktion
+CREATE TABLE interactions (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL,
+  location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
+  ingame_date TEXT,
+  whole_party INTEGER NOT NULL DEFAULT 0,     -- 1 = gesamte Gruppe beteiligt
+  summary TEXT NOT NULL,                      -- "Gruppe half dem Händler, Rabatt erhalten"
+  details TEXT,
+  sort_key INTEGER NOT NULL DEFAULT 0         -- Reihenfolge innerhalb einer Session
+);
+
+CREATE TABLE interaction_npcs (               -- n:m
+  interaction_id INTEGER NOT NULL REFERENCES interactions(id) ON DELETE CASCADE,
+  npc_id INTEGER NOT NULL REFERENCES npcs(id) ON DELETE CASCADE,
+  PRIMARY KEY (interaction_id, npc_id)
+);
+
+CREATE TABLE interaction_pcs (                -- n:m (leer + whole_party=1 → alle)
+  interaction_id INTEGER NOT NULL REFERENCES interactions(id) ON DELETE CASCADE,
+  pc_id INTEGER NOT NULL REFERENCES pcs(id) ON DELETE CASCADE,
+  PRIMARY KEY (interaction_id, pc_id)
+);
+
+-- Haltungs-Historie: jede Änderung ein Datensatz, aktueller Stand = jüngster
+CREATE TABLE npc_attitudes (
+  id INTEGER PRIMARY KEY,
+  npc_id INTEGER NOT NULL REFERENCES npcs(id) ON DELETE CASCADE,
+  pc_id INTEGER REFERENCES pcs(id) ON DELETE CASCADE,   -- NULL = gegenüber der Gruppe
+  attitude TEXT NOT NULL CHECK (attitude IN
+    ('allied','friendly','neutral','suspicious','hostile')),
+  reason TEXT,
+  interaction_id INTEGER REFERENCES interactions(id) ON DELETE SET NULL,
+  session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL,
+  recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX ix_att_npc ON npc_attitudes(npc_id, pc_id, recorded_at DESC);
+
+CREATE VIEW npc_attitudes_current AS
+SELECT * FROM npc_attitudes a
+WHERE a.id = (SELECT b.id FROM npc_attitudes b
+              WHERE b.npc_id = a.npc_id AND b.pc_id IS a.pc_id
+              ORDER BY b.recorded_at DESC, b.id DESC LIMIT 1);
+
+-- Offene Fäden: Versprechen, Schulden, Gerüchte, Konsequenzen
+CREATE TABLE threads (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('promise','debt','rumor','consequence')),
+  description TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved','dropped')),
+  origin_interaction_id INTEGER REFERENCES interactions(id) ON DELETE SET NULL,
+  npc_id INTEGER REFERENCES npcs(id) ON DELETE SET NULL,
+  pc_id INTEGER REFERENCES pcs(id) ON DELETE SET NULL,  -- NULL = Gruppe
+  due_note TEXT,                              -- "bis zum Erntefest"
+  resolved_session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL
+);
+```
+
+### 2.4 Orte & Karten (Phase 3)
+```sql
+CREATE TABLE locations (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  parent_id INTEGER REFERENCES locations(id) ON DELETE CASCADE,  -- Baumstruktur
+  type TEXT NOT NULL CHECK (type IN
+    ('world','region','city','area','building','dungeon','room','other')),
+  name TEXT NOT NULL,
+  read_aloud TEXT,                            -- Vorlesetext
+  visible_details TEXT,
+  dm_notes TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+-- Pfad/Teilbaum per rekursivem CTE (WITH RECURSIVE)
+
+CREATE TABLE location_secrets (               -- versteckte Hinweise
+  id INTEGER PRIMARY KEY,
+  location_id INTEGER NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
+  description TEXT NOT NULL,
+  skill_key TEXT,                             -- 'nachforschungen'
+  dc INTEGER,                                 -- SG
+  discovered INTEGER NOT NULL DEFAULT 0,
+  discovered_session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL
+);
+
+CREATE TABLE maps (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
+  media_id INTEGER NOT NULL REFERENCES media(id) ON DELETE RESTRICT,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('overview','battlemap')),
+  grid_size_px INTEGER,                       -- Battlemap-Raster
+  grid_offset_x INTEGER DEFAULT 0, grid_offset_y INTEGER DEFAULT 0,
+  scale_note TEXT                             -- "1 Feld = 1,5 m"
+);
+
+CREATE TABLE map_pins (
+  id INTEGER PRIMARY KEY,
+  map_id INTEGER NOT NULL REFERENCES maps(id) ON DELETE CASCADE,
+  x REAL NOT NULL CHECK (x BETWEEN 0 AND 1),  -- normiert → unabhängig von Auflösung
+  y REAL NOT NULL CHECK (y BETWEEN 0 AND 1),
+  label TEXT,
+  icon TEXT, color TEXT,
+  dm_only INTEGER NOT NULL DEFAULT 1,
+  target_location_id INTEGER REFERENCES locations(id) ON DELETE CASCADE,
+  target_npc_id      INTEGER REFERENCES npcs(id)      ON DELETE CASCADE,
+  target_scene_id    INTEGER REFERENCES scenes(id)    ON DELETE CASCADE,
+  target_map_id      INTEGER REFERENCES maps(id)      ON DELETE CASCADE, -- Drill-down
+  CHECK ((target_location_id IS NOT NULL) + (target_npc_id IS NOT NULL)
+       + (target_scene_id IS NOT NULL) + (target_map_id IS NOT NULL) <= 1)
+);
+```
+Pins nutzen getrennte, nullable Fremdschlüssel statt eines polymorphen `target_type/target_id` – so bleibt referentielle Integrität erhalten (Löschen eines NPC entfernt seine Pins).
+
+**Sichtbarkeit für die Spieleransicht** (Ergänzungen):
+```sql
+-- Freigabe-Flags an den Haupttabellen
+ALTER TABLE npcs      ADD COLUMN known_to_players INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE npcs      ADD COLUMN public_name TEXT;         -- "Der Mann mit der Narbe"
+ALTER TABLE npcs      ADD COLUMN public_description TEXT;  -- was die Gruppe weiß
+ALTER TABLE locations ADD COLUMN known_to_players INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE maps      ADD COLUMN player_visible INTEGER NOT NULL DEFAULT 0;
+-- map_pins.dm_only existiert bereits; location_secrets.discovered steuert Hinweise
+
+CREATE TABLE map_reveals (                    -- Fog of War: aufgedeckte Bereiche
+  id INTEGER PRIMARY KEY,
+  map_id INTEGER NOT NULL REFERENCES maps(id) ON DELETE CASCADE,
+  shape TEXT NOT NULL,                        -- GeoJSON-Polygon, normierte Koordinaten
+  session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL
+);
+
+CREATE TABLE handouts (                       -- Material zum Zeigen
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
+  text TEXT,
+  shown_session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL
+);
+```
+Felder wie `secrets`, `dm_notes`, Stat-Block-Werte und `npc_attitudes` sind per Definition DM-only und tauchen in keinem `/api/player/*`-Schema auf.
+
+### 2.5 Abenteuer, Szenen, Quests (Phase 4)
+```sql
+CREATE TABLE adventures (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  main_goal TEXT,
+  summary TEXT,
+  possible_outcomes TEXT,
+  status TEXT NOT NULL DEFAULT 'planned'
+    CHECK (status IN ('planned','running','finished','abandoned'))
+);
+
+CREATE TABLE adventure_hooks (
+  id INTEGER PRIMARY KEY,
+  adventure_id INTEGER NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  pc_id INTEGER REFERENCES pcs(id) ON DELETE SET NULL,   -- persönlicher Aufhänger
+  used INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE adventure_factions (
+  adventure_id INTEGER NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  faction_id INTEGER NOT NULL REFERENCES factions(id) ON DELETE CASCADE,
+  role TEXT,                                  -- "Auftraggeber", "Gegenspieler"
+  PRIMARY KEY (adventure_id, faction_id)
+);
+
+CREATE TABLE scenes (                         -- Szenen = mögliche Encounter
+  id INTEGER PRIMARY KEY,
+  adventure_id INTEGER NOT NULL REFERENCES adventures(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('combat','social','exploration','mixed')),
+  location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
+  map_id INTEGER REFERENCES maps(id) ON DELETE SET NULL,
+  description TEXT,
+  difficulty TEXT,                            -- "mittel", berechnetes XP-Budget
+  status TEXT NOT NULL DEFAULT 'planned'
+    CHECK (status IN ('planned','played','skipped')),
+  played_session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE scene_npcs (                     -- Beteiligte & Gegner
+  scene_id INTEGER NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
+  npc_id INTEGER NOT NULL REFERENCES npcs(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('enemy','ally','neutral','quest_giver')),
+  count INTEGER NOT NULL DEFAULT 1,           -- 4× Goblin (generische Vorlage)
+  PRIMARY KEY (scene_id, npc_id)
+);
+
+CREATE TABLE scene_branches (                 -- "Was-wäre-wenn"
+  id INTEGER PRIMARY KEY,
+  from_scene_id INTEGER NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
+  to_scene_id INTEGER REFERENCES scenes(id) ON DELETE CASCADE,  -- NULL = offenes Ende
+  condition TEXT NOT NULL                     -- "Wenn die Gruppe den Wächter besticht…"
+);
+
+CREATE TABLE rewards (                        -- Loot/Belohnungen
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  scene_id INTEGER REFERENCES scenes(id) ON DELETE SET NULL,
+  quest_id INTEGER REFERENCES quests(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  description TEXT,
+  value_gp INTEGER,
+  given_to_pc_id INTEGER REFERENCES pcs(id) ON DELETE SET NULL,
+  given_session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL
+);
+
+CREATE TABLE quests (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  adventure_id INTEGER REFERENCES adventures(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('main','side','personal')),
+  status TEXT NOT NULL DEFAULT 'open'
+    CHECK (status IN ('open','active','completed','failed')),
+  giver_npc_id INTEGER REFERENCES npcs(id) ON DELETE SET NULL,
+  location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
+  description TEXT,
+  started_session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL,
+  ended_session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL
+);
+
+CREATE TABLE quest_updates (                  -- Verlauf pro Quest
+  id INTEGER PRIMARY KEY,
+  quest_id INTEGER NOT NULL REFERENCES quests(id) ON DELETE CASCADE,
+  session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL,
+  text TEXT NOT NULL
+);
+```
+
+### 2.6 Querschnitt: Verlinkung, Tags, Suche, Regeln
+```sql
+-- Backlink-Index: wird beim Speichern eines Textfelds aus den Erwähnungen neu aufgebaut.
+-- Bewusst polymorph (abgeleitete Daten, jederzeit regenerierbar).
+CREATE TABLE entity_links (
+  source_type TEXT NOT NULL, source_id INTEGER NOT NULL, source_field TEXT NOT NULL,
+  target_type TEXT NOT NULL, target_id INTEGER NOT NULL,
+  PRIMARY KEY (source_type, source_id, source_field, target_type, target_id)
+);
+CREATE INDEX ix_links_target ON entity_links(target_type, target_id);
+
+CREATE TABLE tags (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, color TEXT,
+  UNIQUE (campaign_id, name)
+);
+CREATE TABLE entity_tags (
+  tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+  entity_type TEXT NOT NULL, entity_id INTEGER NOT NULL,
+  PRIMARY KEY (tag_id, entity_type, entity_id)
+);
+
+-- Schnittstelle zur Regel-App: Referenzen auf Regelbegriffe per stabilem Slug
+CREATE TABLE rule_refs (
+  entity_type TEXT NOT NULL, entity_id INTEGER NOT NULL,
+  rule_slug TEXT NOT NULL,                    -- 'zustand/liegend', 'zauber/feuerball'
+  PRIMARY KEY (entity_type, entity_id, rule_slug)
+);
+
+-- Globale Suche
+CREATE VIRTUAL TABLE search_index USING fts5(
+  entity_type UNINDEXED, entity_id UNINDEXED, campaign_id UNINDEXED,
+  title, body, tokenize = 'unicode61 remove_diacritics 2'
+);
+```
+
+### 2.7 Beziehungsübersicht
+```mermaid
+erDiagram
+  campaigns ||--o{ pcs : ""
+  campaigns ||--o{ npcs : ""
+  campaigns ||--o{ sessions : ""
+  factions  ||--o{ npcs : ""
+  locations ||--o{ locations : "parent"
+  locations ||--o{ npcs : "home/current"
+  sessions  ||--o{ interactions : ""
+  locations ||--o{ interactions : ""
+  interactions }o--o{ npcs : "interaction_npcs"
+  interactions }o--o{ pcs  : "interaction_pcs"
+  npcs ||--o{ npc_attitudes : ""
+  pcs  ||--o{ npc_attitudes : "NULL = Gruppe"
+  interactions ||--o{ threads : "origin"
+  maps ||--o{ map_pins : ""
+  map_pins }o--o| locations : ""
+  map_pins }o--o| npcs : ""
+  map_pins }o--o| scenes : ""
+  adventures ||--o{ scenes : ""
+  scenes }o--o{ npcs : "scene_npcs"
+  scenes ||--o{ scene_branches : ""
+  adventures ||--o{ quests : ""
+  sessions }o--o{ pcs : "session_pcs"
+```
+
+**Typische Abfrage – „Wer kennt wen?“** (alle Begegnungen eines NPC mit einem PC, chronologisch):
+```sql
+SELECT s.number, i.ingame_date, l.name AS ort, i.summary
+FROM interactions i
+JOIN interaction_npcs inp ON inp.interaction_id = i.id AND inp.npc_id = :npc
+LEFT JOIN interaction_pcs ip ON ip.interaction_id = i.id
+LEFT JOIN sessions s ON s.id = i.session_id
+LEFT JOIN locations l ON l.id = i.location_id
+WHERE ip.pc_id = :pc OR i.whole_party = 1
+ORDER BY s.number, i.sort_key;
+```
+
+---
+
+## 3. UI- & Navigationskonzept
+
+### Layout
+```
+┌──────────────┬──────────────────────────────────────────┬───────────────┐
+│ Kampagne ▾   │  Breadcrumb · Tabs (offene Einträge)  ⌘K │               │
+│──────────────│──────────────────────────────────────────│  Kontext-     │
+│ ▸ Übersicht  │                                          │  panel        │
+│ ▸ Sitzungen  │           Hauptbereich                   │  (Backlinks,  │
+│ ▸ Spieler    │   Liste ↔ Detailansicht                  │   Haltungen,  │
+│ ▸ NPCs       │                                          │   offene      │
+│ ▸ Fraktionen │                                          │   Fäden,      │
+│ ▸ Gedächtnis │                                          │   Regel-      │
+│ ▸ Orte  (Baum)│                                         │   vorschau)   │
+│ ▸ Karten     │                                          │  einklappbar  │
+│ ▸ Abenteuer  │                                          │               │
+│ ▸ Quests     │                                          │               │
+│──────────────│                                          │               │
+│ ● Sitzungs-  │                                          │               │
+│   modus      │                                          │               │
+└──────────────┴──────────────────────────────────────────┴───────────────┘
+```
+
+- **Sidebar:** Module; „Orte“ als aufklappbarer Baum (Drag & Drop zum Umhängen).
+- **Tabs:** Jeder geöffnete Eintrag wird ein Tab (wie im Browser/IDE); mittlere Maustaste = neuer Tab.
+- **Command-Palette (Strg+K):** Globale Suche über FTS5 + Schnellaktionen („Neue Interaktion“, „NPC anlegen“).
+- **Kontextpanel rechts:** Zum aktiven Eintrag: „Erwähnt in…“ (Backlinks), aktuelle Haltungen, offene Fäden, Hover-Vorschau von Regelbegriffen.
+
+### Detailansichten
+- **PC/NPC:** Kopf mit Porträt, Name, Status-Badge, Fraktion. Tabs: *Übersicht* (Stat-Block-Karte im 5e-Stil) · *Rollenspiel* · *Geheimnisse* (rot markiert, im Spielermodus ausblendbar) · *Begegnungen* (Zeitleiste aus dem Gedächtnis) · *Beziehungen* (Haltungsmatrix NPC×PC).
+- **Begegnungsgedächtnis:** Chronologische Zeitleiste, gruppiert nach Session; Filter nach NPC, PC, Ort, Haltung. Schnellerfassung als Dialog: Session (vorbelegt) → Ort → Beteiligte (Multi-Select mit Porträts) → Kurztext → optional Haltungsänderung + offener Faden.
+- **Ort:** Breadcrumb des Baumpfads, Vorlesetext als hervorgehobener Kasten, sichtbare Details, versteckte Hinweise als Checkliste mit SG-Badge, ansässige/aktuell anwesende NPCs, zugeordnete Karten.
+- **Karten-Viewer:** Leaflet-Vollbild, Zoom/Pan, Werkzeugleiste (Pin setzen, Raster ein/aus, Ebenen filtern). Pin-Klick → Popover mit Vorschau + „Öffnen“. Pin auf Karte kann auf Unterkarte verweisen (Drill-down Welt → Stadt → Gebäude).
+- **Abenteuer:** Übersicht (Ziel, Hooks, Fraktionen, Ausgänge) + Szenenliste (sortierbar) + Flussansicht (React Flow) der Was-wäre-wenn-Verzweigungen.
+- **Sitzungsmodus:** Reduzierte Ansicht für den Spieltisch: aktive Szene, PC-Leiste mit TP/RK/PW, Schnellnotiz-Feld (Zeitstempel), Ein-Klick-Erfassung von Interaktionen; am Ende „Sitzung abschließen“ → Zusammenfassung, gespielte Szenen markieren, Quests aktualisieren.
+
+### Spieleransicht (umschaltbar)
+Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Spieleransicht**, die nur zeigt, was die Spieler wissen dürfen. Der DM schaltet sie gezielt ein.
+
+- **Zwei Varianten:**
+  1. *Umschalten am selben Bildschirm* (Tastenkürzel `F9` / Schalter in der Kopfzeile): Die Oberfläche wechselt in den Spielermodus, z. B. um kurz eine Karte zu zeigen. Ein zweiter Druck holt die DM-Ansicht zurück.
+  2. *Zweites Fenster* (`/praesentation`) für Beamer, TV oder zweiten Monitor: Der DM steuert vom Hauptfenster aus, was dort erscheint („An Spieler senden“ bei Karte, Porträt, Vorlesetext, Handout). Die Synchronisierung läuft lokal über BroadcastChannel/WebSocket auf 127.0.0.1, also offline.
+- **Was Spieler sehen:** Karten mit aufgedeckten Bereichen und Spieler-Pins, Porträts und öffentliche Namen bekannter NPCs, Vorlesetexte, entdeckte Hinweise, Handouts, aktive Quests in Spielerformulierung.
+- **Was immer verborgen bleibt:** Geheimnisse, DM-Notizen, Stat-Blöcke, unentdeckte Hinweise (inkl. SG), DM-Pins, Haltungen, Was-wäre-wenn-Zweige, unbekannte NPCs und Orte.
+- **Filterung serverseitig:** Die Spieleransicht nutzt eigene Endpunkte (`/api/player/...`), die nur freigegebene Felder liefern. DM-Daten werden nicht bloß per CSS ausgeblendet, sondern gar nicht erst an diese Ansicht geschickt.
+- **Sicherheitsnetz:** Spieleransicht ist ein eigenes, reduziertes Layout (keine Sidebar, keine Suche), Kopfzeile zeigt deutlich „SPIELERANSICHT“. Ein „Bild einfrieren“/„Schwarzbild“-Knopf blendet sofort alles aus.
+- **Karten mit Fog of War:** Der DM deckt Bereiche einer Karte per Rechteck/Polygon/Pinsel auf; aufgedeckte Bereiche bleiben gespeichert. Einzelne Pins schaltet er für Spieler sichtbar.
+
+### Verlinkung
+- Im Editor löst `@` eine Suche über alle Entitäten aus; eingefügt wird ein Chip (`[[npc:42|Gundren]]` im gespeicherten Markdown).
+- `#` verlinkt Regelbegriffe (`[[regel:zustand/liegend]]`).
+- Beim Speichern parst das Backend die Links und aktualisiert `entity_links` → Backlinks überall verfügbar.
+- Umbenennen bricht keine Links, da über IDs verlinkt wird.
+
+### Design
+- Dark Mode als Standard (abends am Spieltisch), dezente Pergament-Akzente nur in Vorlesetexten.
+- Farbcodes: Haltung (grün verbündet → rot feindselig), Questsatus, Encounter-Typ.
+- Alle Bezeichnungen auf Deutsch, interne Keys auf Englisch.
+
+---
+
+## 4. Schnittstelle zur Regel-Lookup-App
+
+1. **Gemeinsame Kennung:** Regelbegriffe über stabile Slugs (`kategorie/name`), z. B. `zustand/vergiftet`, `zauber/magisches-geschoss`.
+2. **Laufzeit-Kopplung:** Die Regel-App bietet lokal `GET /api/rules/{slug}` (Titel, Kurztext) und `GET /api/rules?q=` (Suche). Der DM-Assistent nutzt das für Autovervollständigung und Hover-Vorschau; Klick öffnet die Regel-App per Deep-Link. URL konfigurierbar (`RULES_APP_URL`).
+3. **Fallback ohne laufende Regel-App:** Read-only `ATTACH DATABASE` auf die SQLite-Datei der Regel-App (Pfad konfigurierbar) – oder Links bleiben einfach als Text-Chips bestehen.
+4. Gegner-Vorlagen können später aus der Regel-App (Monsterdaten) als generische NPCs importiert werden.
+
+---
+
+## 5. Roadmap
+
+### Phase 0 – Fundament (≈ 1 Woche)
+- Monorepo, uv + pnpm, FastAPI-Skelett, Vite/React/Tailwind/shadcn, SQLite + Alembic.
+- App-Shell: Sidebar, Routing, Tabs, Dark Mode, Kampagnen-Auswahl.
+- Medien-Service (Upload, Hash, Thumbnails, Auslieferung).
+- CI: ruff, pytest, eslint, vitest.
+
+### Phase 1 – MVP: PCs & NPCs mit Bildern (≈ 2 Wochen)
+- CRUD für Kampagnen, PCs, NPCs, Fraktionen, inkl. Porträt-Upload (Drag & Drop, Zuschnitt).
+- Stat-Block-Karten, NPC-Aktionen, Statusfilter, Listen mit Suche/Sortierung.
+- Rich-Text-Editor (TipTap) für Langtexte.
+- Export/Backup als ZIP.
+- **Ergebnis:** brauchbares Nachschlagewerk für alle Charaktere.
+
+### Phase 2 – Begegnungsgedächtnis (≈ 2 Wochen)
+- Sessions inkl. Anwesenheit.
+- Interaktionen mit n:m zu NPCs/PCs, Zeitleiste mit Filtern.
+- Haltungs-Historie + Haltungsmatrix, offene Fäden.
+- `@`-Erwähnungen + Backlink-Index, globale Suche (FTS5, Strg+K).
+- **Ergebnis:** „Wer hat wem wann was versprochen?“ beantwortbar in Sekunden.
+
+### Phase 3 – Orte & Karten (≈ 2–3 Wochen)
+- Ortsbaum mit Drag & Drop, Orts-Steckbrief, versteckte Hinweise mit SG.
+- Karten-Viewer (Leaflet `CRS.Simple`), Pins mit Verknüpfungen, Drill-down-Karten.
+- Battlemap-Raster; Kachelung großer Karten mit pyvips.
+- NPC-Aufenthaltsorte auf Karten anzeigen.
+- **Spieleransicht v1:** Umschalter (`F9`) und Präsentationsfenster für Karten; Fog of War aufdecken, Pins freigeben, Schwarzbild-Knopf; serverseitig gefilterte `/api/player/*`-Endpunkte.
+
+### Phase 4 – Abenteuer- & Encounter-Planer (≈ 3 Wochen)
+- Abenteuer, Hooks, Fraktionsrollen, Szenen mit Beteiligten und Loot.
+- Was-wäre-wenn-Verzweigungen als Flussdiagramm.
+- Quest-Tracker mit Verlauf; Belohnungen an PCs vergeben.
+- Encounter-Schwierigkeit (XP-Budget nach Gruppengröße/-stufe).
+- **Sitzungsmodus** inkl. Schnellnotizen und „Sitzung abschließen“-Assistent.
+
+### Phase 5 – Vollausbau
+- Regel-App-Integration (Autovervollständigung, Hover, Deep-Links).
+- Initiative-Tracker im Sitzungsmodus (PCs + Szenen-Gegner, TP-Verwaltung).
+- Beziehungsgraph (React Flow), Tags, Zeitleiste der In-Game-Daten.
+- Spieleransicht v2: Porträts, Vorlesetexte, Handouts und Quests „an Spieler senden“; Initiative-Reihenfolge für Spieler sichtbar (ohne Gegner-TP).
+- Desktop-Fenster via pywebview, Import/Export (JSON, Markdown).
+- Optional und standardmäßig deaktiviert: KI-Hilfen (NPC-Generator, Sitzungszusammenfassung), bevorzugt über ein lokales Modell, damit die App offline bleibt.
+
+---
+
+## 6. Offene Entscheidungen
+- ~~Regelversion?~~ → Entschieden: **D&D 5e 2024** (aktuelle Regeln). Begriffe wie „Spezies“, Hintergrund mit Attributswerten, Encounter-Schwierigkeit nach XP-Budget des DMG 2024 (niedrig/mittel/hoch pro Charakterstufe).
+- ~~Spieleransicht?~~ → Entschieden: reines DM-Tool mit umschaltbarer Spieleransicht und optionalem Präsentationsfenster (siehe 3.). Freigabe-Flags werden ab Phase 1 im Schema mitgeführt.
