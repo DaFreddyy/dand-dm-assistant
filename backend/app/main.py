@@ -8,9 +8,10 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings, get_settings
-from app.db import init_engine
-from app.routers import campaigns, characters, media, system
+from app.db import get_session, init_engine
+from app.routers import campaigns, characters, media, memory, search, system
 from app.schemas import Health
+from app.services import indexing
 from app.services.backup import backup_database
 from app.services.migrations import upgrade_to_head
 
@@ -28,6 +29,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         backup_database(settings, "start")
         upgrade_to_head(settings)
         init_engine(settings)
+        for db in get_session():
+            indexing.rebuild_all(db)
         yield
 
     app = FastAPI(title="D&D DM-Assistent", version=APP_VERSION, lifespan=lifespan)
@@ -40,6 +43,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(campaigns.router)
     app.include_router(media.router)
     app.include_router(characters.router)
+    app.include_router(memory.router)
+    app.include_router(search.router)
     app.include_router(system.router)
 
     _mount_frontend(app, settings)

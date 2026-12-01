@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -201,3 +201,135 @@ class NPCUpdate(NPCFields):
 
 class NPCOut(NPCFields, _Meta):
     name: str
+
+
+# ---------------------------------------------------------------- Phase 2: Begegnungsgedächtnis
+
+Attitude = Literal["allied", "friendly", "neutral", "suspicious", "hostile"]
+ThreadKind = Literal["promise", "debt", "rumor", "consequence"]
+ThreadStatus = Literal["open", "resolved", "dropped"]
+EntityType = Literal["pc", "npc", "faction", "session", "interaction", "thread"]
+
+
+class SessionFields(BaseModel):
+    real_date: date | None = None
+    ingame_date: str | None = None
+    title: str | None = None
+    summary: str | None = None
+    notes: str | None = None
+    pc_ids: list[int] = []
+
+
+class SessionCreate(SessionFields):
+    number: int | None = Field(default=None, ge=0)  # leer = nächste freie Nummer
+
+
+class SessionUpdate(SessionFields):
+    number: int | None = Field(default=None, ge=0)
+    pc_ids: list[int] | None = None  # type: ignore[assignment]
+
+
+class SessionOut(SessionFields, _Meta):
+    number: int
+
+
+class AttitudeIn(BaseModel):
+    npc_id: int
+    pc_id: int | None = None  # None = gegenüber der ganzen Gruppe
+    attitude: Attitude
+    reason: str | None = None
+
+
+class AttitudeCreate(BaseModel):
+    pc_id: int | None = None
+    attitude: Attitude
+    reason: str | None = None
+    session_id: int | None = None
+    interaction_id: int | None = None
+
+
+class AttitudeOut(_Orm):
+    id: int
+    npc_id: int
+    pc_id: int | None
+    attitude: Attitude
+    reason: str | None
+    interaction_id: int | None
+    session_id: int | None
+    recorded_at: datetime
+
+
+class ThreadFields(BaseModel):
+    kind: ThreadKind = "promise"
+    description: str = Field(min_length=1)
+    status: ThreadStatus = "open"
+    npc_id: int | None = None
+    pc_id: int | None = None
+    due_note: str | None = None
+    origin_interaction_id: int | None = None
+    resolved_session_id: int | None = None
+
+
+class ThreadCreate(ThreadFields):
+    pass
+
+
+class ThreadUpdate(ThreadFields):
+    kind: ThreadKind | None = None  # type: ignore[assignment]
+    description: str | None = Field(default=None, min_length=1)  # type: ignore[assignment]
+    status: ThreadStatus | None = None  # type: ignore[assignment]
+
+
+class ThreadOut(ThreadFields, _Meta):
+    pass
+
+
+class NewThreadIn(BaseModel):
+    kind: ThreadKind = "promise"
+    description: str = Field(min_length=1)
+    npc_id: int | None = None
+    pc_id: int | None = None
+    due_note: str | None = None
+
+
+class InteractionFields(BaseModel):
+    session_id: int | None = None
+    place: str | None = None
+    ingame_date: str | None = None
+    whole_party: bool = False
+    summary: str = Field(min_length=1)
+    details: str | None = None
+    npc_ids: list[int] = []
+    pc_ids: list[int] = []
+
+
+class InteractionCreate(InteractionFields):
+    # Schnellerfassung: Haltungsänderungen und neue Fäden gleich mit anlegen (eine Transaktion)
+    attitude_changes: list[AttitudeIn] = []
+    new_threads: list[NewThreadIn] = []
+
+
+class InteractionUpdate(InteractionFields):
+    summary: str | None = Field(default=None, min_length=1)  # type: ignore[assignment]
+    whole_party: bool | None = None  # type: ignore[assignment]
+    npc_ids: list[int] | None = None  # type: ignore[assignment]
+    pc_ids: list[int] | None = None  # type: ignore[assignment]
+
+
+class InteractionOut(InteractionFields, _Meta):
+    sort_key: int
+
+
+class SearchHit(BaseModel):
+    type: EntityType
+    id: int
+    title: str
+    subtitle: str | None
+
+
+class Backlink(BaseModel):
+    type: EntityType
+    id: int
+    title: str
+    subtitle: str | None
+    field: str

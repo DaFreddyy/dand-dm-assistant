@@ -1,0 +1,208 @@
+"""Backlinks und Volltextsuche – werden bei jedem Speichern automatisch aktualisiert.
+
+Texte enthalten Verweise im Format [[typ:id|Anzeige]], z. B. [[npc:12|Gundren]].
+Nach jedem Flush werden für geänderte Einträge
+  - entity_links (wer verweist auf wen) und
+  - search_index (FTS5-Volltextsuche)
+neu geschrieben. Gelöschte (auch im Papierkorb liegende) Einträge verschwinden aus beiden.
+"""
+
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from sqlalchemy import delete, event, insert, select, text
+from sqlalchemy.orm import Session
+
+from app.models import NPC, PC, EntityLink, Faction, GameSession, Interaction, Thread
+
+LINK_RE = re.compile(r"\[\[([a-z]+):([^\]|]+)(?:\|([^\]]*))?\]\]")
+ENTITY_TYPES = {"pc", "npc", "faction", "session", "interaction", "thread"}
+
+
+def find_links(value: str | None) -> set[tuple[str, int]]:
+    """Alle Verweise auf Einträge (Regelbegriffe [[regel:…]] zählen nicht)."""
+    if not value:
+        return set()
+    found = set()
+    for kind, ident, _label in LINK_RE.findall(value):
+        if kind in ENTITY_TYPES and ident.isdigit():
+            found.add((kind, int(ident)))
+    return found
+
+
+def plain_text(value: str | None) -> str:
+    """Verweise durch ihren Anzeigenamen ersetzen – für Suche und Vorschauen."""
+    if not value:
+        return ""
+    return LINK_RE.sub(lambda m: m.group(3) or m.group(2), value)
+
+
+@dataclass
+class Spec:
+    title: Callable[[object], str]
+    subtitle: Callable[[object], str | None]
+    fields: tuple[str, ...]  # Textfelder, die durchsucht und auf Verweise geprüft werden
+
+
+SPECS: dict[type, tuple[str, Spec]] = {
+    PC: (
+        "pc",
+        Spec(
+            lambda o: o.name,
+            lambda o: (
+                " · ".join(
+                    x
+                    for x in (o.species, o.character_class, o.player_name and f"({o.player_name})")
+                    if x
+                )
+                or "Spielercharakter"
+            ),
+            ("backstory", "goals", "secrets", "bonds", "dm_notes"),
+        ),
+    ),
+    NPC: (
+        "npc",
+        Spec(
+            lambda o: o.name,
+            lambda o: o.title or "NPC",
+            (
+                "appearance",
+                "voice",
+                "motivation",
+                "secrets",
+                "backstory",
+                "dm_notes",
+                "public_name",
+                "public_description",
+                "key_bonuses",
+            ),
+        ),
+    ),
+    Faction: (
+        "faction",
+        Spec(lambda o: o.name, lambda o: "Fraktion", ("description", "goals", "secrets")),
+    ),
+    GameSession: (
+        "session",
+        Spec(
+            lambda o: f"Sitzung {o.number}" + (f": {o.title}" if o.title else ""),
+            lambda o: (
+                o.ingame_date or (o.real_date.strftime("%d.%m.%Y") if o.real_date else "Sitzung")
+            ),
+            ("summary", "notes"),
+        ),
+    ),
+    Interaction: (
+        "interaction",
+        Spec(
+            lambda o: plain_text(o.summary)[:120],
+            lambda o: "Begegnung" + (f" · {o.place}" if o.place else ""),
+            ("summary", "details"),
+        ),
+    ),
+    Thread: (
+        "thread",
+        Spec(
+            lambda o: plain_text(o.description)[:120],
+            lambda o: {
+                "promise": "Versprechen",
+                "debt": "Schuld",
+                "rumor": "Gerücht",
+                "consequence": "Konsequenz",
+            }.get(o.kind, "Faden"),
+            ("description",),
+        ),
+    ),
+}
+
+
+def _clear(conn, kind: str, obj_id: int) -> None:
+    conn.execute(
+        delete(EntityLink).where(EntityLink.source_type == kind, EntityLink.source_id == obj_id)
+    )
+    conn.execute(
+        text("DELETE FROM search_index WHERE entity_type = :t AND entity_id = :i"),
+        {"t": kind, "i": obj_id},
+    )
+
+
+def _write(conn, kind: str, spec: Spec, obj) -> None:
+    rows = []
+    for field in spec.fields:
+        for target_type, target_id in find_links(getattr(obj, field)):
+            rows.append(
+                {
+                    "source_type": kind,
+                    "source_id": obj.id,
+                    "source_field": field,
+                    "target_type": target_type,
+                    "target_id": target_id,
+                    "campaign_id": obj.campaign_id,
+                }
+            )
+    if rows:
+        conn.execute(insert(EntityLink), rows)
+    subtitle = spec.subtitle(obj)
+    texts = [subtitle or "", *(plain_text(getattr(obj, f)) for f in spec.fields if getattr(obj, f))]
+    body = "\n".join(t for t in texts if t)
+    conn.execute(
+        text(
+            "INSERT INTO search_index (entity_type, entity_id, campaign_id, title, subtitle, body) "
+            "VALUES (:t, :i, :c, :title, :sub, :body)"
+        ),
+        {
+            "t": kind,
+            "i": obj.id,
+            "c": obj.campaign_id,
+            "title": spec.title(obj),
+            "sub": subtitle,
+            "body": body,
+        },
+    )
+
+
+def index_object(conn, obj, removed: bool = False) -> None:
+    entry = SPECS.get(type(obj))
+    if entry is None:
+        return
+    kind, spec = entry
+    _clear(conn, kind, obj.id)
+    if not removed and obj.deleted_at is None:
+        _write(conn, kind, spec, obj)
+
+
+@event.listens_for(Session, "after_flush")
+def _after_flush(session: Session, _ctx) -> None:
+    changed = [o for o in (*session.new, *session.dirty) if type(o) in SPECS]
+    removed = [o for o in session.deleted if type(o) in SPECS]
+    if not changed and not removed:
+        return
+    conn = session.connection()
+    with session.no_autoflush:
+        for obj in changed:
+            index_object(conn, obj)
+        for obj in removed:
+            index_object(conn, obj, removed=True)
+
+
+def rebuild_all(session: Session) -> int:
+    """Kompletter Neuaufbau (beim Start) – hält den Index garantiert konsistent."""
+    conn = session.connection()
+    conn.execute(delete(EntityLink))
+    conn.execute(text("DELETE FROM search_index"))
+    count = 0
+    for model, (kind, spec) in SPECS.items():
+        for obj in session.scalars(select(model).where(model.deleted_at.is_(None))):
+            _write(conn, kind, spec, obj)
+            count += 1
+    session.commit()
+    return count
+
+
+def fts_query(q: str) -> str | None:
+    """Benutzereingabe → sichere FTS5-Abfrage mit Präfixsuche ("gund" findet "Gundren")."""
+    tokens = re.findall(r"\w+", q.lower())
+    if not tokens:
+        return None
+    return " ".join(f'"{t}"*' for t in tokens)
