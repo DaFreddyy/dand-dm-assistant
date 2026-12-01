@@ -1,26 +1,137 @@
-import { Link2, NotebookPen, Scale } from 'lucide-react'
+import { Link2, NotebookPen, Scale, ScrollText } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
+import { usePcs } from '@/api/entities'
+import { ATTITUDES, THREAD_KINDS, useBacklinks, useCurrentAttitudes, useThreads, type SearchHit } from '@/api/memory'
+import { ENTITY_ICON } from '@/lib/entityIcons'
+import { RichTextView } from '@/components/RichText'
+import { entityPath } from '@/lib/richtext'
+import { useApp } from '@/stores/app'
 
-/** Rechtes Kontextpanel: zeigt später Backlinks, Haltungen, offene Fäden und Regelvorschau. */
+const ROUTES: [RegExp, SearchHit['type']][] = [
+  [/^\/spieler\/(\d+)/, 'pc'],
+  [/^\/npcs\/(\d+)/, 'npc'],
+  [/^\/fraktionen\/(\d+)/, 'faction'],
+  [/^\/sitzungen\/(\d+)/, 'session'],
+]
+
+function currentEntity(pathname: string): { type: SearchHit['type']; id: number } | null {
+  for (const [re, type] of ROUTES) {
+    const m = pathname.match(re)
+    if (m) return { type, id: Number(m[1]) }
+  }
+  return null
+}
+
+/** Rechtes Kontextpanel: Backlinks, Haltungen und offene Fäden zum geöffneten Eintrag. */
 export function ContextPanel() {
-  const sections = [
-    { icon: Link2, title: 'Erwähnt in', hint: 'Backlinks folgen in Phase 2' },
-    { icon: NotebookPen, title: 'Haltungen & offene Fäden', hint: 'Begegnungsgedächtnis in Phase 2' },
-    { icon: Scale, title: 'Regelvorschau', hint: 'Regel-App-Anbindung in Phase 5' },
-  ]
+  const { pathname } = useLocation()
+  const cid = useApp((s) => s.campaignId)
+  const entity = currentEntity(pathname)
+
   return (
     <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-border bg-panel p-4 lg:block">
       <h2 className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">Kontext</h2>
-      <div className="space-y-4">
-        {sections.map((s) => (
-          <section key={s.title} className="rounded-md border border-dashed border-border p-3">
-            <div className="mb-1 flex items-center gap-2 text-sm font-medium">
-              <s.icon className="size-4 text-muted" />
-              {s.title}
-            </div>
-            <p className="text-xs text-muted">{s.hint}</p>
-          </section>
-        ))}
-      </div>
+      {!entity ? (
+        <p className="text-xs text-muted">Öffne einen Charakter, NPC, eine Fraktion oder Sitzung, um hier Verweise, Haltungen und offene Fäden zu sehen.</p>
+      ) : (
+        <div className="space-y-5">
+          {entity.type === 'npc' && <NpcAttitudes cid={cid} npcId={entity.id} />}
+          {(entity.type === 'npc' || entity.type === 'pc') && (
+            <OpenThreads cid={cid} filter={entity.type === 'npc' ? { npc_id: entity.id } : { pc_id: entity.id }} />
+          )}
+          <Backlinks cid={cid} entity={entity} />
+          <Section icon={Scale} title="Regelvorschau">
+            <p className="text-xs text-muted">Regel-App-Anbindung folgt in Phase 5.</p>
+          </Section>
+        </div>
+      )}
     </aside>
+  )
+}
+
+function Section({ icon: Icon, title, children }: { icon: typeof Link2; title: string; children: ReactNode }) {
+  return (
+    <section>
+      <div className="mb-1.5 flex items-center gap-2 text-sm font-medium">
+        <Icon className="size-4 text-muted" />
+        {title}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function Backlinks({ cid, entity }: { cid: number | null; entity: { type: SearchHit['type']; id: number } }) {
+  const { data = [] } = useBacklinks(cid, entity)
+  return (
+    <Section icon={Link2} title={`Erwähnt in (${data.length})`}>
+      {data.length === 0 ? (
+        <p className="text-xs text-muted">Noch nirgends erwähnt. Tippe in einem Textfeld „@“ und den Namen.</p>
+      ) : (
+        <ul className="space-y-0.5">
+          {data.map((b) => {
+            const Icon = ENTITY_ICON[b.type]
+            const path = entityPath(b.type, b.id) ?? '#'
+            return (
+              <li key={`${b.type}:${b.id}`}>
+                <Link to={path} className="flex items-start gap-2 rounded px-1.5 py-1 text-sm hover:bg-panel-2">
+                  <Icon className="mt-0.5 size-3.5 shrink-0 text-muted" />
+                  <span className="min-w-0">
+                    <span className="line-clamp-2">{b.title}</span>
+                    <span className="block text-[11px] text-muted">{b.subtitle}</span>
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Section>
+  )
+}
+
+function NpcAttitudes({ cid, npcId }: { cid: number | null; npcId: number }) {
+  const { data = [] } = useCurrentAttitudes(cid, { npc_id: npcId })
+  const { data: pcs = [] } = usePcs(cid)
+  const pcName = new Map(pcs.map((p) => [p.id, p.name]))
+  return (
+    <Section icon={NotebookPen} title="Haltung">
+      {data.length === 0 ? (
+        <p className="text-xs text-muted">Noch keine Haltung erfasst.</p>
+      ) : (
+        <ul className="space-y-1 text-sm">
+          {data.map((a) => (
+            <li key={a.id} className="flex items-center justify-between gap-2">
+              <span className="truncate">{a.pc_id ? pcName.get(a.pc_id) : 'Gruppe'}</span>
+              <span className={`rounded-full border px-2 py-0.5 text-xs ${ATTITUDES[a.attitude].className}`}>
+                {ATTITUDES[a.attitude].label}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  )
+}
+
+function OpenThreads({ cid, filter }: { cid: number | null; filter: { npc_id?: number; pc_id?: number } }) {
+  const { data = [] } = useThreads(cid, { ...filter, thread_status: 'open' })
+  return (
+    <Section icon={ScrollText} title={`Offene Fäden (${data.length})`}>
+      {data.length === 0 ? (
+        <p className="text-xs text-muted">Keine offenen Versprechen, Schulden oder Gerüchte.</p>
+      ) : (
+        <ul className="space-y-2 text-sm">
+          {data.map((t) => (
+            <li key={t.id} className="rounded border border-border p-2">
+              <div className="text-[11px] font-semibold uppercase text-muted">{THREAD_KINDS[t.kind ?? 'promise']}</div>
+              <RichTextView value={t.description} />
+              {t.due_note && <div className="mt-1 text-xs text-muted">bis: {t.due_note}</div>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   )
 }

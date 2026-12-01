@@ -47,6 +47,8 @@ export function useCreatePc(cid: number) {
     onSuccess: (pc) => {
       qc.setQueryData(keys.pc(pc.id), pc)
       void qc.invalidateQueries({ queryKey: ['pcs'] })
+      void qc.invalidateQueries({ queryKey: ['backlinks'] })
+      void qc.invalidateQueries({ queryKey: ['search'] })
     },
   })
 }
@@ -59,6 +61,8 @@ export function useUpdatePc(id: number) {
     onSuccess: (pc) => {
       qc.setQueryData(keys.pc(id), pc)
       void qc.invalidateQueries({ queryKey: ['pcs'] })
+      void qc.invalidateQueries({ queryKey: ['backlinks'] })
+      void qc.invalidateQueries({ queryKey: ['search'] })
     },
   })
 }
@@ -100,6 +104,8 @@ export function useCreateNpc(cid: number) {
     onSuccess: (npc) => {
       qc.setQueryData(keys.npc(npc.id), npc)
       void qc.invalidateQueries({ queryKey: ['npcs'] })
+      void qc.invalidateQueries({ queryKey: ['backlinks'] })
+      void qc.invalidateQueries({ queryKey: ['search'] })
     },
   })
 }
@@ -112,6 +118,8 @@ export function useUpdateNpc(id: number) {
     onSuccess: (npc) => {
       qc.setQueryData(keys.npc(id), npc)
       void qc.invalidateQueries({ queryKey: ['npcs'] })
+      void qc.invalidateQueries({ queryKey: ['backlinks'] })
+      void qc.invalidateQueries({ queryKey: ['search'] })
     },
   })
 }
@@ -145,6 +153,8 @@ export function useCreateFaction(cid: number) {
     onSuccess: (f) => {
       qc.setQueryData(keys.faction(f.id), f)
       void qc.invalidateQueries({ queryKey: ['factions'] })
+      void qc.invalidateQueries({ queryKey: ['backlinks'] })
+      void qc.invalidateQueries({ queryKey: ['search'] })
     },
   })
 }
@@ -157,13 +167,15 @@ export function useUpdateFaction(id: number) {
     onSuccess: (f) => {
       qc.setQueryData(keys.faction(id), f)
       void qc.invalidateQueries({ queryKey: ['factions'] })
+      void qc.invalidateQueries({ queryKey: ['backlinks'] })
+      void qc.invalidateQueries({ queryKey: ['search'] })
     },
   })
 }
 
 // ------------------------------------------------------------- Löschen / Wiederherstellen
 
-export type EntityKind = 'pcs' | 'npcs' | 'factions'
+export type EntityKind = 'pcs' | 'npcs' | 'factions' | 'sessions'
 
 /** Papierkorb: Löschen ist weich und lässt sich rückgängig machen. */
 export function useTrash(kind: EntityKind) {

@@ -1,12 +1,17 @@
-import { Eye } from 'lucide-react'
+import { Eye, Plus } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { type NPC, type NPCPatch, useFactions, useNpc, useUpdateNpc } from '@/api/entities'
 import { ActionsEditor } from '@/components/ActionsEditor'
+import { RichTextField } from '@/components/RichText'
 import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { Badge, EntityHeader } from '@/components/EntityHeader'
-import { NumberField, SectionTabs, TextAreaField, TextField, Toggle } from '@/components/fields'
+import { NumberField, SectionTabs, TextField, Toggle } from '@/components/fields'
 import { StatBlock } from '@/components/StatBlock'
-import { Label } from '@/components/ui'
+import { AttitudeHistory } from '@/components/AttitudeHistory'
+import { AttitudeMatrix } from '@/components/AttitudeMatrix'
+import { Timeline } from '@/components/Timeline'
+import { Button, Kbd, Label } from '@/components/ui'
+import { useCapture } from '@/stores/capture'
 import { useEntityDraft } from '@/hooks/useEntityDraft'
 import { useSection } from '@/hooks/useSection'
 import { useTab } from '@/hooks/useTab'
@@ -21,7 +26,7 @@ export function NpcDetailPage() {
   return <NpcEditor key={npc.id} npc={npc} />
 }
 
-const SECTIONS = ['rollenspiel', 'werte', 'geheim', 'spieler'] as const
+const SECTIONS = ['rollenspiel', 'werte', 'begegnungen', 'geheim', 'spieler'] as const
 type Section = (typeof SECTIONS)[number]
 
 const selectClass = 'h-9 w-full rounded-md border border-border bg-panel px-2 text-sm'
@@ -32,6 +37,7 @@ function NpcEditor({ npc }: { npc: NPC }) {
   const { data: factions = [] } = useFactions(cid)
   const { draft, set, state } = useEntityDraft<NPC>(npc, (patch) => update.mutateAsync(patch as NPCPatch))
   const [section, setSection] = useSection<Section>(SECTIONS, 'rollenspiel')
+  const openCapture = useCapture((s) => s.openCapture)
   useTab(draft.name)
 
   const status = NPC_STATUS[draft.status ?? 'alive']
@@ -121,6 +127,7 @@ function NpcEditor({ npc }: { npc: NPC }) {
         tabs={[
           { key: 'rollenspiel', label: 'Rollenspiel' },
           { key: 'werte', label: 'Stat-Block' },
+          { key: 'begegnungen', label: 'Begegnungen & Haltung' },
           { key: 'geheim', label: 'Geheimnisse & DM-Notizen', tone: 'secret' },
           { key: 'spieler', label: 'Für Spieler' },
         ]}
@@ -130,15 +137,15 @@ function NpcEditor({ npc }: { npc: NPC }) {
 
       {section === 'rollenspiel' && (
         <div className="grid gap-4 md:grid-cols-2">
-          <TextAreaField label="Aussehen" value={draft.appearance} onChange={(v) => set('appearance', v)} />
-          <TextAreaField
+          <RichTextField label="Aussehen" value={draft.appearance} onChange={(v) => set('appearance', v)} />
+          <RichTextField
             label="Stimme & Eigenheiten"
             value={draft.voice}
             onChange={(v) => set('voice', v)}
             placeholder="Spricht langsam, kaut auf einem Halm, nennt alle „Freundchen“ …"
           />
-          <TextAreaField label="Motivation" value={draft.motivation} onChange={(v) => set('motivation', v)} />
-          <TextAreaField label="Hintergrundgeschichte" value={draft.backstory} onChange={(v) => set('backstory', v)} />
+          <RichTextField label="Motivation" value={draft.motivation} onChange={(v) => set('motivation', v)} />
+          <RichTextField label="Hintergrundgeschichte" value={draft.backstory} onChange={(v) => set('backstory', v)} />
         </div>
       )}
 
@@ -185,10 +192,25 @@ function NpcEditor({ npc }: { npc: NPC }) {
         </div>
       )}
 
+      {section === 'begegnungen' && (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Haltung</h2>
+            <Button onClick={() => openCapture({ npc_ids: [npc.id] })}>
+              <Plus className="size-4" /> Begegnung <Kbd>Alt I</Kbd>
+            </Button>
+          </div>
+          <AttitudeMatrix npcIds={[npc.id]} />
+          <AttitudeHistory npcId={npc.id} />
+          <h2 className="text-lg font-semibold">Begegnungen</h2>
+          <Timeline filters={{ npc_id: npc.id }} emptyText="Die Gruppe ist diesem NPC noch nicht begegnet." />
+        </div>
+      )}
+
       {section === 'geheim' && (
         <div className="grid gap-4 md:grid-cols-2">
-          <TextAreaField label="Geheimnisse" tone="secret" rows={8} value={draft.secrets} onChange={(v) => set('secrets', v)} />
-          <TextAreaField label="DM-Notizen" tone="secret" rows={8} value={draft.dm_notes} onChange={(v) => set('dm_notes', v)} />
+          <RichTextField label="Geheimnisse" tone="secret" rows={8} value={draft.secrets} onChange={(v) => set('secrets', v)} />
+          <RichTextField label="DM-Notizen" tone="secret" rows={8} value={draft.dm_notes} onChange={(v) => set('dm_notes', v)} />
           <DmOnlyHint />
         </div>
       )}
@@ -207,7 +229,7 @@ function NpcEditor({ npc }: { npc: NPC }) {
             onChange={(v) => set('public_name', v)}
             placeholder={`leer = „${draft.name}“, z. B. „Der Mann mit der Narbe“`}
           />
-          <TextAreaField
+          <RichTextField
             label="Was die Gruppe über den NPC weiß"
             value={draft.public_description}
             onChange={(v) => set('public_description', v)}

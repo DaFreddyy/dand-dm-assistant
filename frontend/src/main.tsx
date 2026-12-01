@@ -10,6 +10,8 @@ import { NpcDetailPage } from '@/pages/npcs/NpcDetailPage'
 import { NpcListPage } from '@/pages/npcs/NpcListPage'
 import { PcDetailPage } from '@/pages/pcs/PcDetailPage'
 import { PcListPage } from '@/pages/pcs/PcListPage'
+import { MemoryPage } from '@/pages/memory/MemoryPage'
+import { SessionDetailPage, SessionListPage } from '@/pages/sessions/SessionPages'
 import './index.css'
 
 const queryClient = new QueryClient({
@@ -30,6 +32,9 @@ const router = createBrowserRouter([
       { path: 'npcs/:id', element: <NpcDetailPage /> },
       { path: 'fraktionen', element: <FactionListPage /> },
       { path: 'fraktionen/:id', element: <FactionDetailPage /> },
+      { path: 'sitzungen', element: <SessionListPage /> },
+      { path: 'sitzungen/:id', element: <SessionDetailPage /> },
+      { path: 'gedaechtnis', element: <MemoryPage /> },
       { path: '*', element: <PlaceholderPage /> },
     ],
   },

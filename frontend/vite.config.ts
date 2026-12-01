@@ -8,6 +8,7 @@ const BACKEND = 'http://127.0.0.1:8765'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: { chunkSizeWarningLimit: 2000 }, // lokale App – Bundle-Größe unkritisch
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

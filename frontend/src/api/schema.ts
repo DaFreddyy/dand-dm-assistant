@@ -258,6 +258,245 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sessions */
+        get: operations["list_sessions_api_campaigns__campaign_id__sessions_get"];
+        put?: never;
+        /** Create Session */
+        post: operations["create_session_api_campaigns__campaign_id__sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Game Session */
+        get: operations["get_game_session_api_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Session */
+        delete: operations["delete_session_api_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Session */
+        patch: operations["update_session_api_sessions__session_id__patch"];
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Session */
+        post: operations["restore_session_api_sessions__session_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/interactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Interactions */
+        get: operations["list_interactions_api_campaigns__campaign_id__interactions_get"];
+        put?: never;
+        /**
+         * Create Interaction
+         * @description Schnellerfassung am Tisch: Begegnung + Haltungsänderungen + neue Fäden in einem Schritt.
+         */
+        post: operations["create_interaction_api_campaigns__campaign_id__interactions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interactions/{interaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Interaction */
+        get: operations["get_interaction_api_interactions__interaction_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Interaction */
+        delete: operations["delete_interaction_api_interactions__interaction_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Interaction */
+        patch: operations["update_interaction_api_interactions__interaction_id__patch"];
+        trace?: never;
+    };
+    "/api/interactions/{interaction_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Interaction */
+        post: operations["restore_interaction_api_interactions__interaction_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/npcs/{npc_id}/attitudes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attitude History */
+        get: operations["attitude_history_api_npcs__npc_id__attitudes_get"];
+        put?: never;
+        /** Set Attitude */
+        post: operations["set_attitude_api_npcs__npc_id__attitudes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/attitudes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Attitudes
+         * @description Aktueller Stand je NPC × (Gruppe | PC) – jeweils der jüngste Eintrag.
+         */
+        get: operations["current_attitudes_api_campaigns__campaign_id__attitudes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Threads */
+        get: operations["list_threads_api_campaigns__campaign_id__threads_get"];
+        put?: never;
+        /** Create Thread */
+        post: operations["create_thread_api_campaigns__campaign_id__threads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Thread */
+        delete: operations["delete_thread_api_threads__thread_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Thread */
+        patch: operations["update_thread_api_threads__thread_id__patch"];
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Thread */
+        post: operations["restore_thread_api_threads__thread_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_campaigns__campaign_id__search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/backlinks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Backlinks
+         * @description Alle Einträge, die auf den angegebenen Eintrag verweisen.
+         */
+        get: operations["backlinks_api_campaigns__campaign_id__backlinks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -282,6 +521,77 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AttitudeCreate */
+        AttitudeCreate: {
+            /** Pc Id */
+            pc_id?: number | null;
+            /**
+             * Attitude
+             * @enum {string}
+             */
+            attitude: "allied" | "friendly" | "neutral" | "suspicious" | "hostile";
+            /** Reason */
+            reason?: string | null;
+            /** Session Id */
+            session_id?: number | null;
+            /** Interaction Id */
+            interaction_id?: number | null;
+        };
+        /** AttitudeIn */
+        AttitudeIn: {
+            /** Npc Id */
+            npc_id: number;
+            /** Pc Id */
+            pc_id?: number | null;
+            /**
+             * Attitude
+             * @enum {string}
+             */
+            attitude: "allied" | "friendly" | "neutral" | "suspicious" | "hostile";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** AttitudeOut */
+        AttitudeOut: {
+            /** Id */
+            id: number;
+            /** Npc Id */
+            npc_id: number;
+            /** Pc Id */
+            pc_id: number | null;
+            /**
+             * Attitude
+             * @enum {string}
+             */
+            attitude: "allied" | "friendly" | "neutral" | "suspicious" | "hostile";
+            /** Reason */
+            reason: string | null;
+            /** Interaction Id */
+            interaction_id: number | null;
+            /** Session Id */
+            session_id: number | null;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+        };
+        /** Backlink */
+        Backlink: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread";
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle: string | null;
+            /** Field */
+            field: string;
+        };
         /** Body_upload_media_api_campaigns__campaign_id__media_post */
         Body_upload_media_api_campaigns__campaign_id__media_post: {
             /** File */
@@ -411,6 +721,107 @@ export interface components {
             status: "ok";
             /** Version */
             version: string;
+        };
+        /** InteractionCreate */
+        InteractionCreate: {
+            /** Session Id */
+            session_id?: number | null;
+            /** Place */
+            place?: string | null;
+            /** Ingame Date */
+            ingame_date?: string | null;
+            /**
+             * Whole Party
+             * @default false
+             */
+            whole_party?: boolean;
+            /** Summary */
+            summary: string;
+            /** Details */
+            details?: string | null;
+            /**
+             * Npc Ids
+             * @default []
+             */
+            npc_ids?: number[];
+            /**
+             * Pc Ids
+             * @default []
+             */
+            pc_ids?: number[];
+            /**
+             * Attitude Changes
+             * @default []
+             */
+            attitude_changes?: components["schemas"]["AttitudeIn"][];
+            /**
+             * New Threads
+             * @default []
+             */
+            new_threads?: components["schemas"]["NewThreadIn"][];
+        };
+        /** InteractionOut */
+        InteractionOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Session Id */
+            session_id?: number | null;
+            /** Place */
+            place?: string | null;
+            /** Ingame Date */
+            ingame_date?: string | null;
+            /**
+             * Whole Party
+             * @default false
+             */
+            whole_party?: boolean;
+            /** Summary */
+            summary: string;
+            /** Details */
+            details?: string | null;
+            /**
+             * Npc Ids
+             * @default []
+             */
+            npc_ids?: number[];
+            /**
+             * Pc Ids
+             * @default []
+             */
+            pc_ids?: number[];
+            /** Sort Key */
+            sort_key: number;
+        };
+        /** InteractionUpdate */
+        InteractionUpdate: {
+            /** Session Id */
+            session_id?: number | null;
+            /** Place */
+            place?: string | null;
+            /** Ingame Date */
+            ingame_date?: string | null;
+            /** Whole Party */
+            whole_party?: boolean | null;
+            /** Summary */
+            summary?: string | null;
+            /** Details */
+            details?: string | null;
+            /** Npc Ids */
+            npc_ids?: number[] | null;
+            /** Pc Ids */
+            pc_ids?: number[] | null;
         };
         /** MediaOut */
         MediaOut: {
@@ -671,6 +1082,23 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** NewThreadIn */
+        NewThreadIn: {
+            /**
+             * Kind
+             * @default promise
+             * @enum {string}
+             */
+            kind?: "promise" | "debt" | "rumor" | "consequence";
+            /** Description */
+            description: string;
+            /** Npc Id */
+            npc_id?: number | null;
+            /** Pc Id */
+            pc_id?: number | null;
+            /** Due Note */
+            due_note?: string | null;
+        };
         /** PCCreate */
         PCCreate: {
             /** Player Name */
@@ -910,6 +1338,178 @@ export interface components {
             skills?: components["schemas"]["PCSkillIO"][] | null;
             /** Name */
             name?: string | null;
+        };
+        /** SearchHit */
+        SearchHit: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread";
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle: string | null;
+        };
+        /** SessionCreate */
+        SessionCreate: {
+            /** Real Date */
+            real_date?: string | null;
+            /** Ingame Date */
+            ingame_date?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Pc Ids
+             * @default []
+             */
+            pc_ids?: number[];
+            /** Number */
+            number?: number | null;
+        };
+        /** SessionOut */
+        SessionOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Real Date */
+            real_date?: string | null;
+            /** Ingame Date */
+            ingame_date?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Pc Ids
+             * @default []
+             */
+            pc_ids?: number[];
+            /** Number */
+            number: number;
+        };
+        /** SessionUpdate */
+        SessionUpdate: {
+            /** Real Date */
+            real_date?: string | null;
+            /** Ingame Date */
+            ingame_date?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Pc Ids */
+            pc_ids?: number[] | null;
+            /** Number */
+            number?: number | null;
+        };
+        /** ThreadCreate */
+        ThreadCreate: {
+            /**
+             * Kind
+             * @default promise
+             * @enum {string}
+             */
+            kind?: "promise" | "debt" | "rumor" | "consequence";
+            /** Description */
+            description: string;
+            /**
+             * Status
+             * @default open
+             * @enum {string}
+             */
+            status?: "open" | "resolved" | "dropped";
+            /** Npc Id */
+            npc_id?: number | null;
+            /** Pc Id */
+            pc_id?: number | null;
+            /** Due Note */
+            due_note?: string | null;
+            /** Origin Interaction Id */
+            origin_interaction_id?: number | null;
+            /** Resolved Session Id */
+            resolved_session_id?: number | null;
+        };
+        /** ThreadOut */
+        ThreadOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Kind
+             * @default promise
+             * @enum {string}
+             */
+            kind?: "promise" | "debt" | "rumor" | "consequence";
+            /** Description */
+            description: string;
+            /**
+             * Status
+             * @default open
+             * @enum {string}
+             */
+            status?: "open" | "resolved" | "dropped";
+            /** Npc Id */
+            npc_id?: number | null;
+            /** Pc Id */
+            pc_id?: number | null;
+            /** Due Note */
+            due_note?: string | null;
+            /** Origin Interaction Id */
+            origin_interaction_id?: number | null;
+            /** Resolved Session Id */
+            resolved_session_id?: number | null;
+        };
+        /** ThreadUpdate */
+        ThreadUpdate: {
+            /** Kind */
+            kind?: ("promise" | "debt" | "rumor" | "consequence") | null;
+            /** Description */
+            description?: string | null;
+            /** Status */
+            status?: ("open" | "resolved" | "dropped") | null;
+            /** Npc Id */
+            npc_id?: number | null;
+            /** Pc Id */
+            pc_id?: number | null;
+            /** Due Note */
+            due_note?: string | null;
+            /** Origin Interaction Id */
+            origin_interaction_id?: number | null;
+            /** Resolved Session Id */
+            resolved_session_id?: number | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1772,6 +2372,728 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NPCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sessions_api_campaigns__campaign_id__sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_session_api_campaigns__campaign_id__sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_game_session_api_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_session_api_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_session_api_sessions__session_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_session_api_sessions__session_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_interactions_api_campaigns__campaign_id__interactions_get: {
+        parameters: {
+            query?: {
+                session_id?: number | null;
+                npc_id?: number | null;
+                pc_id?: number | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InteractionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_interaction_api_campaigns__campaign_id__interactions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InteractionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InteractionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_interaction_api_interactions__interaction_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interaction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InteractionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_interaction_api_interactions__interaction_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interaction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_interaction_api_interactions__interaction_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interaction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InteractionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InteractionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_interaction_api_interactions__interaction_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interaction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InteractionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attitude_history_api_npcs__npc_id__attitudes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                npc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttitudeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_attitude_api_npcs__npc_id__attitudes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                npc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttitudeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttitudeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_attitudes_api_campaigns__campaign_id__attitudes_get: {
+        parameters: {
+            query?: {
+                npc_id?: number | null;
+                pc_id?: number | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttitudeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_threads_api_campaigns__campaign_id__threads_get: {
+        parameters: {
+            query?: {
+                thread_status?: ("open" | "resolved" | "dropped") | null;
+                npc_id?: number | null;
+                pc_id?: number | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_thread_api_campaigns__campaign_id__threads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_thread_api_threads__thread_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_thread_api_threads__thread_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_thread_api_threads__thread_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_campaigns__campaign_id__search_get: {
+        parameters: {
+            query: {
+                q: string;
+                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread")[];
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    backlinks_api_campaigns__campaign_id__backlinks_get: {
+        parameters: {
+            query: {
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread";
+                id: number;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Backlink"][];
                 };
             };
             /** @description Validation Error */

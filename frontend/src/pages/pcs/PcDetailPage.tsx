@@ -1,10 +1,14 @@
 import { useParams } from 'react-router'
 import { type PC, type PCPatch, usePc, useUpdatePc } from '@/api/entities'
+import { RichTextField } from '@/components/RichText'
 import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { Badge, EntityHeader } from '@/components/EntityHeader'
-import { NumberField, SectionTabs, TextAreaField, TextField, Toggle } from '@/components/fields'
+import { NumberField, SectionTabs, TextField, Toggle } from '@/components/fields'
 import { SkillsEditor } from '@/components/SkillsEditor'
-import { Label } from '@/components/ui'
+import { Timeline } from '@/components/Timeline'
+import { Button, Kbd, Label } from '@/components/ui'
+import { useCapture } from '@/stores/capture'
+import { Plus } from 'lucide-react'
 import { useEntityDraft } from '@/hooks/useEntityDraft'
 import { useSection } from '@/hooks/useSection'
 import { useTab } from '@/hooks/useTab'
@@ -18,13 +22,14 @@ export function PcDetailPage() {
   return <PcEditor key={pc.id} pc={pc} />
 }
 
-const SECTIONS = ['werte', 'story', 'geheim'] as const
+const SECTIONS = ['werte', 'story', 'begegnungen', 'geheim'] as const
 type Section = (typeof SECTIONS)[number]
 
 function PcEditor({ pc }: { pc: PC }) {
   const update = useUpdatePc(pc.id)
   const { draft, set, state } = useEntityDraft<PC>(pc, (patch) => update.mutateAsync(patch as PCPatch))
   const [section, setSection] = useSection<Section>(SECTIONS, 'werte')
+  const openCapture = useCapture((s) => s.openCapture)
   useTab(draft.name)
 
   const hpRatio = draft.hp_max ? Math.max(0, Math.min(1, (draft.hp_current ?? 0) / draft.hp_max)) : null
@@ -78,6 +83,7 @@ function PcEditor({ pc }: { pc: PC }) {
         tabs={[
           { key: 'werte', label: 'Werte & Stammdaten' },
           { key: 'story', label: 'Story' },
+          { key: 'begegnungen', label: 'Begegnungen' },
           { key: 'geheim', label: 'Geheimnisse & DM-Notizen', tone: 'secret' },
         ]}
         active={section}
@@ -138,16 +144,27 @@ function PcEditor({ pc }: { pc: PC }) {
 
       {section === 'story' && (
         <div className="grid gap-4 md:grid-cols-2">
-          <TextAreaField label="Hintergrundgeschichte" rows={10} className="md:col-span-2" value={draft.backstory} onChange={(v) => set('backstory', v)} />
-          <TextAreaField label="Persönliche Ziele" value={draft.goals} onChange={(v) => set('goals', v)} />
-          <TextAreaField label="Bindungen" value={draft.bonds} onChange={(v) => set('bonds', v)} placeholder="Personen, Orte, Gegenstände, die dem Charakter wichtig sind" />
+          <RichTextField label="Hintergrundgeschichte" rows={10} className="md:col-span-2" value={draft.backstory} onChange={(v) => set('backstory', v)} />
+          <RichTextField label="Persönliche Ziele" value={draft.goals} onChange={(v) => set('goals', v)} />
+          <RichTextField label="Bindungen" value={draft.bonds} onChange={(v) => set('bonds', v)} placeholder="Personen, Orte, Gegenstände, die dem Charakter wichtig sind" />
+        </div>
+      )}
+
+      {section === 'begegnungen' && (
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <Button onClick={() => openCapture({ pc_ids: [pc.id] })}>
+              <Plus className="size-4" /> Begegnung <Kbd>Alt I</Kbd>
+            </Button>
+          </div>
+          <Timeline filters={{ pc_id: pc.id }} emptyText="Noch keine Begegnungen mit diesem Charakter." />
         </div>
       )}
 
       {section === 'geheim' && (
         <div className="grid gap-4 md:grid-cols-2">
-          <TextAreaField label="Geheimnisse" tone="secret" rows={8} value={draft.secrets} onChange={(v) => set('secrets', v)} />
-          <TextAreaField
+          <RichTextField label="Geheimnisse" tone="secret" rows={8} value={draft.secrets} onChange={(v) => set('secrets', v)} />
+          <RichTextField
             label="DM-Notizen"
             tone="secret"
             rows={8}

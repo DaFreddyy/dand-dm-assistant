@@ -2,9 +2,10 @@ import { Flag } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { type Faction, type FactionPatch, useCreateFaction, useFaction, useFactions, useNpcs, useUpdateFaction } from '@/api/entities'
+import { RichTextField } from '@/components/RichText'
 import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { EntityHeader } from '@/components/EntityHeader'
-import { TextAreaField, Toggle } from '@/components/fields'
+import { Toggle } from '@/components/fields'
 import { EmptyState, ListLayout } from '@/components/ListLayout'
 import { Portrait } from '@/components/Portrait'
 import { Button, Label } from '@/components/ui'
@@ -98,9 +99,9 @@ function FactionEditor({ faction }: { faction: Faction }) {
       />
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="space-y-4">
-          <TextAreaField label="Beschreibung" rows={6} value={draft.description} onChange={(v) => set('description', v)} />
-          <TextAreaField label="Ziele" value={draft.goals} onChange={(v) => set('goals', v)} />
-          <TextAreaField label="Geheimnisse" tone="secret" value={draft.secrets} onChange={(v) => set('secrets', v)} />
+          <RichTextField label="Beschreibung" rows={6} value={draft.description} onChange={(v) => set('description', v)} />
+          <RichTextField label="Ziele" value={draft.goals} onChange={(v) => set('goals', v)} />
+          <RichTextField label="Geheimnisse" tone="secret" value={draft.secrets} onChange={(v) => set('secrets', v)} />
           <DmOnlyHint />
           <Toggle
             label="Den Spielern bekannt"

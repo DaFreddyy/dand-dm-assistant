@@ -59,3 +59,21 @@ body {
 .read-aloud {
   @apply rounded-md border-l-4 border-accent bg-panel-2 px-4 py-3 font-serif italic;
 }
+
+/* Verweise auf Einträge (@-Erwähnungen) */
+.mention {
+  @apply cursor-pointer rounded bg-accent/15 px-1 font-medium text-accent hover:bg-accent/25;
+}
+
+/* TipTap-Editor */
+.rich-text p {
+  margin: 0;
+  min-height: 1.5em;
+}
+.rich-text p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  @apply pointer-events-none float-left h-0 text-muted;
+}
+.rich-text .suggestion {
+  @apply rounded bg-panel-2;
+}
