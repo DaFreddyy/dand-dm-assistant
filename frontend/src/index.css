@@ -249,10 +249,10 @@ h1 {
 .rule-details table { @apply my-2 border-collapse text-xs; }
 .rule-details th, .rule-details td { @apply border border-border px-2 py-1 text-left align-top; }
 
-/* Spieleransicht/Präsentation: unabhängig vom Thema dunkel (Beamer), warmes Holz am Rand */
+/* Spieleransicht/Präsentation: unabhängig vom Thema. Hintergrund bleibt reines Schwarz
+   (Beamer, Schwarzbild mit Alt+B); nur die Initiative-Tafel bekommt einen Holzrahmen. */
 .player-stage {
-  background:
-    radial-gradient(ellipse at center, #1a120b 0%, #0b0705 70%, #050302 100%);
+  background-color: #000;
   color: #f6ecd8;
 }
 .player-board {
