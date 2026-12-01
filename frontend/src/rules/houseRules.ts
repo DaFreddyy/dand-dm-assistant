@@ -12,6 +12,9 @@ export const CATEGORY_FROM_DB: Record<HouseRule['category'], RuleCategory> = {
   magic_item: 'magisch',
   weapon_mastery: 'waffenmeisterschaft',
   creature: 'kreatur',
+  character_class: 'klasse',
+  origin: 'herkunft',
+  feat: 'talent',
   other: 'sonstiges',
 }
 

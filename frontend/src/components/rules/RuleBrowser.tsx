@@ -14,6 +14,7 @@ import { useHouseRuleActions } from './useHouseRuleActions'
 import { RuleCard, RuleCategoryPill } from './RuleCard'
 
 const LIMIT = 60
+const SHOW_SUBCATEGORY = new Set(['klasse', 'herkunft', 'talent'])
 
 /**
  * Regelsuche mit Ergebnisliste und Regelkarte. Tastatur: ↑/↓ wählen, Esc leert die Suche,
@@ -189,7 +190,13 @@ export function RuleBrowser({
                   h.id === selected ? 'bg-panel-2' : 'hover:bg-panel-2/60',
                 )}
               >
-                <span className="min-w-0 flex-1 truncate">{h.titel}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  {h.titel}
+                  {/* Merkmale gibt es mehrfach („Zauberwirken“) – Klasse und Stufe mit anzeigen */}
+                  {SHOW_SUBCATEGORY.has(h.kategorie) && h.unterkategorie && (
+                    <span className="ml-1.5 text-xs text-muted">{h.unterkategorie}</span>
+                  )}
+                </span>
                 {h.house && <Home className="size-3 text-accent" aria-label="Hausregel" />}
                 {pins.includes(h.id) && <Pin className="size-3 text-accent" aria-label="angeheftet" />}
                 {h.concentration && <span className="text-[10px] font-semibold text-muted" title="Konzentration">K</span>}

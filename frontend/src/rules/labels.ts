@@ -11,6 +11,9 @@ export const CATEGORY_LABEL: Record<Lang, Record<RuleCategory, string>> = {
     magisch: 'Magischer Gegenstand',
     waffenmeisterschaft: 'Waffenmeisterschaft',
     kreatur: 'Kreatur',
+    klasse: 'Klasse',
+    herkunft: 'Herkunft',
+    talent: 'Talent',
     sonstiges: 'Sonstiges',
   },
   en: {
@@ -22,6 +25,9 @@ export const CATEGORY_LABEL: Record<Lang, Record<RuleCategory, string>> = {
     magisch: 'Magic Item',
     waffenmeisterschaft: 'Weapon Mastery',
     kreatur: 'Creature',
+    klasse: 'Class',
+    herkunft: 'Origin',
+    talent: 'Feat',
     sonstiges: 'Other',
   },
 }
@@ -36,6 +42,9 @@ export const FILTERS: { key: Exclude<RuleFilter, null>; de: string; en: string; 
   { key: 'magisch', de: 'Magisch', en: 'Magic', prefix: { de: 'mg', en: 'mi' } },
   { key: 'waffenmeisterschaft', de: 'Meisterschaften', en: 'Masteries', prefix: { de: 'w', en: 'w' } },
   { key: 'kreatur', de: 'Kreaturen', en: 'Creatures', prefix: { de: 'k', en: 'cr' } },
+  { key: 'klasse', de: 'Klassen', en: 'Classes', prefix: { de: 'kl', en: 'cl' } },
+  { key: 'herkunft', de: 'Herkunft', en: 'Origins', prefix: { de: 'he', en: 'o' } },
+  { key: 'talent', de: 'Talente', en: 'Feats', prefix: { de: 't', en: 'f' } },
   { key: 'haus', de: 'Hausregeln', en: 'House rules', prefix: { de: 'h', en: 'h' } },
 ]
 
@@ -113,6 +122,8 @@ export const UI: Record<Lang, Record<string, string>> = {
     supplements: 'Ergänzt durch Hausregel',
     onlyIn: 'nur auf Deutsch',
     source: 'Quelle',
+    more: 'weitere',
+    fewer: 'weniger',
   },
   en: {
     concentration: 'Concentration',
@@ -127,6 +138,8 @@ export const UI: Record<Lang, Record<string, string>> = {
     supplements: 'Supplemented by house rule',
     onlyIn: 'only in English',
     source: 'Source',
+    more: 'more',
+    fewer: 'fewer',
   },
 }
 

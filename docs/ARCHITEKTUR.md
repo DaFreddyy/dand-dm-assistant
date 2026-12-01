@@ -460,7 +460,7 @@ CREATE TABLE house_rules (
   campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
   lang TEXT NOT NULL DEFAULT 'de' CHECK (lang IN ('de','en')),
   title TEXT NOT NULL,
-  category TEXT NOT NULL DEFAULT 'other',     -- condition|action|rule|spell|equipment|magic_item|weapon_mastery|creature|other
+  category TEXT NOT NULL DEFAULT 'other',     -- condition|action|rule|spell|equipment|magic_item|weapon_mastery|creature|character_class|origin|feat|other
   subcategory TEXT,
   summary TEXT,                               -- eine Zeile = ein Stichpunkt
   details TEXT,                               -- Markdown
@@ -584,7 +584,7 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 
 **Entscheidung (Dez. 2026):** Regel-Nachschlagen ist Teil des DM-Assistenten statt einer separat laufenden App. Gründe: eine exe, keine Laufzeit-Kopplung über Ports, Regelverweise, Szenen-Pins und Hausregeln sitzen direkt an den Kampagnendaten. Das Repo `dand-rule-assistant` bleibt die **Datenquelle** (Import, Bereinigung, Kuratierung, Tests); die eigenständige Regel-App bleibt als leichtes Zusatzwerkzeug auf Stand v0.7.0.
 
-1. **Daten:** SRD 5.2.1 (CC-BY-4.0) auf Deutsch und Englisch, je ~1250 Einträge (Glossar, Zauber, Ausrüstung, Waffenmeisterschaften, magische Gegenstände, Kreaturen) im Austauschformat des Regel-Repos (`rule.schema.json`, Feldnamen dort deutsch). Übernahme mit `pnpm sync:rules <pfad-zum-regel-repo>` nach `frontend/src/rules/srd/` (inkl. Commit-Stand in `origin.json`). Die Daten werden zur Build-Zeit eingebettet – offline, kein Backend nötig.
+1. **Daten:** SRD 5.2.1 (CC-BY-4.0) auf Deutsch und Englisch, je ~1580 Einträge (Glossar, Zauber, Ausrüstung, Waffenmeisterschaften, magische Gegenstände, Kreaturen, Klassen mit Merkmalen/Unterklassen/Zauberlisten, Spezies, Hintergründe, Talente) im Austauschformat des Regel-Repos (`rule.schema.json`, Feldnamen dort deutsch). Übernahme mit `pnpm sync:rules <pfad-zum-regel-repo>` nach `frontend/src/rules/srd/` (inkl. Commit-Stand in `origin.json`). Die Daten werden zur Build-Zeit eingebettet – offline, kein Backend nötig.
 2. **IDs:** sprachneutral und stabil, `srd521:<typ>/<englischer-slug>` (z. B. `srd521:condition/prone`), Hausregeln `custom:house/<id>`. `resolveRuleRef` löst zusätzlich alte Slugs `kategorie/name` auf.
 3. **Suche:** MiniSearch im Browser (`src/rules/search.ts`, aus dem Regel-Repo übernommen): Präfix- und Fuzzy-Suche, Synonyme, Kategorie-Präfixe (`z:`, `zb:`, `k:` …), Titel der anderen Sprache. Index wird im Leerlauf vorbereitet; Suchfälle des Regel-Repos laufen als Tests mit.
 4. **Oberfläche:** Modul „Regeln“ (`/regeln`), Schnellsuche `Alt+R` von überall, Regeltreffer in `Strg+K`, `#`-Verweise im Editor mit Hover-Vorschau, Kontextpanel „Regeln“ des geöffneten Eintrags, Regel-Pins am Spieltisch (Verweise der aktiven Szene + angeheftete Regeln, `Enter` in der Suche).
