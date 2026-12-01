@@ -1,0 +1,106 @@
+# Übergabe für die nächste Session
+
+Stand: 2026-12-01 · DM-Assistent `main` @ Version 0.7.1 (in `pyproject.toml`), letzter Release-Tag `v0.7.0` (Commit `636dad1`).
+Diese Datei ist der Einstieg für eine neue Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`.
+
+---
+
+## 1. Projekte und Rollen
+
+| Repo | Rolle | Stand |
+|---|---|---|
+| `DaFreddyy/dand-dm-assistant` | **Hauptanwendung**: Kampagnenverwaltung + integriertes Regelwerk, Windows-exe | aktiv entwickelt |
+| `DaFreddyy/dand-rule-assistant` | **Datenquelle** für Regeln: SRD-Import, Bereinigung, Kuratierung, Schema, Suchfälle. Eigenständige Tauri-App bleibt auf v0.7.0 (keine Weiterentwicklung, nur Pflege, wenn sich die Daten ändern) | Daten Schema 1.2.0 |
+
+Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erneut diskutieren.
+
+## 2. Arbeitsweise (bewährt, bitte beibehalten)
+
+- **Branch → PR → CI grün → mergen** per `gh api` (REST). GraphQL ist nicht verfügbar.
+  - PR anlegen: `gh api repos/DaFreddyy/<repo>/pulls -f title=… -f head=<branch> -f base=main -F body=@datei.md`
+  - Mergen: `gh api -X PUT repos/DaFreddyy/<repo>/pulls/<n>/merge -f merge_method=merge`
+- **Pushen** nur mit `git -c push.negotiate=true push`.
+- **Nicht möglich aus der Session** (Proxy 403 – nicht umgehen):
+  - **Tags pushen** → Fred macht Releases selbst (PowerShell, siehe §7).
+  - **Remote-Branches löschen** → Fred klickt „Delete branch“ im PR.
+- Commit-Nachrichten und PR-Texte auf Deutsch; Attribution-Zeilen laut System-Hinweis anhängen.
+- Fred: Deutsch, direkt, knapp; arbeitet unter Windows (PowerShell), Repo-Klon unter `C:\Users\Frederick\Documents\dand-dm-assistant`.
+- Lokal testen: Backend mit Testdaten `DM_DATA_DIR=/tmp/dmtest uv run dm-assistant --no-browser` (Port 8765), Frontend vorher `pnpm build`; Screenshots mit Playwright aus `dand-rule-assistant/node_modules/playwright` (`channel: 'chrome'`).
+
+## 3. Was in dieser Session gebaut wurde (alles gemergt)
+
+### Regelwerk im DM-Assistenten (PR #1, #2)
+- SRD 5.2.1 DE+EN gebündelt in `frontend/src/rules/srd/` (~1580 Einträge je Sprache), Sync: `cd frontend && pnpm sync:rules <pfad-regel-repo>` (kopiert auch `tests/search-cases.json`).
+- Suche (MiniSearch, `src/rules/search.ts`), Modul „Regeln“ `/regeln`, Schnellsuche **Alt+R**, Treffer in **Strg+K**.
+- **`#`-Regelverweise** im Editor (`[[regel:<id>|Titel]]`), Hover-Vorschau, Kontextpanel „Regeln“ (`GET /api/campaigns/{id}/rule-refs`).
+- **Regel-Pins** am Spieltisch (Verweise der aktiven Szene + angeheftete, Enter in der Suche).
+- **Hausregeln pro Kampagne** (Tabelle `house_rules`, Editor, Import der JSON-Dateien des Regel-Assistenten).
+- **Kreaturen → NPC** („Als NPC“, `src/rules/creatureToNpc.ts`).
+- **Charakteroptionen**: Klassen (Merkmale, Unterklassen, Zauberlisten, Metamagie, Anrufungen), Spezies, Hintergründe, Talente; Kategorien `klasse`/`herkunft`/`talent`, Präfixe `kl:`/`he:`/`t:`.
+- Umbenennung sichtbar zu **„DM-Assistent (5E-kompatibel)“**; SRD-Namensnennung wörtlich in `src/rules/license.ts` und README.
+
+### Initiative-Tracker (PR #4, #5)
+- Tabellen `combats`, `combatants`; Router `app/routers/combat.py`, Service `app/services/combat.py`.
+- Sitzungsmodus: **Alt+K** Kampf starten (anwesende SC + Gegner der aktiven Szene), **Alt+→/Alt+←** Züge, NPCs würfeln, TP (Enter/Umschalt+Enter, gemeinsame Logik `applyHp` in `lib/dnd.ts`), Zustände als Regel-Chips, verbergen, entfernen mit Rückgängig.
+- Spieleransicht: `GET /api/player/initiative` (nur nach Freigabe, ohne TP/RK/Notizen/Initiativewerte, verdeckte fehlen, unbekannte NPCs → „Unbekannte Gestalt“). Umschalter im Tracker und in F9 oben rechts.
+
+### Im Regel-Repo (PR #1, #2 dort)
+- README/INTEGRATION: Rolle als Datenquelle dokumentiert.
+- Importer `tools/srd-import/import_srd.py`: Charakteroptionen, Zuordnung DE↔EN alphabetisch sortierter Abschnitte (`Abgleich`, `FESTE_PAARE`), Korrekturen in `data/srd/QUELLEN.md`.
+
+## 4. Offene Aufgaben (Priorität von oben nach unten)
+
+1. **Spieleransicht v2 (Rest)**: Porträts, Vorlesetexte, Handouts und Quests „an Spieler senden“ (Presentation-Modi erweitern; nur über `/api/player/*`, serverseitig filtern).
+2. **Restliche Phase 5** (`docs/ARCHITEKTUR.md` §5): Beziehungsgraph, Tags, Zeitleiste der In-Game-Daten, Import/Export (JSON/Markdown).
+3. **Optik und Bedienbarkeit** der UI überarbeiten – Fred will das ausdrücklich **nach** den Funktionen.
+4. **Stimmungsmusik** (Freds Wunsch): lizenzfreie Hintergrundmusik passend zur Stimmung (Kampf, Taverne, Dungeon …), offline: gebündelte CC0/lizenzfreie Tracks + eigene Ordner, Zuordnung zu Szenen/Stimmungen, Überblenden. Lizenzen der Tracks dokumentieren.
+5. Optional: Code-Signatur der exe (Windows-Warnung), lokale KI-Hilfen.
+6. Kleinigkeit: In `CURRENT_PHASE` (`frontend/src/modules.ts`) steht 4; Modul „Regeln“ ist per `ready: true` ohne „P5“-Hinweis. Erst auf 5 setzen, wenn Phase 5 komplett ist.
+
+**Nicht machen:** Spielerhandbuch (gekauftes Buch) einscannen/einbauen – urheberrechtlich nicht drin, Repo ist öffentlich. Alternativen besprochen: SRD-Inhalte (erledigt), Seitenverweise „SHB S. x“ und eigene Notizen als Hausregeln (noch offen, falls Fred es möchte).
+
+## 5. Bekannte Fallstricke (bereits gelöst – nicht wiederholen)
+
+| Thema | Problem | Lösung / Regel |
+|---|---|---|
+| `.gitignore` | Root ignoriert `data/` → Regeldaten wurden nicht committet | Regeldaten liegen unter `frontend/src/rules/srd/` |
+| TypeScript | `erasableSyntaxOnly`: keine Constructor-Parameter-Properties | explizite Felder |
+| Regel-IDs | enthalten `:` (`srd521:condition/prone`) | Verweise immer **am ersten Doppelpunkt** trennen (`splitMentionId`) |
+| Toasts | liegen **unter** offenen `<dialog>`-Modals, Aktionen dort nicht klickbar | in Dialogen Rückmeldung inline (z. B. Knopf „NPC öffnen“) |
+| Alembic/SQLite | CHECK-Constraint ändern | `batch_alter_table(recreate="always")`, Name mit `batch_op.f("ck_…")` (sonst doppelt präfixiert); immer Datentest in `tests/test_migrations.py` |
+| Alembic | Autogenerate erkennt CHECK-Änderungen nicht | Migration von Hand schreiben |
+| oxlint | `set-state-in-effect` | Zustand aus Props im Render ableiten („state from props“), keine `setState` in Effects |
+| jsdom | `scrollIntoView` fehlt | `?.scrollIntoView?.()` |
+| Tests | Testing Library ohne globales Cleanup | `afterEach(cleanup)` in jeder Komponenten-Testdatei |
+| Suche | Charakteroptionen verdrängten Regeln (z. B. „weitreichend“) | Kategorie-Gewicht `klasse 0.5`, `herkunft/talent 0.8`; exakter Titel zählt voll – **in beiden Repos identisch halten** (`search.ts` ↔ `suche.ts`) |
+| Suche | Indexaufbau wurde durch Charakteroptionen langsamer (E2E „< 1 s“ rot) | Charakteroptionen und Sammelkarten (`srd521:class/*`, `srd521:spell-list/*`) nicht volltext-indizieren; E2E misst ab `data-suchindex="bereit"` |
+| SRD-Quelle DE | Zauber „Licht“ heißt in der Markdown-Quelle „Leicht“; Listen nennen „Fliegen/Springen/Verwünschen“ statt Kartentitel | in `tools/srd-import/kuratiert/de.json` korrigiert/als Aliase |
+| SRD-Quelle | Klassenoptionen und Merkmale gleicher Stufe je Sprache **alphabetisch** sortiert | Zuordnung per Inhalt (`Abgleich`), Distant/Subtle Spell fest (`FESTE_PAARE`) |
+| Lizenz | SRD erlaubt außer der Namensnennung keine Verweise auf den Herausgeber | sichtbar „5E-kompatibel“, „Regeln 2024“ statt „D&D“/„DMG“; Namensnennung wörtlich lassen |
+| Version | Tag `v0.7.0` wurde mit `pyproject` 0.6.0 gebaut (App zeigt 0.6.0) | Version jetzt 0.7.1 – **vor jedem Release-Tag `backend/pyproject.toml` (+ `uv lock`) anheben** |
+| Spieleransicht | F9 blieb schwarz, weil Initiative nicht freigegeben | gewollt; Umschalter jetzt auch in F9 sichtbar |
+
+## 6. Wichtige Dateien
+
+- Backend: `app/routers/{rules,combat,search,player}.py`, `app/services/{indexing,combat}.py`, `app/models/{rules,combat}.py`, Migrationen `alembic/versions/20261201_*`.
+- Frontend: `src/rules/*` (Daten, Suche, Hausregeln, Kreatur→NPC, Labels), `src/components/rules/*`, `src/components/InitiativeTracker.tsx`, `src/components/PlayerView.tsx`, `src/components/PlayerModeBanner.tsx`, `src/pages/SessionModePage.tsx`.
+- Doku: `docs/ARCHITEKTUR.md` (§4 Regelwerk, §5 Roadmap), README, diese Datei.
+
+## 7. Prüfen und Ausliefern
+
+```bash
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 50 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 156 Tests
+cd frontend && pnpm gen:api   # nach API-Änderungen, schema.ts mitcommitten
+```
+
+Release (Fred, PowerShell):
+```powershell
+cd $HOME\Documents\dand-dm-assistant
+git pull
+git tag v0.7.1
+git push origin v0.7.1
+```
+Der Workflow „Windows-exe“ hängt `DM-Assistent.exe` automatisch an das Release (~5 min).
+
+Regel-Repo nach Datenänderungen: `python3 tools/srd-import/import_srd.py --en <srd-en> --de <srd-de>`, `pnpm validate`, `pnpm test`, `pnpm lint`, E2E mit `PW_CHANNEL=chrome npx playwright test`; danach im DM-Assistenten `pnpm sync:rules`.
