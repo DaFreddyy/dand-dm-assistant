@@ -1,4 +1,4 @@
-# D&D DM-Assistent – Architektur & Entwicklungsplan
+# DM-Assistent (5E-kompatibel) – Architektur & Entwicklungsplan
 
 Lokal lauffähige Web-/Desktop-Anwendung für Dungeon Master (deutschsprachig): Spielercharaktere, NPCs, Begegnungsgedächtnis, Orte & Karten, Abenteuer- und Encounter-Planung.
 
@@ -640,7 +640,7 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 - **Sitzungsmodus** inkl. Schnellnotizen und „Sitzung abschließen“-Assistent.
 - Umsetzung / Abweichungen:
   - Verzweigungen als eigenes, schlankes SVG-Diagramm (Schichten-Layout) statt React Flow – keine zusätzliche Bibliothek nötig.
-  - Encounter-Schwierigkeit wird im Frontend berechnet (`lib/encounter.ts`): XP-Budget pro Charakter laut DMG 2024 (Obergrenzen niedrig/mittel/hoch), HG→EP-Tabelle, ohne Multiplikator. Gegner ohne HG werden ausgewiesen, aber nicht gezählt.
+  - Encounter-Schwierigkeit wird im Frontend berechnet (`lib/encounter.ts`): XP-Budget pro Charakter laut Regeln 2024 (Obergrenzen niedrig/mittel/hoch), HG→EP-Tabelle, ohne Multiplikator. Gegner ohne HG werden ausgewiesen, aber nicht gezählt.
   - Sitzungsmodus unter `/spieltisch`: TP-Verwaltung der anwesenden Charaktere (temporäre TP zuerst), aktive Szene mit Taktik, Schwierigkeit und Stat-Blöcken, Schnellnotizen mit Uhrzeit, offene Fäden, Begegnungen.
   - „Sitzung abschließen“: Zusammenfassung, gespielte Szenen, Quest-Fortschritt/-Status, danach automatisches Backup `dm-…-sitzungN.sqlite`.
 
@@ -655,5 +655,5 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 ---
 
 ## 6. Offene Entscheidungen
-- ~~Regelversion?~~ → Entschieden: **D&D 5e 2024** (aktuelle Regeln). Begriffe wie „Spezies“, Hintergrund mit Attributswerten, Encounter-Schwierigkeit nach XP-Budget des DMG 2024 (niedrig/mittel/hoch pro Charakterstufe).
+- ~~Regelversion?~~ → Entschieden: **5E-kompatibel, Regeln 2024**. Begriffe wie „Spezies“, Hintergrund mit Attributswerten, Encounter-Schwierigkeit nach XP-Budget der Regeln 2024 (niedrig/mittel/hoch pro Charakterstufe).
 - ~~Spieleransicht?~~ → Entschieden: reines DM-Tool mit umschaltbarer Spieleransicht und optionalem Präsentationsfenster (siehe 3.). Freigabe-Flags werden ab Phase 1 im Schema mitgeführt.

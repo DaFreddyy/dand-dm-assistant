@@ -1,9 +1,9 @@
 /**
- * Encounter-Schwierigkeit nach DMG 2024: XP-Budget pro Charakter je Stufe (Niedrig/Mittel/Hoch).
+ * Encounter-Schwierigkeit nach den Regeln 2024: XP-Budget pro Charakter je Stufe (Niedrig/Mittel/Hoch).
  * Die Werte sind Obergrenzen; die Summe der Gegner-XP wird ohne Multiplikator verglichen.
  */
 
-/** XP-Budget pro Charakter: [niedrig, mittel, hoch] für Stufe 1–20 (DMG 2024). */
+/** XP-Budget pro Charakter: [niedrig, mittel, hoch] für Stufe 1–20 (Regeln 2024). */
 export const XP_BUDGET: Record<number, [number, number, number]> = {
   1: [50, 75, 100],
   2: [100, 150, 200],

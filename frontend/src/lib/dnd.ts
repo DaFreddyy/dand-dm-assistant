@@ -1,4 +1,4 @@
-/** Regelbezogene Konstanten und Helfer (D&D 5e 2024, deutsche Begriffe). */
+/** Regelbezogene Konstanten und Helfer (5E-kompatibel, Regeln 2024, deutsche Begriffe). */
 
 export const ABILITIES = [
   { key: 'str', short: 'STÄ', label: 'Stärke' },

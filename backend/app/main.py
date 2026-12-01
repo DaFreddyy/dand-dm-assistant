@@ -44,7 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             indexing.rebuild_all(db)
         yield
 
-    app = FastAPI(title="D&D DM-Assistent", version=APP_VERSION, lifespan=lifespan)
+    app = FastAPI(title="DM-Assistent (5E-kompatibel)", version=APP_VERSION, lifespan=lifespan)
     app.dependency_overrides[get_settings] = lambda: settings
 
     @app.get("/api/health", response_model=Health, tags=["system"])

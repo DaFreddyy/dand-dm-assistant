@@ -1,6 +1,6 @@
-# D&D DM-Assistent
+# DM-Assistent (5E-kompatibel)
 
-Lokale Arbeitsumgebung für Dungeon Master (deutsch, D&D 5e 2024): Spielercharaktere, NPCs, Begegnungsgedächtnis, Orte & Karten mit Pins, Abenteuer- und Encounter-Planung – plus umschaltbare Spieleransicht. Läuft komplett offline.
+Lokale Arbeitsumgebung für Dungeon Master (deutsch, 5E-kompatibel, Regeln 2024): Spielercharaktere, NPCs, Begegnungsgedächtnis, Orte & Karten mit Pins, Abenteuer- und Encounter-Planung – plus umschaltbare Spieleransicht. Läuft komplett offline.
 
 **Stack:** Python/FastAPI · SQLite · React/TypeScript/Vite · Tailwind · Leaflet
 
@@ -57,7 +57,7 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Phase 1 – Spielercharaktere, NPCs, Fraktionen mit Porträts, Stat-Blöcken, Papierkorb und ZIP-Export
 - [x] Phase 2 – Begegnungsgedächtnis: Sitzungen, Begegnungen (Alt+I), Haltungen, offene Fäden, @-Verweise, Volltextsuche
 - [x] Phase 3 – Orte als Baum mit Hinweisen (SG), Karten mit Pins und Fog of War, Spieleransicht (F9, Präsentationsfenster, Alt+B Schwarzbild)
-- [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (DMG 2024), Quests, Belohnungen, Sitzungsmodus
+- [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (Regeln 2024), Quests, Belohnungen, Sitzungsmodus
 - [ ] Phase 5 – Vollausbau; erledigt: Regelwerk (SRD 5.2.1 DE/EN) mit Suche (Alt+R), #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC
 
 ## Regeldaten & Lizenz

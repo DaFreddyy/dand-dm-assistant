@@ -4,7 +4,7 @@ import { ABILITIES, ACTION_KINDS, type ActionKind, formatBonus, modifier } from 
 const scoreOf = (npc: Pick<NPC, `${(typeof ABILITIES)[number]['key']}_score`>, key: string) =>
   (npc as Record<string, number | null | undefined>)[`${key}_score`]
 
-/** Kompakter Stat-Block im Stil des Monsterhandbuchs – zum schnellen Ablesen am Tisch. */
+/** Kompakter Stat-Block im klassischen Stat-Block-Stil – zum schnellen Ablesen am Tisch. */
 export function StatBlock({ npc }: { npc: NPC }) {
   const groups = (Object.keys(ACTION_KINDS) as ActionKind[])
     .map((kind) => ({ kind, actions: (npc.actions ?? []).filter((a) => a.kind === kind) }))

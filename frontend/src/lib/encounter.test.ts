@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { evaluateEncounter, xpForChallenge } from './encounter'
 
-describe('Encounter-Schwierigkeit (DMG 2024)', () => {
+describe('Encounter-Schwierigkeit (Regeln 2024)', () => {
   it('liest verschiedene HG-Schreibweisen', () => {
     expect(xpForChallenge('1/4')).toBe(50)
     expect(xpForChallenge('0,5')).toBe(100)
@@ -11,7 +11,7 @@ describe('Encounter-Schwierigkeit (DMG 2024)', () => {
     expect(xpForChallenge(null)).toBeNull()
   })
 
-  it('Beispiel aus dem DMG: Gruppe aus 5 Charakteren der Stufe 5, Budget „mittel“ 3.750 EP', () => {
+  it('Beispiel aus dem Regelwerk: Gruppe aus 5 Charakteren der Stufe 5, Budget „mittel“ 3.750 EP', () => {
     const r = evaluateEncounter([], [5, 5, 5, 5, 5])
     expect(r.budget).toEqual([2500, 3750, 5500])
   })
