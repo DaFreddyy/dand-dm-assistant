@@ -1,18 +1,14 @@
 """Alembic-Migrationen beim Start automatisch anwenden – der DM muss nichts von Hand tun."""
 
-from pathlib import Path
-
+from alembic import command
 from alembic.config import Config
 
-from alembic import command
-from app.config import Settings
-
-BACKEND_DIR = Path(__file__).resolve().parents[2]
+from app.config import BACKEND_RES_DIR, Settings
 
 
 def alembic_config(settings: Settings) -> Config:
-    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
-    cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    cfg = Config(str(BACKEND_RES_DIR / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_RES_DIR / "alembic"))
     cfg.set_main_option("sqlalchemy.url", settings.db_url)
     return cfg
 

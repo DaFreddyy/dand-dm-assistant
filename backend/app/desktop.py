@@ -1,0 +1,137 @@
+"""Desktop-Start (Einstiegspunkt der exe): Server im Hintergrund + eigenes App-Fenster.
+
+- Kein Terminal, keine Kommandozeile: Doppelklick genügt.
+- Fenster schließen → Server wird sauber beendet.
+- Läuft der DM-Assistent schon, öffnet ein zweiter Start nur ein weiteres Fenster darauf.
+- Ohne pywebview (oder wenn das Fenster nicht startet) wird der Standardbrowser geöffnet.
+"""
+
+import argparse
+import json
+import logging
+import socket
+import sys
+import threading
+import time
+import urllib.request
+import webbrowser
+
+import uvicorn
+
+from app.config import APP_NAME, Settings, get_settings
+
+log = logging.getLogger("dm.desktop")
+
+
+def _setup_logging(settings: Settings) -> None:
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    handlers: list[logging.Handler] = [logging.FileHandler(settings.log_path, encoding="utf-8")]
+    if sys.stderr is not None:  # in der exe (ohne Konsole) gibt es kein stderr
+        handlers.append(logging.StreamHandler())
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        handlers=handlers,
+        force=True,
+    )
+
+
+def _is_our_server(host: str, port: int) -> bool:
+    try:
+        with urllib.request.urlopen(f"http://{host}:{port}/api/health", timeout=1) as resp:
+            return json.load(resp).get("status") == "ok"
+    except Exception:
+        return False
+
+
+def _port_free(host: str, port: int) -> bool:
+    with socket.socket() as s:
+        try:
+            s.bind((host, port))
+            return True
+        except OSError:
+            return False
+
+
+def _free_port(host: str) -> int:
+    with socket.socket() as s:
+        s.bind((host, 0))
+        return s.getsockname()[1]
+
+
+def start_server(settings: Settings) -> tuple[uvicorn.Server | None, str]:
+    """Startet den Server in einem Thread. Liefert (Server oder None, URL)."""
+    host, port = settings.host, settings.port
+    if _is_our_server(host, port):
+        log.info("DM-Assistent läuft bereits auf Port %s – nutze die laufende Instanz", port)
+        return None, f"http://{host}:{port}"
+    if not _port_free(host, port):
+        port = _free_port(host)
+        log.info("Port %s belegt, weiche auf %s aus", settings.port, port)
+        settings = settings.model_copy(update={"port": port})
+
+    from app.main import create_app  # erst hier importieren: Logging ist dann eingerichtet
+
+    config = uvicorn.Config(
+        create_app(settings), host=host, port=port, log_config=None, access_log=False
+    )
+    server = uvicorn.Server(config)
+    threading.Thread(target=server.run, name="uvicorn", daemon=True).start()
+
+    deadline = time.monotonic() + 30
+    while not server.started:
+        if time.monotonic() > deadline or not threading.main_thread().is_alive():
+            raise RuntimeError("Server ist nicht gestartet – siehe Logdatei")
+        time.sleep(0.05)
+    url = f"http://{host}:{port}"
+    log.info("Server läuft auf %s, Daten in %s", url, settings.data_dir)
+    return server, url
+
+
+def open_window(url: str, settings: Settings) -> bool:
+    """Öffnet das App-Fenster und blockiert, bis es geschlossen wird. False = nicht möglich."""
+    try:
+        import webview
+    except ImportError:
+        return False
+    try:
+        webview.create_window(APP_NAME, url, width=1440, height=900, min_size=(1000, 650))
+        # private_mode=False: UI-Einstellungen (Tabs, Design) bleiben zwischen Starts erhalten
+        webview.start(private_mode=False, storage_path=str(settings.data_dir / "webview"))
+        return True
+    except Exception:
+        log.exception("App-Fenster konnte nicht geöffnet werden – weiche auf Browser aus")
+        return False
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=f"{APP_NAME} starten")
+    parser.add_argument("--browser", action="store_true", help="im Browser statt im App-Fenster")
+    args = parser.parse_args()
+
+    settings = get_settings()
+    _setup_logging(settings)
+    try:
+        server, url = start_server(settings)
+    except Exception:
+        log.exception("Start fehlgeschlagen")
+        raise
+
+    if not args.browser and open_window(url, settings):
+        if server is not None:
+            server.should_exit = True
+        return
+
+    # Fallback: Standardbrowser; Server läuft weiter, bis der Prozess beendet wird
+    webbrowser.open(url)
+    if server is None:
+        return
+    try:
+        while not server.should_exit:
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        server.should_exit = True
+
+
+if __name__ == "__main__":
+    main()

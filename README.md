@@ -6,7 +6,18 @@ Lokale Arbeitsumgebung für Dungeon Master (deutsch, D&D 5e 2024): Spielercharak
 
 Architektur, Datenbankschema und Roadmap: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
 
-## Voraussetzungen (einmalig, mit Internet)
+## Per Doppelklick starten (Windows)
+1. Auf GitHub unter **Releases** (oder **Actions → Windows-exe → Artefakte**) `DM-Assistent.exe` herunterladen.
+2. Doppelklick – die App öffnet sich in einem eigenen Fenster. Kein Python, Node oder Terminal nötig, läuft offline.
+3. Beim ersten Start warnt Windows SmartScreen (die exe ist nicht signiert): **Weitere Informationen → Trotzdem ausführen**.
+
+Deine Daten liegen in `%APPDATA%\DM-Assistent` (Datenbank, Bilder, Backups, Logdatei). Für ein Update nur die exe austauschen – die Daten bleiben.
+
+Neue Release-Version erzeugen: `git tag v0.2.0 && git push --tags` → GitHub baut die exe und legt ein Release an.
+
+## Aus dem Quellcode starten (Entwicklung)
+
+### Voraussetzungen (einmalig, mit Internet)
 - [uv](https://docs.astral.sh/uv/) (installiert Python automatisch)
 - Node.js 22 + pnpm (`npm i -g pnpm`) – nur zum Bauen des Frontends
 
@@ -15,14 +26,14 @@ cd backend && uv sync
 cd ../frontend && pnpm install && pnpm build
 ```
 
-## Starten (offline)
+### Starten (offline)
 ```bash
 cd backend
 uv run dm-assistant            # öffnet http://127.0.0.1:8765 im Browser
 ```
 Alle Daten liegen in `data/` (Datenbank `dm.sqlite`, Bilder in `media/`, automatische Backups in `backups/`). Zum Sichern einfach den Ordner kopieren.
 
-## Entwicklung
+### Entwicklung
 ```bash
 # Terminal 1 – Backend mit Auto-Reload
 cd backend && uv run dm-assistant --reload --no-browser
@@ -36,6 +47,8 @@ cd frontend && pnpm dev
 | Frontend-Tests / Lint | `cd frontend && pnpm test && pnpm lint` |
 | API-Typen neu erzeugen | `cd frontend && pnpm gen:api` |
 | Neue DB-Migration | `cd backend && uv run alembic revision --autogenerate -m "…"` |
+| exe lokal bauen (unter Windows) | `cd frontend && pnpm build` · `cd backend && uv sync --extra desktop --group build && uv run pyinstaller ../packaging/dm-assistent.spec --distpath ../dist --workpath ../build --noconfirm` |
+| App-Fenster aus dem Quellcode | `cd backend && uv sync --extra desktop && uv run dm-assistant-desktop` |
 
 Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup angelegt.
 

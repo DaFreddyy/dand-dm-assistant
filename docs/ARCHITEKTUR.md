@@ -36,10 +36,13 @@ Lokal lauffähige Web-/Desktop-Anwendung für Dungeon Master (deutschsprachig): 
 | Rich Text | **TipTap** (Markdown-kompatibel) | `@`-Erwähnungen für Verlinkungen (`@Gundren`, `#regel:Liegend`) |
 | Karten | **Leaflet** (`CRS.Simple`) via react-leaflet | Zoom/Pan/Pins auf beliebigen Bildern; später Kachel-Layer für Riesenkarten |
 | Graph (optional) | **React Flow** | Beziehungsnetz NPC↔PC, Szenen-Verzweigungen |
-| Desktop-Hülle (optional) | **pywebview** | Gleiche App als natives Fenster, kein Browser nötig |
+| Desktop-Hülle | **pywebview** (Windows: Edge WebView2) | Gleiche App als natives Fenster, kein Browser nötig |
+| Verteilung | **PyInstaller** → `DM-Assistent.exe` (eine Datei), gebaut per GitHub Actions auf Windows | Start per Doppelklick, ohne Python/Node/Terminal |
 | Tooling | uv, ruff, pytest · pnpm, oxlint, vitest, Playwright | |
 
-**Start:** ein Befehl (`uv run dm-assistant`) startet FastAPI, das auch das gebaute Frontend ausliefert und den Browser öffnet. In der Entwicklung laufen Vite (Port 5173) und FastAPI (Port 8000) getrennt.
+**Start für den DM:** Doppelklick auf `DM-Assistent.exe`. Die exe startet den FastAPI-Server im Hintergrund (127.0.0.1:8765, bei belegtem Port ein freier) und öffnet ein App-Fenster; Fenster schließen beendet alles. Ein zweiter Start nutzt die laufende Instanz. Daten liegen in `%APPDATA%\DM-Assistent`, getrennt von der exe (Update = exe austauschen). Fehler landen in `dm-assistent.log` im Datenordner.
+
+**Start für Entwicklung:** `uv run dm-assistant` (Browser) bzw. Vite (Port 5173) + FastAPI (Port 8765) getrennt mit Hot Reload.
 
 ### Medienverwaltung
 - Ablage außerhalb der DB: `data/media/<sha256[:2]>/<sha256>.<ext>` → Deduplizierung über Hash.
@@ -614,7 +617,7 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 - Initiative-Tracker im Sitzungsmodus (PCs + Szenen-Gegner, TP-Verwaltung).
 - Beziehungsgraph (React Flow), Tags, Zeitleiste der In-Game-Daten.
 - Spieleransicht v2: Porträts, Vorlesetexte, Handouts und Quests „an Spieler senden“; Initiative-Reihenfolge für Spieler sichtbar (ohne Gegner-TP).
-- Desktop-Fenster via pywebview, Import/Export (JSON, Markdown).
+- Import/Export (JSON, Markdown). (Desktop-Fenster + exe bereits seit Phase 0.)
 - Optional und standardmäßig deaktiviert: KI-Hilfen (NPC-Generator, Sitzungszusammenfassung), bevorzugt über ein lokales Modell, damit die App offline bleibt.
 
 ---
