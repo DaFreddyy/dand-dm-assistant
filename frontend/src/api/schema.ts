@@ -96,6 +96,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/factions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Factions */
+        get: operations["list_factions_api_campaigns__campaign_id__factions_get"];
+        put?: never;
+        /** Create Faction */
+        post: operations["create_faction_api_campaigns__campaign_id__factions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/factions/{faction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Faction */
+        get: operations["get_faction_api_factions__faction_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Faction */
+        delete: operations["delete_faction_api_factions__faction_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Faction */
+        patch: operations["update_faction_api_factions__faction_id__patch"];
+        trace?: never;
+    };
+    "/api/factions/{faction_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Faction */
+        post: operations["restore_faction_api_factions__faction_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/pcs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pcs */
+        get: operations["list_pcs_api_campaigns__campaign_id__pcs_get"];
+        put?: never;
+        /** Create Pc */
+        post: operations["create_pc_api_campaigns__campaign_id__pcs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pcs/{pc_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pc */
+        get: operations["get_pc_api_pcs__pc_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Pc */
+        delete: operations["delete_pc_api_pcs__pc_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Pc */
+        patch: operations["update_pc_api_pcs__pc_id__patch"];
+        trace?: never;
+    };
+    "/api/pcs/{pc_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Pc */
+        post: operations["restore_pc_api_pcs__pc_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/npcs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Npcs */
+        get: operations["list_npcs_api_campaigns__campaign_id__npcs_get"];
+        put?: never;
+        /** Create Npc */
+        post: operations["create_npc_api_campaigns__campaign_id__npcs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/npcs/{npc_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Npc */
+        get: operations["get_npc_api_npcs__npc_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Npc */
+        delete: operations["delete_npc_api_npcs__npc_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Npc */
+        patch: operations["update_npc_api_npcs__npc_id__patch"];
+        trace?: never;
+    };
+    "/api/npcs/{npc_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Npc */
+        post: operations["restore_npc_api_npcs__npc_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export All
+         * @description Komplette Sicherung. Wiederherstellen: ZIP-Inhalt in den Datenordner kopieren.
+         */
+        get: operations["export_all_api_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -109,7 +291,7 @@ export interface components {
              * @default other
              * @enum {string}
              */
-            kind: "portrait" | "map" | "handout" | "other";
+            kind?: "portrait" | "map" | "handout" | "other";
         };
         /** CampaignCreate */
         CampaignCreate: {
@@ -149,6 +331,71 @@ export interface components {
             description?: string | null;
             /** Ingame Calendar */
             ingame_calendar?: string | null;
+        };
+        /** FactionCreate */
+        FactionCreate: {
+            /** Description */
+            description?: string | null;
+            /** Goals */
+            goals?: string | null;
+            /** Secrets */
+            secrets?: string | null;
+            /** Emblem Media Id */
+            emblem_media_id?: number | null;
+            /**
+             * Known To Players
+             * @default false
+             */
+            known_to_players?: boolean;
+            /** Name */
+            name: string;
+        };
+        /** FactionOut */
+        FactionOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Description */
+            description?: string | null;
+            /** Goals */
+            goals?: string | null;
+            /** Secrets */
+            secrets?: string | null;
+            /** Emblem Media Id */
+            emblem_media_id?: number | null;
+            /**
+             * Known To Players
+             * @default false
+             */
+            known_to_players?: boolean;
+            /** Name */
+            name: string;
+        };
+        /** FactionUpdate */
+        FactionUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Goals */
+            goals?: string | null;
+            /** Secrets */
+            secrets?: string | null;
+            /** Emblem Media Id */
+            emblem_media_id?: number | null;
+            /** Known To Players */
+            known_to_players?: boolean | null;
+            /** Name */
+            name?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -191,6 +438,478 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** NPCActionIO */
+        NPCActionIO: {
+            /**
+             * Kind
+             * @default attack
+             * @enum {string}
+             */
+            kind?: "attack" | "ability" | "reaction" | "bonus" | "legendary";
+            /** Name */
+            name: string;
+            /** To Hit */
+            to_hit?: number | null;
+            /** Damage */
+            damage?: string | null;
+            /** Save Dc */
+            save_dc?: number | null;
+            /** Save Ability */
+            save_ability?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        /** NPCCreate */
+        NPCCreate: {
+            /** Title */
+            title?: string | null;
+            /** Faction Id */
+            faction_id?: number | null;
+            /**
+             * Status
+             * @default alive
+             * @enum {string}
+             */
+            status?: "alive" | "missing" | "dead" | "unknown";
+            /**
+             * Is Generic
+             * @default false
+             */
+            is_generic?: boolean;
+            /** Portrait Media Id */
+            portrait_media_id?: number | null;
+            /** Appearance */
+            appearance?: string | null;
+            /** Voice */
+            voice?: string | null;
+            /** Motivation */
+            motivation?: string | null;
+            /** Secrets */
+            secrets?: string | null;
+            /** Backstory */
+            backstory?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Speed */
+            speed?: string | null;
+            /** Str Score */
+            str_score?: number | null;
+            /** Dex Score */
+            dex_score?: number | null;
+            /** Con Score */
+            con_score?: number | null;
+            /** Int Score */
+            int_score?: number | null;
+            /** Wis Score */
+            wis_score?: number | null;
+            /** Cha Score */
+            cha_score?: number | null;
+            /** Challenge */
+            challenge?: string | null;
+            /** Key Bonuses */
+            key_bonuses?: string | null;
+            /**
+             * Known To Players
+             * @default false
+             */
+            known_to_players?: boolean;
+            /** Public Name */
+            public_name?: string | null;
+            /** Public Description */
+            public_description?: string | null;
+            /**
+             * Actions
+             * @default []
+             */
+            actions?: components["schemas"]["NPCActionIO"][];
+            /** Name */
+            name: string;
+        };
+        /** NPCOut */
+        NPCOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Title */
+            title?: string | null;
+            /** Faction Id */
+            faction_id?: number | null;
+            /**
+             * Status
+             * @default alive
+             * @enum {string}
+             */
+            status?: "alive" | "missing" | "dead" | "unknown";
+            /**
+             * Is Generic
+             * @default false
+             */
+            is_generic?: boolean;
+            /** Portrait Media Id */
+            portrait_media_id?: number | null;
+            /** Appearance */
+            appearance?: string | null;
+            /** Voice */
+            voice?: string | null;
+            /** Motivation */
+            motivation?: string | null;
+            /** Secrets */
+            secrets?: string | null;
+            /** Backstory */
+            backstory?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Speed */
+            speed?: string | null;
+            /** Str Score */
+            str_score?: number | null;
+            /** Dex Score */
+            dex_score?: number | null;
+            /** Con Score */
+            con_score?: number | null;
+            /** Int Score */
+            int_score?: number | null;
+            /** Wis Score */
+            wis_score?: number | null;
+            /** Cha Score */
+            cha_score?: number | null;
+            /** Challenge */
+            challenge?: string | null;
+            /** Key Bonuses */
+            key_bonuses?: string | null;
+            /**
+             * Known To Players
+             * @default false
+             */
+            known_to_players?: boolean;
+            /** Public Name */
+            public_name?: string | null;
+            /** Public Description */
+            public_description?: string | null;
+            /**
+             * Actions
+             * @default []
+             */
+            actions?: components["schemas"]["NPCActionIO"][];
+            /** Name */
+            name: string;
+        };
+        /** NPCUpdate */
+        NPCUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Faction Id */
+            faction_id?: number | null;
+            /** Status */
+            status?: ("alive" | "missing" | "dead" | "unknown") | null;
+            /** Is Generic */
+            is_generic?: boolean | null;
+            /** Portrait Media Id */
+            portrait_media_id?: number | null;
+            /** Appearance */
+            appearance?: string | null;
+            /** Voice */
+            voice?: string | null;
+            /** Motivation */
+            motivation?: string | null;
+            /** Secrets */
+            secrets?: string | null;
+            /** Backstory */
+            backstory?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Speed */
+            speed?: string | null;
+            /** Str Score */
+            str_score?: number | null;
+            /** Dex Score */
+            dex_score?: number | null;
+            /** Con Score */
+            con_score?: number | null;
+            /** Int Score */
+            int_score?: number | null;
+            /** Wis Score */
+            wis_score?: number | null;
+            /** Cha Score */
+            cha_score?: number | null;
+            /** Challenge */
+            challenge?: string | null;
+            /** Key Bonuses */
+            key_bonuses?: string | null;
+            /** Known To Players */
+            known_to_players?: boolean | null;
+            /** Public Name */
+            public_name?: string | null;
+            /** Public Description */
+            public_description?: string | null;
+            /** Actions */
+            actions?: components["schemas"]["NPCActionIO"][] | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** PCCreate */
+        PCCreate: {
+            /** Player Name */
+            player_name?: string | null;
+            /** Character Class */
+            character_class?: string | null;
+            /** Subclass */
+            subclass?: string | null;
+            /**
+             * Level
+             * @default 1
+             */
+            level?: number;
+            /** Species */
+            species?: string | null;
+            /** Background */
+            background?: string | null;
+            /** Portrait Media Id */
+            portrait_media_id?: number | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Hp Current */
+            hp_current?: number | null;
+            /**
+             * Hp Temp
+             * @default 0
+             */
+            hp_temp?: number;
+            /** Speed */
+            speed?: string | null;
+            /** Initiative Bonus */
+            initiative_bonus?: number | null;
+            /** Passive Perception */
+            passive_perception?: number | null;
+            /** Passive Insight */
+            passive_insight?: number | null;
+            /** Passive Investigation */
+            passive_investigation?: number | null;
+            /** Save Str */
+            save_str?: number | null;
+            /** Save Dex */
+            save_dex?: number | null;
+            /** Save Con */
+            save_con?: number | null;
+            /** Save Int */
+            save_int?: number | null;
+            /** Save Wis */
+            save_wis?: number | null;
+            /** Save Cha */
+            save_cha?: number | null;
+            /** Backstory */
+            backstory?: string | null;
+            /** Goals */
+            goals?: string | null;
+            /** Secrets */
+            secrets?: string | null;
+            /** Bonds */
+            bonds?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active?: boolean;
+            /**
+             * Skills
+             * @default []
+             */
+            skills?: components["schemas"]["PCSkillIO"][];
+            /** Name */
+            name: string;
+        };
+        /** PCOut */
+        PCOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Player Name */
+            player_name?: string | null;
+            /** Character Class */
+            character_class?: string | null;
+            /** Subclass */
+            subclass?: string | null;
+            /**
+             * Level
+             * @default 1
+             */
+            level?: number;
+            /** Species */
+            species?: string | null;
+            /** Background */
+            background?: string | null;
+            /** Portrait Media Id */
+            portrait_media_id?: number | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Hp Current */
+            hp_current?: number | null;
+            /**
+             * Hp Temp
+             * @default 0
+             */
+            hp_temp?: number;
+            /** Speed */
+            speed?: string | null;
+            /** Initiative Bonus */
+            initiative_bonus?: number | null;
+            /** Passive Perception */
+            passive_perception?: number | null;
+            /** Passive Insight */
+            passive_insight?: number | null;
+            /** Passive Investigation */
+            passive_investigation?: number | null;
+            /** Save Str */
+            save_str?: number | null;
+            /** Save Dex */
+            save_dex?: number | null;
+            /** Save Con */
+            save_con?: number | null;
+            /** Save Int */
+            save_int?: number | null;
+            /** Save Wis */
+            save_wis?: number | null;
+            /** Save Cha */
+            save_cha?: number | null;
+            /** Backstory */
+            backstory?: string | null;
+            /** Goals */
+            goals?: string | null;
+            /** Secrets */
+            secrets?: string | null;
+            /** Bonds */
+            bonds?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active?: boolean;
+            /**
+             * Skills
+             * @default []
+             */
+            skills?: components["schemas"]["PCSkillIO"][];
+            /** Name */
+            name: string;
+        };
+        /** PCSkillIO */
+        PCSkillIO: {
+            /** Skill Key */
+            skill_key: string;
+            /** Bonus */
+            bonus: number;
+            /**
+             * Proficiency
+             * @default proficient
+             * @enum {string}
+             */
+            proficiency?: "none" | "proficient" | "expertise";
+        };
+        /** PCUpdate */
+        PCUpdate: {
+            /** Player Name */
+            player_name?: string | null;
+            /** Character Class */
+            character_class?: string | null;
+            /** Subclass */
+            subclass?: string | null;
+            /** Level */
+            level?: number | null;
+            /** Species */
+            species?: string | null;
+            /** Background */
+            background?: string | null;
+            /** Portrait Media Id */
+            portrait_media_id?: number | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Hp Current */
+            hp_current?: number | null;
+            /** Hp Temp */
+            hp_temp?: number | null;
+            /** Speed */
+            speed?: string | null;
+            /** Initiative Bonus */
+            initiative_bonus?: number | null;
+            /** Passive Perception */
+            passive_perception?: number | null;
+            /** Passive Insight */
+            passive_insight?: number | null;
+            /** Passive Investigation */
+            passive_investigation?: number | null;
+            /** Save Str */
+            save_str?: number | null;
+            /** Save Dex */
+            save_dex?: number | null;
+            /** Save Con */
+            save_con?: number | null;
+            /** Save Int */
+            save_int?: number | null;
+            /** Save Wis */
+            save_wis?: number | null;
+            /** Save Cha */
+            save_cha?: number | null;
+            /** Backstory */
+            backstory?: string | null;
+            /** Goals */
+            goals?: string | null;
+            /** Secrets */
+            secrets?: string | null;
+            /** Bonds */
+            bonds?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Skills */
+            skills?: components["schemas"]["PCSkillIO"][] | null;
+            /** Name */
+            name?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -477,6 +1196,610 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_factions_api_campaigns__campaign_id__factions_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_faction_api_campaigns__campaign_id__factions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FactionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_faction_api_factions__faction_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                faction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_faction_api_factions__faction_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                faction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_faction_api_factions__faction_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                faction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FactionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_faction_api_factions__faction_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                faction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pcs_api_campaigns__campaign_id__pcs_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                active?: boolean | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PCOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pc_api_campaigns__campaign_id__pcs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PCCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pc_api_pcs__pc_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_pc_api_pcs__pc_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_pc_api_pcs__pc_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PCUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_pc_api_pcs__pc_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_npcs_api_campaigns__campaign_id__npcs_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                npc_status?: ("alive" | "missing" | "dead" | "unknown") | null;
+                faction_id?: number | null;
+                generic?: boolean | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NPCOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_npc_api_campaigns__campaign_id__npcs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NPCCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NPCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_npc_api_npcs__npc_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                npc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NPCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_npc_api_npcs__npc_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                npc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_npc_api_npcs__npc_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                npc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NPCUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NPCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_npc_api_npcs__npc_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                npc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NPCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_all_api_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

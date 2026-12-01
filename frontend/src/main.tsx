@@ -5,6 +5,11 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { AppShell } from '@/components/layout/AppShell'
 import { OverviewPage } from '@/pages/OverviewPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
+import { FactionDetailPage, FactionListPage } from '@/pages/factions/FactionPages'
+import { NpcDetailPage } from '@/pages/npcs/NpcDetailPage'
+import { NpcListPage } from '@/pages/npcs/NpcListPage'
+import { PcDetailPage } from '@/pages/pcs/PcDetailPage'
+import { PcListPage } from '@/pages/pcs/PcListPage'
 import './index.css'
 
 const queryClient = new QueryClient({
@@ -19,6 +24,12 @@ const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <OverviewPage /> },
+      { path: 'spieler', element: <PcListPage /> },
+      { path: 'spieler/:id', element: <PcDetailPage /> },
+      { path: 'npcs', element: <NpcListPage /> },
+      { path: 'npcs/:id', element: <NpcDetailPage /> },
+      { path: 'fraktionen', element: <FactionListPage /> },
+      { path: 'fraktionen/:id', element: <FactionDetailPage /> },
       { path: '*', element: <PlaceholderPage /> },
     ],
   },

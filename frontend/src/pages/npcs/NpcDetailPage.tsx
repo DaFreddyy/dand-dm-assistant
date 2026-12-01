@@ -1,0 +1,219 @@
+import { Eye } from 'lucide-react'
+import { Link, useParams } from 'react-router'
+import { type NPC, type NPCPatch, useFactions, useNpc, useUpdateNpc } from '@/api/entities'
+import { ActionsEditor } from '@/components/ActionsEditor'
+import { DmOnlyHint } from '@/components/DmOnlyHint'
+import { Badge, EntityHeader } from '@/components/EntityHeader'
+import { NumberField, SectionTabs, TextAreaField, TextField, Toggle } from '@/components/fields'
+import { StatBlock } from '@/components/StatBlock'
+import { Label } from '@/components/ui'
+import { useEntityDraft } from '@/hooks/useEntityDraft'
+import { useSection } from '@/hooks/useSection'
+import { useTab } from '@/hooks/useTab'
+import { ABILITIES, formatBonus, modifier, NPC_STATUS, type NpcStatus } from '@/lib/dnd'
+import { useApp } from '@/stores/app'
+
+export function NpcDetailPage() {
+  const id = Number(useParams().id)
+  const { data: npc, isError } = useNpc(id)
+  if (isError) return <div className="p-8 text-muted">NPC nicht gefunden.</div>
+  if (!npc) return null
+  return <NpcEditor key={npc.id} npc={npc} />
+}
+
+const SECTIONS = ['rollenspiel', 'werte', 'geheim', 'spieler'] as const
+type Section = (typeof SECTIONS)[number]
+
+const selectClass = 'h-9 w-full rounded-md border border-border bg-panel px-2 text-sm'
+
+function NpcEditor({ npc }: { npc: NPC }) {
+  const cid = useApp((s) => s.campaignId)!
+  const update = useUpdateNpc(npc.id)
+  const { data: factions = [] } = useFactions(cid)
+  const { draft, set, state } = useEntityDraft<NPC>(npc, (patch) => update.mutateAsync(patch as NPCPatch))
+  const [section, setSection] = useSection<Section>(SECTIONS, 'rollenspiel')
+  useTab(draft.name)
+
+  const status = NPC_STATUS[draft.status ?? 'alive']
+  const faction = factions.find((f) => f.id === draft.faction_id)
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 p-8">
+      <EntityHeader
+        kind="npcs"
+        id={npc.id}
+        listPath="/npcs"
+        name={draft.name}
+        onName={(v) => set('name', v)}
+        portraitId={draft.portrait_media_id}
+        onPortrait={(v) => set('portrait_media_id', v)}
+        saveState={state}
+        subtitle={
+          <>
+            {draft.title || 'NPC'}
+            {faction && (
+              <>
+                {' · '}
+                <Link to={`/fraktionen/${faction.id}`} className="hover:text-accent hover:underline">
+                  {faction.name}
+                </Link>
+              </>
+            )}
+          </>
+        }
+        badges={
+          <>
+            <Badge className={status.className}>{status.label}</Badge>
+            {draft.is_generic && <Badge>Gegner-Vorlage</Badge>}
+            {draft.known_to_players && (
+              <Badge className="border-accent/40 text-accent">
+                <Eye className="mr-1 size-3" /> den Spielern bekannt
+              </Badge>
+            )}
+          </>
+        }
+      />
+
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <TextField label="Titel / Beruf" value={draft.title} onChange={(v) => set('title', v)} />
+        <div>
+          <Label htmlFor="npc-faction">Fraktion</Label>
+          <select
+            id="npc-faction"
+            className={selectClass}
+            value={draft.faction_id ?? ''}
+            onChange={(e) => set('faction_id', e.target.value ? Number(e.target.value) : null)}
+          >
+            <option value="">– keine –</option>
+            {factions.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label htmlFor="npc-status">Status</Label>
+          <select
+            id="npc-status"
+            className={selectClass}
+            value={draft.status ?? 'alive'}
+            onChange={(e) => set('status', e.target.value as NpcStatus)}
+          >
+            {Object.entries(NPC_STATUS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-end pb-2">
+          <Toggle
+            label="Gegner-Vorlage"
+            hint="z. B. „Bandit“ – mehrfach einsetzbar"
+            checked={draft.is_generic ?? false}
+            onChange={(v) => set('is_generic', v)}
+          />
+        </div>
+      </section>
+
+      <SectionTabs<Section>
+        tabs={[
+          { key: 'rollenspiel', label: 'Rollenspiel' },
+          { key: 'werte', label: 'Stat-Block' },
+          { key: 'geheim', label: 'Geheimnisse & DM-Notizen', tone: 'secret' },
+          { key: 'spieler', label: 'Für Spieler' },
+        ]}
+        active={section}
+        onChange={setSection}
+      />
+
+      {section === 'rollenspiel' && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <TextAreaField label="Aussehen" value={draft.appearance} onChange={(v) => set('appearance', v)} />
+          <TextAreaField
+            label="Stimme & Eigenheiten"
+            value={draft.voice}
+            onChange={(v) => set('voice', v)}
+            placeholder="Spricht langsam, kaut auf einem Halm, nennt alle „Freundchen“ …"
+          />
+          <TextAreaField label="Motivation" value={draft.motivation} onChange={(v) => set('motivation', v)} />
+          <TextAreaField label="Hintergrundgeschichte" value={draft.backstory} onChange={(v) => set('backstory', v)} />
+        </div>
+      )}
+
+      {section === 'werte' && (
+        <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <NumberField label="RK" value={draft.ac} onChange={(v) => set('ac', v)} min={0} max={40} />
+              <NumberField label="TP" value={draft.hp_max} onChange={(v) => set('hp_max', v)} min={0} />
+              <TextField label="Bewegung" value={draft.speed} onChange={(v) => set('speed', v)} placeholder="9 m, Klettern 6 m" />
+              <TextField label="HG" value={draft.challenge} onChange={(v) => set('challenge', v)} placeholder="1/2" />
+            </div>
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+              {ABILITIES.map((a) => {
+                const key = `${a.key}_score` as const
+                return (
+                  <NumberField
+                    key={a.key}
+                    label={a.short}
+                    value={draft[key]}
+                    onChange={(v) => set(key, v)}
+                    min={1}
+                    max={30}
+                    hint={draft[key] != null ? formatBonus(modifier(draft[key])) : undefined}
+                  />
+                )
+              })}
+            </div>
+            <TextField
+              label="Wichtige Boni"
+              value={draft.key_bonuses}
+              onChange={(v) => set('key_bonuses', v)}
+              placeholder="Heimlichkeit +6, Täuschung +5, Resistenz gegen Gift"
+            />
+            <div>
+              <Label>Angriffe & Fähigkeiten</Label>
+              <ActionsEditor actions={draft.actions ?? []} onChange={(v) => set('actions', v)} />
+            </div>
+          </div>
+          <div className="lg:sticky lg:top-4 lg:self-start">
+            <Label>Vorschau</Label>
+            <StatBlock npc={draft} />
+          </div>
+        </div>
+      )}
+
+      {section === 'geheim' && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <TextAreaField label="Geheimnisse" tone="secret" rows={8} value={draft.secrets} onChange={(v) => set('secrets', v)} />
+          <TextAreaField label="DM-Notizen" tone="secret" rows={8} value={draft.dm_notes} onChange={(v) => set('dm_notes', v)} />
+          <DmOnlyHint />
+        </div>
+      )}
+
+      {section === 'spieler' && (
+        <div className="max-w-2xl space-y-4">
+          <Toggle
+            label="Den Spielern bekannt"
+            hint="Nur bekannte NPCs erscheinen später in der Spieleransicht – mit den Angaben unten, nie mit Geheimnissen oder Werten."
+            checked={draft.known_to_players ?? false}
+            onChange={(v) => set('known_to_players', v)}
+          />
+          <TextField
+            label="Name, wie die Gruppe ihn kennt"
+            value={draft.public_name}
+            onChange={(v) => set('public_name', v)}
+            placeholder={`leer = „${draft.name}“, z. B. „Der Mann mit der Narbe“`}
+          />
+          <TextAreaField
+            label="Was die Gruppe über den NPC weiß"
+            value={draft.public_description}
+            onChange={(v) => set('public_description', v)}
+          />
+        </div>
+      )}
+    </div>
+  )
+}

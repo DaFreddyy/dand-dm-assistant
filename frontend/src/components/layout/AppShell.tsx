@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router'
 import { useCampaigns } from '@/api/campaigns'
+import { Toaster } from '@/components/Toaster'
 import { WelcomePage } from '@/pages/WelcomePage'
 import { useApp } from '@/stores/app'
 import { CommandPalette } from './CommandPalette'
@@ -60,6 +61,7 @@ export function AppShell() {
         </div>
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <Toaster />
     </div>
   )
 }

@@ -5,7 +5,7 @@ import { useCampaigns } from '@/api/campaigns'
 import { Button, Kbd } from '@/components/ui'
 import { NewCampaignDialog } from '@/components/NewCampaignDialog'
 import { cn } from '@/lib/utils'
-import { MODULES } from '@/modules'
+import { CURRENT_PHASE, MODULES } from '@/modules'
 import { useApp } from '@/stores/app'
 
 export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
@@ -64,7 +64,7 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
           >
             <m.icon className="size-4" />
             <span className="flex-1">{m.label}</span>
-            {m.phase > 0 && <span className="text-[10px] text-muted/70">P{m.phase}</span>}
+            {m.phase > CURRENT_PHASE && <span className="text-[10px] text-muted/70">P{m.phase}</span>}
           </NavLink>
         ))}
       </nav>

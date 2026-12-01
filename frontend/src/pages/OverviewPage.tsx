@@ -1,3 +1,4 @@
+import { Download } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useCampaign, useUpdateCampaign } from '@/api/campaigns'
@@ -103,6 +104,22 @@ function CampaignEditor({
             </Link>
           ))}
         </div>
+      </section>
+
+      <section className="flex items-center justify-between rounded-lg border border-border bg-panel p-4">
+        <div>
+          <h2 className="font-medium">Datensicherung</h2>
+          <p className="text-xs text-muted">
+            Alle Kampagnen und Bilder als ZIP. Zusätzlich legt die App bei jedem Start automatisch ein Backup an.
+          </p>
+        </div>
+        <a
+          href="/api/export"
+          download
+          className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-panel-2 px-4 text-sm font-medium hover:bg-border/60"
+        >
+          <Download className="size-4" /> Sicherung herunterladen
+        </a>
       </section>
     </div>
   )

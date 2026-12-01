@@ -12,6 +12,9 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+/** Bis zu dieser Phase ist alles umgesetzt. */
+export const CURRENT_PHASE = 1
+
 export interface AppModule {
   path: string
   label: string
