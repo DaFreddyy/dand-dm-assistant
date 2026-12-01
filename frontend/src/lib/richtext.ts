@@ -17,6 +17,7 @@ export type EntityType =
   | 'adventure'
   | 'scene'
   | 'quest'
+  | 'house_rule'
 
 export interface Segment {
   text?: string
@@ -74,6 +75,12 @@ export function fromDoc(doc: JSONNode): string {
   return lines.join('\n').replace(/\s+$/, '')
 }
 
+/** „npc:12“ → {npc, 12}; Regel-IDs enthalten selbst Doppelpunkte („regel:srd521:condition/prone“). */
+export function splitMentionId(value: string): { type: string; id: string } {
+  const i = value.indexOf(':')
+  return i < 0 ? { type: value, id: '' } : { type: value.slice(0, i), id: value.slice(i + 1) }
+}
+
 /** Verweise durch Anzeigenamen ersetzen (für Vorschauen, Tab-Titel …). */
 export function plainText(value: string | null | undefined): string {
   return (value ?? '').replace(LINK_RE, (_m, _t, id, label) => label ?? id)
@@ -100,6 +107,8 @@ export function entityPath(type: string, id: string | number): string | null {
       return `/szenen/${id}`
     case 'quest':
       return `/quests/${id}`
+    case 'house_rule':
+      return `/regeln?id=${encodeURIComponent(`custom:house/${id}`)}`
     case 'interaction':
       return `/gedaechtnis?eintrag=${id}`
     case 'thread':
@@ -121,4 +130,5 @@ export const ENTITY_LABEL: Record<EntityType, string> = {
   adventure: 'Abenteuer',
   scene: 'Szene',
   quest: 'Quest',
+  house_rule: 'Hausregel',
 }

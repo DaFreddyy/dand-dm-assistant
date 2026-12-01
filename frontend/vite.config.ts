@@ -8,7 +8,9 @@ const BACKEND = 'http://127.0.0.1:8765'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  build: { chunkSizeWarningLimit: 2000 }, // lokale App – Bundle-Größe unkritisch
+  build: { chunkSizeWarningLimit: 8000 }, // lokale App – Bundle-Größe unkritisch (inkl. Regeldaten)
+  // Große Regeldaten als JSON.parse("…") einbetten – deutlich schneller als JS-Objektliterale
+  json: { stringify: true },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

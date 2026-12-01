@@ -13,6 +13,7 @@ export type Thread = S['ThreadOut']
 export type ThreadKind = NonNullable<Thread['kind']>
 export type SearchHit = S['SearchHit']
 export type Backlink = S['Backlink']
+export type RuleRef = S['RuleRef']
 
 export const ATTITUDES: Record<AttitudeValue, { label: string; className: string; dot: string }> = {
   allied: { label: 'verbündet', className: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500', dot: 'bg-emerald-500' },
@@ -214,6 +215,23 @@ export function useBacklinks(cid: number | null, target: { type: SearchHit['type
     queryFn: async () =>
       unwrap(
         await api.GET('/api/campaigns/{campaign_id}/backlinks', {
+          params: { path: { campaign_id: cid! }, query: target! },
+        }),
+      ),
+  })
+}
+
+/**
+ * Regeln, auf die ein Eintrag per #-Verweis zeigt. Der Schlüssel beginnt mit „backlinks“,
+ * damit alle Stellen, die nach dem Speichern Backlinks auffrischen, auch diese Liste erneuern.
+ */
+export function useRuleRefs(cid: number | null, target: { type: SearchHit['type']; id: number } | null) {
+  return useQuery({
+    queryKey: ['backlinks', 'rules', cid, target],
+    enabled: cid !== null && target !== null,
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/campaigns/{campaign_id}/rule-refs', {
           params: { path: { campaign_id: cid! }, query: target! },
         }),
       ),

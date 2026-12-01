@@ -1,13 +1,13 @@
 """Volltextsuche (Strg+K, @-Erwähnungen) und Backlinks („Erwähnt in …“)."""
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.routers.campaigns import get_campaign_or_404
-from app.schemas import Backlink, EntityType, SearchHit
-from app.services.indexing import fts_query
+from app.schemas import Backlink, EntityType, RuleRef, SearchHit
+from app.services.indexing import fts_query, model_for, rule_refs_of
 
 router = APIRouter(tags=["search"])
 
@@ -60,3 +60,19 @@ def backlinks(
         {"c": campaign_id, "t": type, "i": id},
     )
     return [Backlink(type=r[0], id=r[1], title=r[2], subtitle=r[3], field=r[4]) for r in rows]
+
+
+@router.get("/api/campaigns/{campaign_id}/rule-refs", response_model=list[RuleRef])
+def rule_refs(
+    campaign_id: int,
+    type: EntityType,  # noqa: A002
+    id: int,  # noqa: A002
+    session: Session = Depends(get_session),
+) -> list[RuleRef]:
+    """Regeln, auf die ein Eintrag in seinen Texten verweist (#-Verweise), z. B. für Pins."""
+    get_campaign_or_404(campaign_id, session)
+    entry = model_for(type)
+    obj = session.get(entry[0], id) if entry else None
+    if obj is None or obj.campaign_id != campaign_id or obj.deleted_at is not None:
+        raise HTTPException(404, "Eintrag nicht gefunden")
+    return [RuleRef(ref=r, label=label, field=f) for r, label, f in rule_refs_of(obj)]

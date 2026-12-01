@@ -94,3 +94,33 @@ body {
   background: transparent;
   border: none;
 }
+
+/* Regeln: Kategorie-Farben (Text + Rahmen, nie Farbe allein) */
+.rule-cat-zustand { color: #c2413a; }
+.rule-cat-aktion { color: #1f6fb2; }
+.rule-cat-mechanik { color: #4d7c0f; }
+.rule-cat-zauber { color: #7c3aed; }
+.rule-cat-ausruestung { color: #a16207; }
+.rule-cat-magisch { color: #0f766e; }
+.rule-cat-waffenmeisterschaft { color: #be185d; }
+.rule-cat-kreatur { color: #c2410c; }
+.dark .rule-cat-zustand { color: #ff8f8f; }
+.dark .rule-cat-aktion { color: #7cc7ff; }
+.dark .rule-cat-mechanik { color: #b7e07a; }
+.dark .rule-cat-zauber { color: #d3a6ff; }
+.dark .rule-cat-ausruestung { color: #f5c27a; }
+.dark .rule-cat-magisch { color: #7fe0d0; }
+.dark .rule-cat-waffenmeisterschaft { color: #ffb3d9; }
+.dark .rule-cat-kreatur { color: #ffa66e; }
+
+/* Regel-Verweise im Text (#-Erwähnungen) */
+.mention-rule {
+  @apply cursor-pointer rounded border border-dashed border-accent/50 px-1 font-medium text-fg hover:bg-panel-2;
+}
+
+/* Regel-Volltext (Markdown aus dem SRD) */
+.rule-details p { margin: 0.4rem 0; }
+.rule-details h2, .rule-details h3, .rule-details h4 { @apply mt-3 mb-1 text-sm font-semibold; }
+.rule-details ul { @apply my-1 list-disc pl-5; }
+.rule-details table { @apply my-2 border-collapse text-xs; }
+.rule-details th, .rule-details td { @apply border border-border px-2 py-1 text-left align-top; }

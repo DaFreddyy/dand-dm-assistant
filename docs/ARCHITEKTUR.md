@@ -1,4 +1,4 @@
-# D&D DM-Assistent – Architektur & Entwicklungsplan
+# DM-Assistent (5E-kompatibel) – Architektur & Entwicklungsplan
 
 Lokal lauffähige Web-/Desktop-Anwendung für Dungeon Master (deutschsprachig): Spielercharaktere, NPCs, Begegnungsgedächtnis, Orte & Karten, Abenteuer- und Encounter-Planung.
 
@@ -451,11 +451,24 @@ CREATE TABLE entity_tags (
   PRIMARY KEY (tag_id, entity_type, entity_id)
 );
 
--- Schnittstelle zur Regel-App: Referenzen auf Regelbegriffe per stabilem Slug
-CREATE TABLE rule_refs (
-  entity_type TEXT NOT NULL, entity_id INTEGER NOT NULL,
-  rule_slug TEXT NOT NULL,                    -- 'zustand/liegend', 'zauber/feuerball'
-  PRIMARY KEY (entity_type, entity_id, rule_slug)
+-- Hausregeln pro Kampagne (Phase 5). Die SRD-Regeln selbst liegen nicht in der DB,
+-- sondern gebündelt im Frontend (siehe 4.). Regelverweise im Text ([[regel:<id>|…]])
+-- werden bei Bedarf aus den Textfeldern gelesen (GET /api/campaigns/{id}/rule-refs),
+-- eine eigene Tabelle rule_refs ist dafür nicht nötig.
+CREATE TABLE house_rules (
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  lang TEXT NOT NULL DEFAULT 'de' CHECK (lang IN ('de','en')),
+  title TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'other',     -- condition|action|rule|spell|equipment|magic_item|weapon_mastery|creature|other
+  subcategory TEXT,
+  summary TEXT,                               -- eine Zeile = ein Stichpunkt
+  details TEXT,                               -- Markdown
+  aliases JSON NOT NULL DEFAULT '[]',
+  overrides TEXT,                             -- SRD-Regel-ID, z. B. 'srd521:rule/cover'
+  override_mode TEXT NOT NULL DEFAULT 'supplement' CHECK (override_mode IN ('replace','supplement')),
+  author TEXT,
+  created_at, updated_at, deleted_at
 );
 
 -- Globale Suche
@@ -556,7 +569,7 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 
 ### Verlinkung
 - Im Editor löst `@` eine Suche über alle Entitäten aus; eingefügt wird ein Chip (`[[npc:42|Gundren]]` im gespeicherten Markdown).
-- `#` verlinkt Regelbegriffe (`[[regel:zustand/liegend]]`).
+- `#` verlinkt Regeln über ihre stabile ID (`[[regel:srd521:condition/prone|Liegend]]`, Hausregeln `custom:house/<id>`). Ältere Verweise mit Slug (`[[regel:zustand/liegend]]`) werden weiterhin aufgelöst. Klick öffnet die Regel-Schnellsuche, Hover zeigt eine Vorschau.
 - Beim Speichern parst das Backend die Links und aktualisiert `entity_links` → Backlinks überall verfügbar.
 - Umbenennen bricht keine Links, da über IDs verlinkt wird.
 
@@ -567,12 +580,17 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 
 ---
 
-## 4. Schnittstelle zur Regel-Lookup-App
+## 4. Regelwerk (integriert, Phase 5)
 
-1. **Gemeinsame Kennung:** Regelbegriffe über stabile Slugs (`kategorie/name`), z. B. `zustand/vergiftet`, `zauber/magisches-geschoss`.
-2. **Laufzeit-Kopplung:** Die Regel-App bietet lokal `GET /api/rules/{slug}` (Titel, Kurztext) und `GET /api/rules?q=` (Suche). Der DM-Assistent nutzt das für Autovervollständigung und Hover-Vorschau; Klick öffnet die Regel-App per Deep-Link. URL konfigurierbar (`RULES_APP_URL`).
-3. **Fallback ohne laufende Regel-App:** Read-only `ATTACH DATABASE` auf die SQLite-Datei der Regel-App (Pfad konfigurierbar) – oder Links bleiben einfach als Text-Chips bestehen.
-4. Gegner-Vorlagen können später aus der Regel-App (Monsterdaten) als generische NPCs importiert werden.
+**Entscheidung (Dez. 2026):** Regel-Nachschlagen ist Teil des DM-Assistenten statt einer separat laufenden App. Gründe: eine exe, keine Laufzeit-Kopplung über Ports, Regelverweise, Szenen-Pins und Hausregeln sitzen direkt an den Kampagnendaten. Das Repo `dand-rule-assistant` bleibt die **Datenquelle** (Import, Bereinigung, Kuratierung, Tests); die eigenständige Regel-App bleibt als leichtes Zusatzwerkzeug auf Stand v0.7.0.
+
+1. **Daten:** SRD 5.2.1 (CC-BY-4.0) auf Deutsch und Englisch, je ~1250 Einträge (Glossar, Zauber, Ausrüstung, Waffenmeisterschaften, magische Gegenstände, Kreaturen) im Austauschformat des Regel-Repos (`rule.schema.json`, Feldnamen dort deutsch). Übernahme mit `pnpm sync:rules <pfad-zum-regel-repo>` nach `frontend/src/rules/srd/` (inkl. Commit-Stand in `origin.json`). Die Daten werden zur Build-Zeit eingebettet – offline, kein Backend nötig.
+2. **IDs:** sprachneutral und stabil, `srd521:<typ>/<englischer-slug>` (z. B. `srd521:condition/prone`), Hausregeln `custom:house/<id>`. `resolveRuleRef` löst zusätzlich alte Slugs `kategorie/name` auf.
+3. **Suche:** MiniSearch im Browser (`src/rules/search.ts`, aus dem Regel-Repo übernommen): Präfix- und Fuzzy-Suche, Synonyme, Kategorie-Präfixe (`z:`, `zb:`, `k:` …), Titel der anderen Sprache. Index wird im Leerlauf vorbereitet; Suchfälle des Regel-Repos laufen als Tests mit.
+4. **Oberfläche:** Modul „Regeln“ (`/regeln`), Schnellsuche `Alt+R` von überall, Regeltreffer in `Strg+K`, `#`-Verweise im Editor mit Hover-Vorschau, Kontextpanel „Regeln“ des geöffneten Eintrags, Regel-Pins am Spieltisch (Verweise der aktiven Szene + angeheftete Regeln, `Enter` in der Suche).
+5. **Hausregeln:** pro Kampagne in `house_rules` (Autosave, Papierkorb, Volltextsuche über `SPECS`), live ins Regelwerk gemischt; ergänzen oder ersetzen eine SRD-Regel (Hinweis an deren Karte). Import der JSON-Dateien des Regel-Assistenten.
+6. **Kreaturen → NPC:** „Als NPC“ an Kreaturenkarten legt eine Gegner-Vorlage mit Stat-Block an (Werte, Boni, Aktionen aus dem Volltext geparst, `src/rules/creatureToNpc.ts`); die DM-Notizen verlinken die Regelkarte mit Lizenzhinweis.
+7. **Lizenz:** Namensnennung laut `src/rules/srd/QUELLEN.md` (CC-BY-4.0), Quelle steht auf jeder Regelkarte.
 
 ---
 
@@ -622,12 +640,12 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 - **Sitzungsmodus** inkl. Schnellnotizen und „Sitzung abschließen“-Assistent.
 - Umsetzung / Abweichungen:
   - Verzweigungen als eigenes, schlankes SVG-Diagramm (Schichten-Layout) statt React Flow – keine zusätzliche Bibliothek nötig.
-  - Encounter-Schwierigkeit wird im Frontend berechnet (`lib/encounter.ts`): XP-Budget pro Charakter laut DMG 2024 (Obergrenzen niedrig/mittel/hoch), HG→EP-Tabelle, ohne Multiplikator. Gegner ohne HG werden ausgewiesen, aber nicht gezählt.
+  - Encounter-Schwierigkeit wird im Frontend berechnet (`lib/encounter.ts`): XP-Budget pro Charakter laut Regeln 2024 (Obergrenzen niedrig/mittel/hoch), HG→EP-Tabelle, ohne Multiplikator. Gegner ohne HG werden ausgewiesen, aber nicht gezählt.
   - Sitzungsmodus unter `/spieltisch`: TP-Verwaltung der anwesenden Charaktere (temporäre TP zuerst), aktive Szene mit Taktik, Schwierigkeit und Stat-Blöcken, Schnellnotizen mit Uhrzeit, offene Fäden, Begegnungen.
   - „Sitzung abschließen“: Zusammenfassung, gespielte Szenen, Quest-Fortschritt/-Status, danach automatisches Backup `dm-…-sitzungN.sqlite`.
 
 ### Phase 5 – Vollausbau
-- Regel-App-Integration (Autovervollständigung, Hover, Deep-Links).
+- ✅ Regelwerk integriert (siehe 4.): Modul „Regeln“, Alt+R, `#`-Verweise mit Vorschau, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, SRD-Kreaturen als NPC.
 - Initiative-Tracker im Sitzungsmodus (PCs + Szenen-Gegner, TP-Verwaltung).
 - Beziehungsgraph (React Flow), Tags, Zeitleiste der In-Game-Daten.
 - Spieleransicht v2: Porträts, Vorlesetexte, Handouts und Quests „an Spieler senden“; Initiative-Reihenfolge für Spieler sichtbar (ohne Gegner-TP).
@@ -637,5 +655,5 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 ---
 
 ## 6. Offene Entscheidungen
-- ~~Regelversion?~~ → Entschieden: **D&D 5e 2024** (aktuelle Regeln). Begriffe wie „Spezies“, Hintergrund mit Attributswerten, Encounter-Schwierigkeit nach XP-Budget des DMG 2024 (niedrig/mittel/hoch pro Charakterstufe).
+- ~~Regelversion?~~ → Entschieden: **5E-kompatibel, Regeln 2024**. Begriffe wie „Spezies“, Hintergrund mit Attributswerten, Encounter-Schwierigkeit nach XP-Budget der Regeln 2024 (niedrig/mittel/hoch pro Charakterstufe).
 - ~~Spieleransicht?~~ → Entschieden: reines DM-Tool mit umschaltbarer Spieleransicht und optionalem Präsentationsfenster (siehe 3.). Freigabe-Flags werden ab Phase 1 im Schema mitgeführt.

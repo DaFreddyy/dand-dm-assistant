@@ -12,7 +12,7 @@ const COLOR: Record<Difficulty, string> = {
   over: 'text-danger',
 }
 
-/** XP der Gegner gegen das Budget der aktiven Gruppe (DMG 2024). */
+/** XP der Gegner gegen das Budget der aktiven Gruppe (Regeln 2024). */
 export function EncounterPanel({ enemies }: { enemies: { npc: NPC; count: number }[] }) {
   const cid = useApp((s) => s.campaignId)
   const { data: pcs = [] } = usePcs(cid)
@@ -48,7 +48,7 @@ export function EncounterPanel({ enemies }: { enemies: { npc: NPC; count: number
         <span>hoch ≤ {result.budget[2].toLocaleString('de-DE')}</span>
       </div>
       <p className="text-[11px] text-muted">
-        Gruppe: {party.length} Charaktere (Stufe {levels.join(', ')}). Budget nach DMG 2024, ohne Multiplikator.
+        Gruppe: {party.length} Charaktere (Stufe {levels.join(', ')}). Budget nach den Regeln 2024, ohne Multiplikator.
         {result.unknown > 0 && ` ${result.unknown} Gegner ohne HG nicht mitgezählt.`}
       </p>
     </div>

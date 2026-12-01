@@ -2,6 +2,7 @@ import {
   BookOpenText,
   CalendarDays,
   Flag,
+  Scale,
   Map,
   MapPin,
   NotebookPen,
@@ -21,6 +22,8 @@ export interface AppModule {
   icon: LucideIcon
   phase: number
   description: string
+  /** schon nutzbar, obwohl die Phase noch nicht abgeschlossen ist */
+  ready?: boolean
 }
 
 export const MODULES: AppModule[] = [
@@ -33,6 +36,7 @@ export const MODULES: AppModule[] = [
   { path: '/orte', label: 'Orte', icon: MapPin, phase: 3, description: 'Welt → Region → Stadt → Gebäude → Raum' },
   { path: '/karten', label: 'Karten', icon: Map, phase: 3, description: 'Übersichtskarten und Battlemaps mit Pins' },
   { path: '/abenteuer', label: 'Abenteuer', icon: Swords, phase: 4, description: 'Plots, Szenen, Encounter und Verzweigungen' },
+  { path: '/regeln', label: 'Regeln', icon: Scale, phase: 5, ready: true, description: 'SRD 5.2.1 auf Deutsch und Englisch – Alt+R von überall' },
   { path: '/quests', label: 'Quests', icon: ScrollText, phase: 4, description: 'Haupt- und Nebenquests mit Verlauf' },
 ]
 

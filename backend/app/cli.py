@@ -10,7 +10,7 @@ from app.config import get_settings
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="D&D DM-Assistent starten")
+    parser = argparse.ArgumentParser(description="DM-Assistent starten")
     parser.add_argument("--no-browser", action="store_true", help="Browser nicht öffnen")
     parser.add_argument("--reload", action="store_true", help="Entwicklungsmodus")
     args = parser.parse_args()

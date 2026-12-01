@@ -1,0 +1,140 @@
+import type { components } from '@/api/schema'
+import { ABILITIES, type ActionKind } from '@/lib/dnd'
+import { ruleLink } from './rulebook'
+import type { Lang, Rule } from './types'
+
+type NPCCreate = components['schemas']['NPCCreate']
+type NPCAction = components['schemas']['NPCActionIO']
+
+/** Abschnitte im Stat-Block (DE/EN) → Aktionsart im DM-Assistenten */
+const SECTION_KIND: Record<string, ActionKind> = {
+  merkmale: 'ability',
+  traits: 'ability',
+  aktionen: 'attack',
+  actions: 'attack',
+  bonusaktionen: 'bonus',
+  'bonus actions': 'bonus',
+  reaktionen: 'reaction',
+  reactions: 'reaction',
+  'legendäre aktionen': 'legendary',
+  'legendary actions': 'legendary',
+}
+
+/** Werte, die schon eigene Felder haben (alles andere landet unter „Boni“) */
+const OWN_FIELDS = new Set(['rk', 'ac', 'tp', 'hp', 'bewegungsrate', 'speed', 'attribute', 'abilities', 'hg', 'cr'])
+
+const SAVE_ABILITY: Record<string, (typeof ABILITIES)[number]['short']> = {
+  stärke: 'STÄ',
+  strength: 'STÄ',
+  geschicklichkeit: 'GES',
+  dexterity: 'GES',
+  konstitution: 'KON',
+  constitution: 'KON',
+  intelligenz: 'INT',
+  intelligence: 'INT',
+  weisheit: 'WEI',
+  wisdom: 'WEI',
+  charisma: 'CHA',
+}
+
+const plain = (md: string) =>
+  md
+    .replace(/\*+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const stripDot = (s: string) => s.trim().replace(/[.\s]+$/, '')
+const firstInt = (s: unknown) => {
+  const m = String(s ?? '').match(/\d+/)
+  return m ? Number(m[0]) : null
+}
+
+/** Einen Eintrag „***Name.*** Text“ in eine Aktion zerlegen (Angriff, Rettungswurf, sonst Text). */
+export function parseAction(kind: ActionKind, name: string, md: string): NPCAction {
+  const action: NPCAction = { kind, name: name.slice(0, 200) }
+  const attack = md.match(/^\*([^*]*(?:angriffswurf|attack roll)):\*\s*([+-−]\d+),?\s*(.*?)\s*\*(?:Treffer|Hit):\*\s*(.*)$/is)
+  if (attack) {
+    action.to_hit = Number(attack[2].replace('−', '-'))
+    action.damage = stripDot(plain(attack[4]))
+    action.description = capitalize(stripDot(`${plain(attack[1])}, ${plain(attack[3])}`.replace(/,\s*$/, '')))
+    return action
+  }
+  const save = md.match(/^\*(?:[^*]*?[–-]+\s*)?(\p{L}+?)[- ]?(?:rettungswurf|saving throw):\*\s*(?:SG|DC)\s*(\d+)[;,.]?\s*(.*)$/isu)
+  if (save) {
+    action.save_dc = Number(save[2])
+    const ability = save[1].toLowerCase()
+    action.save_ability = SAVE_ABILITY[ability] ?? SAVE_ABILITY[ability.replace(/s$/, '')] ?? null
+    action.description = capitalize(plain(save[3]))
+    return action
+  }
+  action.description = plain(md)
+  return action
+}
+
+/** Aktionen aus dem Markdown-Volltext einer Kreatur (## Aktionen, ***Name.*** …) */
+export function parseActions(details: string): NPCAction[] {
+  const actions: NPCAction[] = []
+  let kind: ActionKind | null = null
+  let heading = ''
+  let inSection = 0 // Einträge im aktuellen Abschnitt
+  for (const block of details.split(/\n\s*\n/)) {
+    const text = block.trim()
+    if (!text) continue
+    const h = text.match(/^#{2,4}\s+(.+?)\s*$/m)
+    if (h && text.startsWith('#')) {
+      heading = h[1]
+      kind = SECTION_KIND[heading.toLowerCase()] ?? null
+      inSection = 0
+      continue
+    }
+    if (!kind) continue
+    const entry = text.match(/^\*\*\*(.+?)\.?\*\*\*\s*([\s\S]*)$/)
+    if (entry) {
+      actions.push(parseAction(kind, entry[1].replace(/\.$/, ''), entry[2]))
+      inSection++
+    } else if (inSection > 0) {
+      // Fortsetzung des vorigen Eintrags
+      const last = actions[actions.length - 1]
+      last.description = `${last.description ?? ''} ${plain(text)}`.trim()
+    } else {
+      // Einleitung eines Abschnitts, z. B. „Anwendungen legendärer Aktionen: 3 …“
+      const intro = plain(text)
+      const colon = intro.indexOf(':')
+      const named = colon > 0 && colon < 60
+      actions.push({ kind, name: named ? intro.slice(0, colon) : heading, description: named ? intro.slice(colon + 1).trim() : intro })
+      inSection++
+    }
+  }
+  return actions
+}
+
+/**
+ * Kreatur aus dem SRD als NPC-Vorlage („Gegner-Vorlage“) mit Stat-Block.
+ * Ein Verweis auf die Regelkarte steht in den DM-Notizen (inkl. Lizenzhinweis).
+ */
+export function creatureToNpc(rule: Rule, lang: Lang): NPCCreate {
+  const d = (rule.daten ?? {}) as Record<string, unknown>
+  const scores = Object.values((d.attribute as Record<string, number>) ?? {})
+  const bonuses = (rule.mechanik ?? [])
+    .filter((m) => !OWN_FIELDS.has(m.betrifft.toLowerCase()))
+    .map((m) => `${m.betrifft} ${m.effekt}`)
+  const source = lang === 'de' ? 'Werte aus dem SRD 5.2.1 (CC-BY-4.0)' : 'Stats from SRD 5.2.1 (CC-BY-4.0)'
+  return {
+    name: rule.titel.slice(0, 200),
+    title: typeof d.typ === 'string' ? d.typ : null,
+    is_generic: true,
+    ac: firstInt(d.ruestungsklasse),
+    hp_max: firstInt(d.trefferpunkte),
+    speed: typeof d.bewegungsrate === 'string' ? d.bewegungsrate : null,
+    str_score: scores[0] ?? null,
+    dex_score: scores[1] ?? null,
+    con_score: scores[2] ?? null,
+    int_score: scores[3] ?? null,
+    wis_score: scores[4] ?? null,
+    cha_score: scores[5] ?? null,
+    challenge: typeof d.hg === 'string' ? d.hg : null,
+    key_bonuses: bonuses.join(' · ') || null,
+    dm_notes: `${source}: ${ruleLink(rule.id, rule.titel)}`,
+    actions: parseActions(rule.details ?? ''),
+  }
+}

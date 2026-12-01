@@ -1,7 +1,7 @@
 [project]
 name = "dm-assistant"
-version = "0.1.0"
-description = "Lokaler D&D DM-Assistent – Backend"
+version = "0.5.0"
+description = "Lokaler DM-Assistent (5E-kompatibel) – Backend"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115",

@@ -16,6 +16,7 @@ from app.routers import (
     media,
     memory,
     player,
+    rules,
     search,
     system,
     world,
@@ -43,7 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             indexing.rebuild_all(db)
         yield
 
-    app = FastAPI(title="D&D DM-Assistent", version=APP_VERSION, lifespan=lifespan)
+    app = FastAPI(title="DM-Assistent (5E-kompatibel)", version=APP_VERSION, lifespan=lifespan)
     app.dependency_overrides[get_settings] = lambda: settings
 
     @app.get("/api/health", response_model=Health, tags=["system"])
@@ -57,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(world.router)
     app.include_router(adventures.router)
     app.include_router(player.router)
+    app.include_router(rules.router)
     app.include_router(search.router)
     app.include_router(system.router)
 

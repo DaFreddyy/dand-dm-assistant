@@ -4,7 +4,7 @@
 - **Nur für den DM:** Es gibt eine umschaltbare Spieleransicht. DM-Daten (Geheimnisse, Notizen, Stat-Blöcke, Haltungen, unentdeckte Hinweise) dürfen nie über `/api/player/*` ausgeliefert werden – serverseitig filtern, nicht per CSS verstecken.
 - **Live-Pflege am Spieltisch:** Autosave, kein Datenverlust, Soft Delete statt endgültigem Löschen, Tastaturkürzel, Eingaben in wenigen Klicks.
 
-- Regelbasis: D&D 5e 2024 (deutsche Begriffe, z. B. Spezies, RK, TP, SG).
+- Regelbasis: 5E-kompatibel, Regeln 2024 (deutsche Begriffe, z. B. Spezies, RK, TP, SG).
 - Maßgeblich für Architektur, Schema und Phasen: `docs/ARCHITEKTUR.md`. Abweichungen dort nachtragen.
 - Sprache: UI-Texte und Doku auf Deutsch; Code, Bezeichner, DB-Spalten und Enum-Keys auf Englisch.
 - Backend: Python 3.12, FastAPI, SQLModel/SQLAlchemy 2, Alembic. Jede Schemaänderung als Alembic-Migration. Tooling: uv, ruff, pytest.

@@ -2,7 +2,8 @@ import { Link2, NotebookPen, Scale, ScrollText } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { usePcs } from '@/api/entities'
-import { ATTITUDES, THREAD_KINDS, useBacklinks, useCurrentAttitudes, useThreads, type SearchHit } from '@/api/memory'
+import { ATTITUDES, THREAD_KINDS, useBacklinks, useCurrentAttitudes, useRuleRefs, useThreads, type SearchHit } from '@/api/memory'
+import { RuleChip } from '@/components/rules/RuleChip'
 import { ENTITY_ICON } from '@/lib/entityIcons'
 import { RichTextView } from '@/components/RichText'
 import { entityPath } from '@/lib/richtext'
@@ -46,9 +47,7 @@ export function ContextPanel() {
             <OpenThreads cid={cid} filter={entity.type === 'npc' ? { npc_id: entity.id } : { pc_id: entity.id }} />
           )}
           <Backlinks cid={cid} entity={entity} />
-          <Section icon={Scale} title="Regelvorschau">
-            <p className="text-xs text-muted">Regel-App-Anbindung folgt in Phase 5.</p>
-          </Section>
+          <RuleRefs cid={cid} entity={entity} />
         </div>
       )}
     </aside>
@@ -64,6 +63,23 @@ function Section({ icon: Icon, title, children }: { icon: typeof Link2; title: s
       </div>
       {children}
     </section>
+  )
+}
+
+function RuleRefs({ cid, entity }: { cid: number | null; entity: { type: SearchHit['type']; id: number } }) {
+  const { data = [] } = useRuleRefs(cid, entity)
+  return (
+    <Section icon={Scale} title={`Regeln (${data.length})`}>
+      {data.length === 0 ? (
+        <p className="text-xs text-muted">Tippe in einem Textfeld „#“ und einen Begriff, um eine Regel zu verlinken. Alt+R öffnet die Regelsuche.</p>
+      ) : (
+        <div className="flex flex-wrap gap-1">
+          {data.map((r) => (
+            <RuleChip key={r.ref} refId={r.ref} label={r.label} className="text-xs" />
+          ))}
+        </div>
+      )}
+    </Section>
   )
 }
 
