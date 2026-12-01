@@ -95,6 +95,7 @@ def open_window(url: str, settings: Settings) -> bool:
     except ImportError:
         return False
     try:
+        webview.settings["ALLOW_DOWNLOADS"] = True  # „Sicherung herunterladen“ im App-Fenster
         webview.create_window(APP_NAME, url, width=1440, height=900, min_size=(1000, 650))
         # private_mode=False: UI-Einstellungen (Tabs, Design) bleiben zwischen Starts erhalten
         webview.start(private_mode=False, storage_path=str(settings.data_dir / "webview"))
