@@ -54,7 +54,7 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 
 ## Status
 - [x] Phase 0 – Fundament (App-Shell, Kampagnen, Medien-Upload, Autosave, Backups)
-- [ ] Phase 1 – Spielercharaktere, NPCs, Fraktionen mit Porträts
+- [x] Phase 1 – Spielercharaktere, NPCs, Fraktionen mit Porträts, Stat-Blöcken, Papierkorb und ZIP-Export
 - [ ] Phase 2 – Begegnungsgedächtnis
 - [ ] Phase 3 – Orte, Karten & Spieleransicht v1
 - [ ] Phase 4 – Abenteuer- & Encounter-Planer, Sitzungsmodus

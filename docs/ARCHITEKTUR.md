@@ -578,16 +578,17 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 
 ## 5. Roadmap
 
-### Phase 0 – Fundament (≈ 1 Woche)
+### Phase 0 – Fundament (≈ 1 Woche) ✅
 - Monorepo, uv + pnpm, FastAPI-Skelett, Vite/React/Tailwind/shadcn, SQLite + Alembic.
 - App-Shell: Sidebar, Routing, Tabs, Dark Mode, Kampagnen-Auswahl.
 - Medien-Service (Upload, Hash, Thumbnails, Auslieferung).
 - CI: ruff, pytest, oxlint, vitest.
 
-### Phase 1 – MVP: PCs & NPCs mit Bildern (≈ 2 Wochen)
+### Phase 1 – MVP: PCs & NPCs mit Bildern (≈ 2 Wochen) ✅
 - CRUD für Kampagnen, PCs, NPCs, Fraktionen, inkl. Porträt-Upload (Drag & Drop, Zuschnitt).
 - Stat-Block-Karten, NPC-Aktionen, Statusfilter, Listen mit Suche/Sortierung.
-- Rich-Text-Editor (TipTap) für Langtexte.
+- Langtexte zunächst als einfache Textfelder; der Rich-Text-Editor (TipTap) kommt mit den `@`-Verlinkungen in Phase 2.
+- Löschen mit Papierkorb und „Rückgängig“, Abschnitte von Detailseiten per URL-Hash verlinkbar (`/npcs/42#werte`).
 - Export/Backup als ZIP.
 - **Ergebnis:** brauchbares Nachschlagewerk für alle Charaktere.
 
