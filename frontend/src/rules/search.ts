@@ -38,16 +38,9 @@ const PREFIXES: Record<Lang, Record<string, Exclude<RuleFilter, null>>> = {
 }
 
 /** Nur hier wird der komplette Fließtext indiziert; sonst Titel, Kurzfassung, Werte. */
-const FULLTEXT_CATEGORIES = new Set<string>([
-  'zustand',
-  'aktion',
-  'mechanik',
-  'waffenmeisterschaft',
-  'klasse',
-  'herkunft',
-  'talent',
-  'sonstiges',
-])
+const FULLTEXT_CATEGORIES = new Set<string>(['zustand', 'aktion', 'mechanik', 'waffenmeisterschaft', 'sonstiges'])
+/** Zauberlisten und Klassen-Übersichten wiederholen nur Namen anderer Karten – Werte nicht indizieren. */
+const AGGREGATE_CARD = /^srd521:(class|spell-list)\//
 /** Charakteroptionen werden am Tisch seltener gesucht als Regeln und Gegenstände – leicht zurückstufen. */
 const CATEGORY_WEIGHT: Record<string, number> = { klasse: 0.5, herkunft: 0.8, talent: 0.8 }
 const HEAD_FIELDS = ['titel', 'aliase', 'fremdtitel', 'tags', 'titelTeile']
@@ -147,7 +140,9 @@ export class RuleSearch {
           kurzfassung: r.kurzfassung.join(' '),
           details: FULLTEXT_CATEGORIES.has(r.kategorie)
             ? (r.details ?? '')
-            : (r.mechanik ?? []).map((m) => m.effekt).join(' '),
+            : AGGREGATE_CARD.test(r.id)
+              ? ''
+              : (r.mechanik ?? []).map((m) => m.effekt).join(' '),
           titelTeile: titleSuffixes(r.titel).join(' '),
           kategorie: r.kategorie,
           unterkategorie: r.unterkategorie,
