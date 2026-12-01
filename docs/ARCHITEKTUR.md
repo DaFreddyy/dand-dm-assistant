@@ -646,9 +646,9 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 
 ### Phase 5 – Vollausbau
 - ✅ Regelwerk integriert (siehe 4.): Modul „Regeln“, Alt+R, `#`-Verweise mit Vorschau, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, SRD-Kreaturen als NPC.
-- Initiative-Tracker im Sitzungsmodus (PCs + Szenen-Gegner, TP-Verwaltung).
+- ✅ Initiative-Tracker im Sitzungsmodus (PCs + Szenen-Gegner, TP-Verwaltung). Umsetzung: Tabellen `combats`/`combatants`, ein laufender Kampf pro Kampagne; TP/RK von Spielercharakteren bleiben am Charakter (eine Quelle); Zustände als Regel-IDs; Initiative der NPCs wird serverseitig gewürfelt, Spieler würfeln selbst.
 - Beziehungsgraph (React Flow), Tags, Zeitleiste der In-Game-Daten.
-- Spieleransicht v2: Porträts, Vorlesetexte, Handouts und Quests „an Spieler senden“; Initiative-Reihenfolge für Spieler sichtbar (ohne Gegner-TP).
+- Spieleransicht v2: Porträts, Vorlesetexte, Handouts und Quests „an Spieler senden“; ✅ Initiative-Reihenfolge für Spieler sichtbar (`/api/player/initiative`: nur nach Freigabe, ohne TP/RK/Notizen, verdeckte Teilnehmer fehlen, NPCs nur mit Namen, wenn bekannt oder generisch – sonst „Unbekannte Gestalt“).
 - Import/Export (JSON, Markdown). (Desktop-Fenster + exe bereits seit Phase 0.)
 - Optional und standardmäßig deaktiviert: KI-Hilfen (NPC-Generator, Sitzungszusammenfassung), bevorzugt über ein lokales Modell, damit die App offline bleibt.
 
