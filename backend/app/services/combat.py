@@ -1,0 +1,139 @@
+"""Initiative: Reihenfolge, Zugwechsel, Ausgabe für DM und Spieler."""
+
+import random
+
+from app.models import Combat, Combatant
+from app.schemas import CombatantOut, CombatOut, PlayerCombatant, PlayerInitiative
+
+
+def modifier(score: int | None) -> int:
+    return (score - 10) // 2 if score is not None else 0
+
+
+def order(combat: Combat) -> list[Combatant]:
+    """Höchste Initiative zuerst; Gleichstand: höherer Bonus, dann wer zuerst dazukam.
+    Teilnehmer ohne Initiative stehen am Ende (noch nicht gewürfelt)."""
+    alive = [c for c in combat.combatants if c.deleted_at is None]
+    return sorted(
+        alive,
+        key=lambda c: (c.initiative is None, -(c.initiative or 0), -c.initiative_bonus, c.id),
+    )
+
+
+def hp(c: Combatant) -> tuple[int | None, int | None, int]:
+    """(aktuell, max, temporär) – Spielercharaktere führen ihre TP am Charakter."""
+    if c.kind == "pc" and c.pc is not None:
+        maximum = c.pc.hp_max
+        current = c.pc.hp_current if c.pc.hp_current is not None else maximum
+        return current, maximum, c.pc.hp_temp or 0
+    return c.hp_current, c.hp_max, c.hp_temp or 0
+
+
+def portrait(c: Combatant) -> int | None:
+    if c.pc is not None:
+        return c.pc.portrait_media_id
+    if c.npc is not None:
+        return c.npc.portrait_media_id
+    return None
+
+
+def to_out(combat: Combat) -> CombatOut:
+    combatants = []
+    for c in order(combat):
+        current, maximum, temp = hp(c)
+        combatants.append(
+            CombatantOut(
+                id=c.id,
+                kind=c.kind,
+                pc_id=c.pc_id,
+                npc_id=c.npc_id,
+                name=c.name,
+                initiative=c.initiative,
+                initiative_bonus=c.initiative_bonus,
+                hp_current=current,
+                hp_max=maximum,
+                hp_temp=temp,
+                ac=c.ac if c.kind != "pc" or not c.pc else c.pc.ac,
+                conditions=list(c.conditions or []),
+                hidden=c.hidden,
+                note=c.note,
+                portrait_media_id=portrait(c),
+            )
+        )
+    return CombatOut(
+        id=combat.id,
+        campaign_id=combat.campaign_id,
+        session_id=combat.session_id,
+        scene_id=combat.scene_id,
+        status=combat.status,
+        round=combat.round,
+        current_id=combat.current_id,
+        shown_to_players=combat.shown_to_players,
+        combatants=combatants,
+    )
+
+
+def step(combat: Combat, direction: int) -> None:
+    """Nächster (+1) bzw. vorheriger (-1) Zug; über das Ende hinaus beginnt eine neue Runde."""
+    reihe = order(combat)
+    if not reihe:
+        combat.current_id = None
+        return
+    ids = [c.id for c in reihe]
+    if combat.current_id not in ids:
+        combat.current_id = ids[0] if direction > 0 else ids[-1]
+        return
+    i = ids.index(combat.current_id) + direction
+    if i >= len(ids):
+        combat.round += 1
+        i = 0
+    elif i < 0:
+        if combat.round == 1:
+            i = 0
+        else:
+            combat.round -= 1
+            i = len(ids) - 1
+    combat.current_id = ids[i]
+
+
+def roll_missing(combat: Combat, rng: random.Random | None = None) -> int:
+    """Würfelt Initiative für NPCs und Sonstige ohne Wert (Spieler würfeln selbst)."""
+    rng = rng or random.Random()
+    n = 0
+    for c in combat.combatants:
+        if c.deleted_at is None and c.initiative is None and c.kind != "pc":
+            c.initiative = rng.randint(1, 20) + c.initiative_bonus
+            n += 1
+    return n
+
+
+def player_name(c: Combatant) -> str:
+    """Spieler sehen NPC-Namen nur, wenn der NPC bekannt oder ein generischer Gegner ist."""
+    if c.kind != "npc" or c.npc is None:
+        return c.name
+    if c.npc.known_to_players:
+        return c.npc.public_name or c.npc.name
+    if c.npc.is_generic:
+        return c.name
+    return "Unbekannte Gestalt"
+
+
+def to_player(combat: Combat) -> PlayerInitiative:
+    out = []
+    for c in order(combat):
+        if c.hidden:
+            continue
+        current, maximum, _ = hp(c)
+        known_npc = c.npc is not None and c.npc.known_to_players
+        out.append(
+            PlayerCombatant(
+                id=c.id,
+                name=player_name(c),
+                is_pc=c.kind == "pc",
+                current=c.id == combat.current_id,
+                defeated=bool(maximum) and current is not None and current <= 0,
+                conditions=list(c.conditions or []),
+                portrait_media_id=portrait(c) if c.kind == "pc" or known_npc else None,
+            )
+        )
+    return PlayerInitiative(round=combat.round, combatants=out)

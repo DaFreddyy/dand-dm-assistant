@@ -13,6 +13,7 @@ from app.routers import (
     adventures,
     campaigns,
     characters,
+    combat,
     media,
     memory,
     player,
@@ -58,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(world.router)
     app.include_router(adventures.router)
     app.include_router(player.router)
+    app.include_router(combat.router)
     app.include_router(rules.router)
     app.include_router(search.router)
     app.include_router(system.router)

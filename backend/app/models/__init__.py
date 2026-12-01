@@ -12,6 +12,7 @@ from app.models.adventure import (
 from app.models.base import Base
 from app.models.campaign import Campaign
 from app.models.characters import NPC, PC, Faction, NPCAction, PCSkill
+from app.models.combat import Combat, Combatant
 from app.models.media import Media
 from app.models.memory import EntityLink, GameSession, Interaction, NPCAttitude, Thread
 from app.models.rules import HouseRule
@@ -29,6 +30,8 @@ __all__ = [
     "SceneNPC",
     "Base",
     "Campaign",
+    "Combat",
+    "Combatant",
     "EntityLink",
     "Faction",
     "GameMap",

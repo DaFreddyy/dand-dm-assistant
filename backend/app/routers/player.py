@@ -9,12 +9,14 @@ from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.db import get_session
-from app.models import GameMap
-from app.schemas import PlayerMap, PlayerPin, PresentationState, PresentIn
+from app.models import Combat, GameMap
+from app.schemas import PlayerInitiative, PlayerMap, PlayerPin, PresentationState, PresentIn
+from app.services import combat as combat_svc
 from app.services import crud
 from app.services.fog import fog_version, is_visible, player_image
 
@@ -96,6 +98,22 @@ def player_map_image(
         media_type="image/webp",
         headers={"Cache-Control": "no-store"},
     )
+
+
+@router.get("/api/player/initiative", response_model=PlayerInitiative | None)
+def player_initiative(session: Session = Depends(get_session)) -> PlayerInitiative | None:
+    """Initiative-Reihenfolge, wenn der DM sie freigegeben hat – ohne TP, ohne verdeckte Gegner."""
+    stmt = (
+        select(Combat)
+        .where(
+            Combat.status == "active",
+            Combat.shown_to_players.is_(True),
+            Combat.deleted_at.is_(None),
+        )
+        .order_by(Combat.updated_at.desc())
+    )
+    combat = session.scalars(stmt).first()
+    return combat_svc.to_player(combat) if combat else None
 
 
 def reset_presentation() -> None:

@@ -695,3 +695,90 @@ class HouseRuleUpdate(HouseRuleFields):
 
 class HouseRuleOut(HouseRuleFields, _Meta):
     title: str
+
+
+# ---------------------------------------------------------------- Phase 5: Initiative
+
+CombatantKind = Literal["pc", "npc", "other"]
+
+
+class CombatantIn(BaseModel):
+    kind: CombatantKind = "other"
+    pc_id: int | None = None
+    npc_id: int | None = None
+    name: str | None = Field(default=None, max_length=200)
+    count: int = Field(default=1, ge=1, le=20)  # mehrere gleiche Gegner auf einmal
+    initiative: int | None = None
+    hidden: bool = False
+
+
+class CombatantPatch(BaseModel):
+    name: str | None = Name(required=False)
+    initiative: int | None = None
+    initiative_bonus: int | None = None
+    hp_current: int | None = Field(default=None, ge=0)
+    hp_max: int | None = Field(default=None, ge=0)
+    hp_temp: int | None = Field(default=None, ge=0)
+    ac: int | None = None
+    conditions: list[str] | None = None
+    hidden: bool | None = None
+    note: str | None = None
+
+
+class CombatantOut(BaseModel):
+    id: int
+    kind: CombatantKind
+    pc_id: int | None
+    npc_id: int | None
+    name: str
+    initiative: int | None
+    initiative_bonus: int
+    hp_current: int | None
+    hp_max: int | None
+    hp_temp: int
+    ac: int | None
+    conditions: list[str]
+    hidden: bool
+    note: str | None
+    portrait_media_id: int | None
+
+
+class CombatStart(BaseModel):
+    session_id: int | None = None
+    scene_id: int | None = None  # Gegner und Verbündete der Szene übernehmen
+    pc_ids: list[int] = []
+
+
+class CombatPatch(BaseModel):
+    round: int | None = Field(default=None, ge=1)
+    current_id: int | None = None
+    shown_to_players: bool | None = None
+
+
+class CombatOut(BaseModel):
+    id: int
+    campaign_id: int
+    session_id: int | None
+    scene_id: int | None
+    status: Literal["active", "ended"]
+    round: int
+    current_id: int | None
+    shown_to_players: bool
+    combatants: list[CombatantOut]  # in Zugreihenfolge
+
+
+class PlayerCombatant(BaseModel):
+    """Für die Spieler: keine TP, keine Notizen, verdeckte Teilnehmer fehlen ganz."""
+
+    id: int
+    name: str
+    is_pc: bool
+    current: bool
+    defeated: bool
+    conditions: list[str]
+    portrait_media_id: int | None
+
+
+class PlayerInitiative(BaseModel):
+    round: int
+    combatants: list[PlayerCombatant]
