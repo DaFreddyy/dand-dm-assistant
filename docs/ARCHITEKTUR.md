@@ -614,12 +614,17 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
   - Kachelung sehr großer Karten (pyvips) ist verschoben: Karten werden im DM-Viewer im Original geladen, das reicht bis etwa 8000 px.
   - Migrationen laufen mit `foreign_keys=OFF` und anschließendem `PRAGMA foreign_key_check`, damit der Tabellen-Neuaufbau keine abhängigen Daten per CASCADE löscht (Test: `test_migrations.py`).
 
-### Phase 4 – Abenteuer- & Encounter-Planer (≈ 3 Wochen)
+### Phase 4 – Abenteuer- & Encounter-Planer (≈ 3 Wochen) ✅
 - Abenteuer, Hooks, Fraktionsrollen, Szenen mit Beteiligten und Loot.
 - Was-wäre-wenn-Verzweigungen als Flussdiagramm.
 - Quest-Tracker mit Verlauf; Belohnungen an PCs vergeben.
 - Encounter-Schwierigkeit (XP-Budget nach Gruppengröße/-stufe).
 - **Sitzungsmodus** inkl. Schnellnotizen und „Sitzung abschließen“-Assistent.
+- Umsetzung / Abweichungen:
+  - Verzweigungen als eigenes, schlankes SVG-Diagramm (Schichten-Layout) statt React Flow – keine zusätzliche Bibliothek nötig.
+  - Encounter-Schwierigkeit wird im Frontend berechnet (`lib/encounter.ts`): XP-Budget pro Charakter laut DMG 2024 (Obergrenzen niedrig/mittel/hoch), HG→EP-Tabelle, ohne Multiplikator. Gegner ohne HG werden ausgewiesen, aber nicht gezählt.
+  - Sitzungsmodus unter `/spieltisch`: TP-Verwaltung der anwesenden Charaktere (temporäre TP zuerst), aktive Szene mit Taktik, Schwierigkeit und Stat-Blöcken, Schnellnotizen mit Uhrzeit, offene Fäden, Begegnungen.
+  - „Sitzung abschließen“: Zusammenfassung, gespielte Szenen, Quest-Fortschritt/-Status, danach automatisches Backup `dm-…-sitzungN.sqlite`.
 
 ### Phase 5 – Vollausbau
 - Regel-App-Integration (Autovervollständigung, Hover, Deep-Links).
