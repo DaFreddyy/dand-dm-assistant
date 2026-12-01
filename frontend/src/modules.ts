@@ -1,0 +1,39 @@
+import {
+  BookOpenText,
+  CalendarDays,
+  Flag,
+  Map,
+  MapPin,
+  NotebookPen,
+  ScrollText,
+  Shield,
+  Swords,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
+
+export interface AppModule {
+  path: string
+  label: string
+  icon: LucideIcon
+  phase: number
+  description: string
+}
+
+export const MODULES: AppModule[] = [
+  { path: '/', label: 'Übersicht', icon: BookOpenText, phase: 0, description: 'Kampagne im Überblick' },
+  { path: '/sitzungen', label: 'Sitzungen', icon: CalendarDays, phase: 2, description: 'Sessions, Anwesenheit und Notizen' },
+  { path: '/spieler', label: 'Spielercharaktere', icon: Shield, phase: 1, description: 'PCs mit Kampf- und Probenwerten, Story und Porträt' },
+  { path: '/npcs', label: 'NPCs', icon: Users, phase: 1, description: 'NPCs mit Rollenspiel-Hilfen und Stat-Block' },
+  { path: '/fraktionen', label: 'Fraktionen', icon: Flag, phase: 1, description: 'Gruppierungen und ihre Ziele' },
+  { path: '/gedaechtnis', label: 'Begegnungen', icon: NotebookPen, phase: 2, description: 'Wer hat wen wann wo getroffen – Haltungen und offene Fäden' },
+  { path: '/orte', label: 'Orte', icon: MapPin, phase: 3, description: 'Welt → Region → Stadt → Gebäude → Raum' },
+  { path: '/karten', label: 'Karten', icon: Map, phase: 3, description: 'Übersichtskarten und Battlemaps mit Pins' },
+  { path: '/abenteuer', label: 'Abenteuer', icon: Swords, phase: 4, description: 'Plots, Szenen, Encounter und Verzweigungen' },
+  { path: '/quests', label: 'Quests', icon: ScrollText, phase: 4, description: 'Haupt- und Nebenquests mit Verlauf' },
+]
+
+export function moduleForPath(pathname: string): AppModule | undefined {
+  if (pathname === '/') return MODULES[0]
+  return MODULES.find((m) => m.path !== '/' && pathname.startsWith(m.path))
+}

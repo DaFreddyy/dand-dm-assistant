@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Nur Systemschriften – keine Web-Fonts, damit alles offline funktioniert */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+}
+
+:root {
+  --bg: #f6f4ef;
+  --panel: #ffffff;
+  --panel-2: #efebe3;
+  --border: #ddd6c9;
+  --fg: #1f1b16;
+  --muted: #6f665a;
+  --accent: #a3261f;
+  --accent-fg: #ffffff;
+  --danger: #b42318;
+  --success: #2f7d32;
+}
+
+.dark {
+  --bg: #121214;
+  --panel: #1a1a1e;
+  --panel-2: #232328;
+  --border: #2f2f36;
+  --fg: #e8e6e3;
+  --muted: #9a968f;
+  --accent: #d0453b;
+  --accent-fg: #ffffff;
+  --danger: #ef5350;
+  --success: #66bb6a;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-bg font-sans text-fg antialiased;
+}
+
+/* Vorlesetexte: dezenter Pergament-Look */
+.read-aloud {
+  @apply rounded-md border-l-4 border-accent bg-panel-2 px-4 py-3 font-serif italic;
+}

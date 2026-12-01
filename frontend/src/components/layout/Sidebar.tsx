@@ -1,0 +1,93 @@
+import { Moon, Plus, Radio, Search, Sun } from 'lucide-react'
+import { useState } from 'react'
+import { NavLink } from 'react-router'
+import { useCampaigns } from '@/api/campaigns'
+import { Button, Kbd } from '@/components/ui'
+import { NewCampaignDialog } from '@/components/NewCampaignDialog'
+import { cn } from '@/lib/utils'
+import { MODULES } from '@/modules'
+import { useApp } from '@/stores/app'
+
+export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
+  const { campaignId, setCampaign, theme, toggleTheme } = useApp()
+  const { data: campaigns = [] } = useCampaigns()
+  const [newOpen, setNewOpen] = useState(false)
+
+  return (
+    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-panel">
+      <div className="border-b border-border p-3">
+        <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
+          <img src="/favicon.svg" alt="" className="size-5" />
+          DM-Assistent
+        </div>
+        <div className="flex gap-1">
+          <select
+            aria-label="Kampagne wählen"
+            className="h-8 min-w-0 flex-1 rounded-md border border-border bg-panel-2 px-2 text-sm"
+            value={campaignId ?? ''}
+            onChange={(e) => setCampaign(e.target.value ? Number(e.target.value) : null)}
+          >
+            {campaigns.length === 0 && <option value="">Keine Kampagne</option>}
+            {campaigns.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <Button size="icon" onClick={() => setNewOpen(true)} aria-label="Neue Kampagne" title="Neue Kampagne">
+            <Plus className="size-4" />
+          </Button>
+        </div>
+      </div>
+
+      <button
+        onClick={onOpenPalette}
+        className="mx-3 mt-3 flex h-8 items-center gap-2 rounded-md border border-border bg-panel-2 px-2 text-sm text-muted hover:text-fg"
+      >
+        <Search className="size-4" />
+        <span className="flex-1 text-left">Suchen…</span>
+        <Kbd>Strg K</Kbd>
+      </button>
+
+      <nav className="flex-1 overflow-y-auto p-2">
+        {MODULES.map((m) => (
+          <NavLink
+            key={m.path}
+            to={m.path}
+            end={m.path === '/'}
+            className={({ isActive }) =>
+              cn(
+                'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg',
+                isActive && 'bg-panel-2 font-medium text-fg',
+              )
+            }
+          >
+            <m.icon className="size-4" />
+            <span className="flex-1">{m.label}</span>
+            {m.phase > 0 && <span className="text-[10px] text-muted/70">P{m.phase}</span>}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="space-y-1 border-t border-border p-2">
+        <button
+          disabled
+          title="Kommt in Phase 4"
+          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted opacity-60"
+        >
+          <Radio className="size-4" />
+          Sitzungsmodus
+        </button>
+        <button
+          onClick={toggleTheme}
+          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg"
+        >
+          {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          {theme === 'dark' ? 'Helles Design' : 'Dunkles Design'}
+        </button>
+      </div>
+
+      <NewCampaignDialog open={newOpen} onClose={() => setNewOpen(false)} />
+    </aside>
+  )
+}
