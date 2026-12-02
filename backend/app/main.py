@@ -23,6 +23,7 @@ from app.routers import (
     player,
     rules,
     search,
+    stat_templates,
     system,
     tags,
     timeline,
@@ -70,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(handouts.router)
     app.include_router(rules.router)
     app.include_router(search.router)
+    app.include_router(stat_templates.router)
     app.include_router(tags.router)
     app.include_router(timeline.router)
     app.include_router(graph.router)

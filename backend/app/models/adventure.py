@@ -112,6 +112,8 @@ class SceneNPC(Base):
     npc_id: Mapped[int] = mapped_column(ForeignKey("npcs.id", ondelete="CASCADE"), primary_key=True)
     role: Mapped[str] = mapped_column(String(20), default="enemy")
     count: Mapped[int] = mapped_column(Integer, default=1)
+    # Zustand der Gruppe zu Kampfbeginn: Prozent der TP (50 = „Verletzt“, 150 = „Elite“)
+    hp_percent: Mapped[int] = mapped_column(Integer, default=100, server_default="100")
 
 
 class SceneBranch(Base):

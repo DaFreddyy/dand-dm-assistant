@@ -133,3 +133,45 @@ def test_timeline_migration_keeps_sessions(settings: Settings):
         f"VALUES (1, 'Fest', 1, '{now}', '{now}')"
     )
     con.close()
+
+
+def test_stat_templates_migration_keeps_npcs_and_scene_participants(settings: Settings):
+    cfg = alembic_config(settings)
+    settings.data_dir.mkdir(parents=True)
+    command.upgrade(cfg, "5b1e0c7d9a24")  # Stand vor den Stat-Vorlagen
+
+    con = sqlite3.connect(settings.db_path)
+    now = "2026-01-01 00:00:00"
+    con.executescript(
+        f"""
+        PRAGMA foreign_keys=ON;
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (1, 'K', '{now}', '{now}');
+        INSERT INTO npcs (id, campaign_id, name, status, is_generic, known_to_players, hp_max,
+                          created_at, updated_at)
+            VALUES (1, 1, 'Goblin', 'alive', 1, 0, 7, '{now}', '{now}');
+        INSERT INTO npc_actions (npc_id, kind, name, sort_order) VALUES (1, 'attack', 'Säbel', 0);
+        INSERT INTO adventures (id, campaign_id, title, status, created_at, updated_at)
+            VALUES (1, 1, 'Höhle', 'planned', '{now}', '{now}');
+        INSERT INTO scenes (id, campaign_id, adventure_id, title, type, status, sort_order,
+                            created_at, updated_at)
+            VALUES (1, 1, 1, 'Hinterhalt', 'combat', 'planned', 0, '{now}', '{now}');
+        INSERT INTO scene_npcs (scene_id, npc_id, role, count) VALUES (1, 1, 'enemy', 3);
+        """
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(cfg, "head")
+    con = sqlite3.connect(settings.db_path)
+    assert con.execute("SELECT name, hp_max, template_id FROM npcs").fetchall() == [
+        ("Goblin", 7, None)
+    ]
+    assert con.execute("SELECT COUNT(*) FROM npc_actions").fetchone()[0] == 1
+    assert con.execute("SELECT count, hp_percent FROM scene_npcs").fetchall() == [(3, 100)]
+    con.execute(
+        f"INSERT INTO stat_templates (id, campaign_id, name, created_at, updated_at) "
+        f"VALUES (1, 1, 'Goblin', '{now}', '{now}')"
+    )
+    con.execute("UPDATE npcs SET template_id = 1")
+    con.commit()
+    con.close()
