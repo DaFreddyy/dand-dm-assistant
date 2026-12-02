@@ -82,8 +82,9 @@ Mögliche Ergänzungen: freier Vorlesetext direkt im Sitzungsmodus eingeben; Vor
 - `CURRENT_PHASE` steht jetzt auf 5 (offen nur die optionalen KI-Hilfen).
 Mögliche Ergänzungen: Tags als Filter in den Listen (NPCs, Orte …), Zeitleiste auch für Quest-Verlauf, Graph um Orte erweitern, Markdown-Import.
 
-### 4.4 Stimmungsmusik (Freds Wunsch)
-Lizenzfreie Hintergrundmusik passend zur Stimmung (Kampf, Taverne, Dungeon, Wildnis …), komplett offline: gebündelte CC0/lizenzfreie Tracks plus eigene Ordner, Zuordnung zu Szenen bzw. Stimmungen, Überblenden, Lautstärke, Tastenkürzel. Lizenzen jedes Tracks dokumentieren; Dateigröße der exe im Blick behalten (ggf. Musik als optionalen Download/Ordner statt in der exe).
+### 4.4 Stimmungsmusik ✅ erledigt (Branch `stimmungsmusik`)
+Musikordner (Standard `<Datenordner>/musik`, eigener Ordner wählbar), Unterordner = Stimmungen, Zuordnung an Szenen (`scenes.music_mood`, Sitzungsmodus wechselt automatisch), Überblenden (0–10 s), Lautstärke, Kürzel `Alt+M`, `Alt+1…9`, `Alt+0`, `Alt+.`, `Alt+↑/↓`. Details: ARCHITEKTUR §5, README „Stimmungsmusik“.
+**Keine gebündelten Tracks:** aus der Session waren keine Stücke mit eindeutig dokumentierter CC0-Lizenz beschaffbar (Netz nur Paketquellen/GitHub). Fred legt eigene Tracks in die Ordner (README beschreibt, wie und wo CC0-Musik zu finden ist). Mögliche Ergänzungen: kuratiertes CC0-Paket als optionaler Download (ZIP mit `LIZENZEN.txt` je Track, entpacken in den Musikordner), Musikwechsel bei Kampfbeginn (Alt+K), Stimmung auch an Orten, Geräuschkulissen (mehrere Spuren gleichzeitig).
 
 ### 4.5 Kleinere Optimierungen
 - Initiative: Im Tracker anzeigen, unter welchem Namen die Spieler einen NPC sehen („Unbekannte Gestalt“), und den NPC dort direkt als bekannt/Gegner-Vorlage markieren können.
@@ -119,15 +120,15 @@ Lizenzfreie Hintergrundmusik passend zur Stimmung (Kampf, Taverne, Dungeon, Wild
 
 ## 6. Wichtige Dateien
 
-- Backend: `app/routers/{rules,combat,search,player,handouts,tags,timeline,graph,campaign_io}.py`, `app/services/{indexing,combat,ingame_dates,campaign_io,campaign_markdown}.py`, `app/models/{rules,combat}.py`, Migrationen `alembic/versions/20261201_*`.
-- Frontend: `src/rules/*` (Daten, Suche, Hausregeln, Kreatur→NPC, Labels), `src/components/rules/*`, `src/components/InitiativeTracker.tsx`, `src/components/PlayerView.tsx`, `src/components/PlayerContent.tsx`, `src/components/PresentButton.tsx`, `src/components/PlayerModeBanner.tsx`, `src/pages/handouts/*`, `src/pages/SessionModePage.tsx`, `src/pages/{TagsPage,TimelinePage,GraphPage}.tsx`, `src/components/{TagEditor,CampaignImport}.tsx`, `src/lib/{graph,timeline}.ts`.
+- Backend: `app/routers/{rules,combat,search,player,handouts,tags,timeline,graph,campaign_io,music}.py`, `app/services/{indexing,combat,ingame_dates,campaign_io,campaign_markdown,music}.py`, `app/models/{rules,combat}.py`, Migrationen `alembic/versions/20261201_*`.
+- Frontend: `src/rules/*` (Daten, Suche, Hausregeln, Kreatur→NPC, Labels), `src/components/rules/*`, `src/components/InitiativeTracker.tsx`, `src/components/PlayerView.tsx`, `src/components/PlayerContent.tsx`, `src/components/PresentButton.tsx`, `src/components/PlayerModeBanner.tsx`, `src/pages/handouts/*`, `src/pages/SessionModePage.tsx`, `src/pages/{TagsPage,TimelinePage,GraphPage}.tsx`, `src/components/{TagEditor,CampaignImport}.tsx`, `src/lib/{graph,timeline,music}.ts`, `src/components/music/*`, `src/hooks/{useMusicHotkeys,useSceneMusic}.ts`.
 - Doku: `docs/ARCHITEKTUR.md` (§4 Regelwerk, §5 Roadmap), README, diese Datei.
 
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 84 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 181 Tests
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 90 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 201 Tests
 cd frontend && pnpm gen:api   # nach API-Änderungen, schema.ts mitcommitten
 ```
 

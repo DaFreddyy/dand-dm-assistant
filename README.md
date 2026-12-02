@@ -58,7 +58,31 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Phase 2 – Begegnungsgedächtnis: Sitzungen, Begegnungen (Alt+I), Haltungen, offene Fäden, @-Verweise, Volltextsuche
 - [x] Phase 3 – Orte als Baum mit Hinweisen (SG), Karten mit Pins und Fog of War, Spieleransicht (F9, Präsentationsfenster, Alt+B Schwarzbild)
 - [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (Regeln 2024), Quests, Belohnungen, Sitzungsmodus
-- [x] Phase 5 – Vollausbau: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC, Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste der In-Game-Daten, Beziehungsgraph, Kampagnen-Import/-Export (ZIP/JSON) und Markdown-Export; offen nur die optionalen KI-Hilfen
+- [x] Phase 5 – Vollausbau: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC, Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste der In-Game-Daten, Beziehungsgraph, Kampagnen-Import/-Export (ZIP/JSON) und Markdown-Export, Stimmungsmusik (Alt+M); offen nur die optionalen KI-Hilfen
+
+## Stimmungsmusik
+Hintergrundmusik nach Stimmung (Kampf, Taverne, Dungeon, Wildnis …) – komplett offline aus einem Ordner auf deinem Rechner. **Die exe enthält keine Musik** (bleibt klein); du legst deine eigenen Tracks hinein.
+
+**Musik hinzufügen**
+1. Seitenleiste → **Musik** → **Ordner öffnen**. Standardordner: `%APPDATA%\DM-Assistent\musik` mit den Unterordnern `Kampf`, `Bosskampf`, `Taverne`, `Stadt`, `Wildnis`, `Dungeon`, `Spannung`, `Rast`.
+2. Musikdateien (MP3, OGG, Opus, M4A, WAV, FLAC) in den passenden Unterordner kopieren – Unterordner darin sind erlaubt. **Jeder weitere Unterordner wird eine eigene Stimmung** (z. B. `Meer`, `Feywild`).
+3. Im Musik-Feld **Neu einlesen** klicken.
+
+Musik liegt woanders (z. B. `D:\Musik\DnD`)? → **Ordner ändern…** und den Pfad eintragen (leer = wieder Standardordner). Auch dort gilt: Unterordner = Stimmungen.
+
+**Bedienen:** Stimmung anklicken → die Musik blendet weich über (Dauer einstellbar, 0–10 s), Titel einer Stimmung laufen gemischt hintereinander. In einer Szene lässt sich unter **Stimmungsmusik** eine Stimmung hinterlegen; wird die Szene im Sitzungsmodus aktiv, wechselt die Musik automatisch (abschaltbar: „Szenen wechseln die Musik“). Der Sitzungsmodus hat zusätzlich eine kompakte Musikleiste.
+
+| Kürzel | Wirkung |
+|---|---|
+| `Alt+M` | Start / Pause (ohne laufenden Titel: zuletzt gewählte Stimmung) |
+| `Alt+1` … `Alt+9` | Stimmung 1–9 (Reihenfolge wie im Musik-Feld, leere Ordner zählen nicht) |
+| `Alt+0` | Musik ausblenden |
+| `Alt+.` | nächster Titel |
+| `Alt+↑` / `Alt+↓` | lauter / leiser |
+
+Die Kürzel wirken überall, auch in der Spieleransicht (F9). Das Präsentationsfenster spielt keine Musik – sie kommt aus dem DM-Fenster.
+
+**Lizenzen:** Verwende nur Musik, die du nutzen darfst – z. B. CC0/gemeinfreie Stücke (auf OpenGameArt.org oder Freesound.org nach Lizenz „CC0“ filtern) oder Musik, die du gekauft hast. Lege die Lizenz am besten als Textdatei neben die Tracks; CC-BY-Stücke nur mit Namensnennung verwenden. Mitgeliefert wird bewusst nichts, damit Lizenzlage und exe-Größe sauber bleiben.
 
 ## Regeldaten & Lizenz
 Das Regelwerk (Modul „Regeln“, `Alt+R`) stammt aus dem Repo [dand-rule-assistant](https://github.com/DaFreddyy/dand-rule-assistant) und wird mit `cd frontend && pnpm sync:rules <pfad-zum-regel-repo>` aktualisiert. Quellen und Bereinigungen: `frontend/src/rules/srd/QUELLEN.md`.
