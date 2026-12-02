@@ -59,6 +59,25 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Phase 3 – Orte als Baum mit Hinweisen (SG), Karten mit Pins und Fog of War, Spieleransicht (F9, Präsentationsfenster, Alt+B Schwarzbild)
 - [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (Regeln 2024), Quests, Belohnungen, Sitzungsmodus
 - [x] Phase 5 – Vollausbau: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC, Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste der In-Game-Daten, Beziehungsgraph, Kampagnen-Import/-Export (ZIP/JSON) und Markdown-Export, Stimmungsmusik (Alt+M), Stat-Vorlagen für NPCs/Monster (auf NPCs ziehen, Werte erben und einzeln anpassen) und Zustände wie „Verletzt“ oder „Elite“ je Gegnergruppe in Szenen; offen nur die optionalen KI-Hilfen
+- [ ] Kampfkarte mit Battlemap: Figuren platzieren und ziehen, Raster, Lineal ✅ · Spieleransicht der Karte · Wirkungsbereiche und Nebel-Werkzeug
+
+## Kampfkarte (Battlemap)
+Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf beginnen – die App wechselt auf die **Kampfkarte** (`/kampf`, auch über die Seitenleiste). Die Karte der Szene ist schon eingestellt; oben lässt sie sich wechseln. Die Karte braucht ein Raster (Karten → Karte öffnen → „Feld (px)“).
+
+- Figuren aus der Leiste „Nicht auf der Karte“ auf die Karte ziehen (Doppelklick: in die Mitte, „Alle platzieren“: alle auf einmal). Große Kreaturen belegen 2×2, riesige 3×3, gigantische 4×4 Felder – die Größe kommt aus dem NPC bzw. der Vorlage (SRD-Kreaturen bringen sie mit) und lässt sich an der Figur ändern.
+- Ziehen rastet am Raster ein und zeigt die Strecke und die Bewegungsrate („6 / 9 m“). Regeln 2024: **jedes Feld 1,5 m, auch diagonal**.
+- Die ausgewählte Figur zeigt den Abstand zum Mauszeiger (von Kante zu Kante).
+- Rechts der Initiative-Tracker; ein Klick auf den Namen wählt die Figur auf der Karte. Am Zug ist, wer den farbigen Ring trägt.
+- Der Ring um eine Figur zeigt die TP (nur für dich); blau = Spielercharakter, rot = NPC, gestrichelt = verborgen.
+
+| Kürzel | Wirkung |
+|---|---|
+| Alt+K | Spieltisch ↔ Kampfkarte (am Spieltisch ohne Kampf: Kampf beginnen) |
+| Pfeiltasten | ausgewählte Figur ein Feld bewegen (Umschalt = 2 Felder) |
+| Strg+Z | letzte Bewegung zurück |
+| M | Lineal an/aus (oder mit der rechten Maustaste ziehen) |
+| Esc | Ziehen/Lineal abbrechen, Auswahl aufheben |
+| Mausrad / Ziehen auf freier Fläche | zoomen / Karte verschieben |
 
 ## Stimmungsmusik
 Hintergrundmusik nach Stimmung (Kampf, Taverne, Dungeon, Wildnis …) – komplett offline aus einem Ordner auf deinem Rechner. **Die exe enthält keine Musik** (bleibt klein); du legst deine eigenen Tracks hinein.

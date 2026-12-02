@@ -70,7 +70,13 @@ Mit Fred am 2026-12-02 abgestimmt: zuerst Updates, dann Kampfoberfläche, dann W
 
 **Freds Wunsch (wörtlich):** *„eine vernünftige Kampfoberfläche auch mit der Möglichkeit, Karten drunterzulegen, damit ich weiß, wer wo steht und wie die Abstände sind, auf der ich die Figuren auch bewegen kann“*.
 
-**Vor dem Start mit Fred klären** (AskUserQuestion, eine Runde):
+**Stand:** (a) Schema + Platzieren/Bewegen + Raster/Lineal ✅ (PR „Kampfkarte: Battlemap mit Figuren“). Weiter mit (b) Spieleransicht, dann (c) Wirkungsbereiche + Nebel-Werkzeug. Details zur Umsetzung: `ARCHITEKTUR.md` §5.
+
+**Mit Fred geklärt (2026-12-02):** eigene Seite `/kampf` · jedes Feld 1,5 m, auch diagonal · nur der DM bewegt, Spieler sehen live · Spieler sehen bei Gegnern höchstens „schwer verletzt“ ab ≤ ½ TP, nie Zahlen.
+
+**Abweichungen in (a):** Position als `col`/`row` (beide NULL = nicht platziert) statt zusätzlichem `placed`-Flag. Größe als eigenes Feld `size` an NPC/Vorlage/Teilnehmer.
+
+~~Vor dem Start mit Fred klären~~ (erledigt, siehe oben):
 1. Wo lebt die Oberfläche: eigene Seite `/kampf` (Vollbild, Tracker als Seitenleiste) **oder** großer Bereich im Sitzungsmodus? Empfehlung: eigene Seite, aus dem Sitzungsmodus per Knopf/Kürzel erreichbar.
 2. Diagonalen: Regeln 2024 = jedes Feld 1,5 m (Empfehlung). Alternative als Hausregel: 1,5/3 m im Wechsel.
 3. Sollen die Spieler ihre Figuren selbst bewegen können? Empfehlung: nein, DM bewegt; Spieler sehen live.
