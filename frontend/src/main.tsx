@@ -17,6 +17,7 @@ import { PresentationPage } from '@/components/PlayerView'
 import { AdventureDetailPage, AdventureListPage } from '@/pages/adventures/AdventurePages'
 import { QuestDetailPage, QuestListPage } from '@/pages/adventures/QuestPages'
 import { HandoutDetailPage, HandoutListPage } from '@/pages/handouts/HandoutPages'
+import { TemplateDetailPage, TemplateListPage } from '@/pages/templates/TemplatePages'
 import { ScenePage } from '@/pages/adventures/ScenePage'
 import { GraphPage } from '@/pages/GraphPage'
 import { RulesPage } from '@/pages/RulesPage'
@@ -61,6 +62,8 @@ const router = createBrowserRouter([
       { path: 'quests/:id', element: <QuestDetailPage /> },
       { path: 'handouts', element: <HandoutListPage /> },
       { path: 'handouts/:id', element: <HandoutDetailPage /> },
+      { path: 'vorlagen', element: <TemplateListPage /> },
+      { path: 'vorlagen/:id', element: <TemplateDetailPage /> },
       { path: 'regeln', element: <RulesPage /> },
       { path: 'tags', element: <TagsPage /> },
       { path: 'zeitleiste', element: <TimelinePage /> },

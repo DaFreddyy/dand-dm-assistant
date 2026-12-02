@@ -186,6 +186,7 @@ export type EntityKind =
   | 'scenes'
   | 'quests'
   | 'handouts'
+  | 'stat-templates'
 
 /** Papierkorb: Löschen ist weich und lässt sich rückgängig machen. */
 export function useTrash(kind: EntityKind) {

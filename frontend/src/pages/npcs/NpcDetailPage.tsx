@@ -1,13 +1,18 @@
-import { Eye, Plus } from 'lucide-react'
+import { Eye, LayoutTemplate, Link2, Link2Off, Plus, RotateCcw, Save } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { type NPC, type NPCPatch, useFactions, useNpc, useUpdateNpc } from '@/api/entities'
-import { ActionsEditor } from '@/components/ActionsEditor'
 import { RichTextField } from '@/components/RichText'
 import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { Badge, EntityHeader } from '@/components/EntityHeader'
 import { PresentButton } from '@/components/PresentButton'
-import { NumberField, SectionTabs, TextField, Toggle } from '@/components/fields'
+import { SectionTabs, TextField, Toggle } from '@/components/fields'
 import { StatBlock } from '@/components/StatBlock'
+import { type Inheritance, StatFields } from '@/components/StatFields'
+import { TemplatePalette } from '@/components/TemplateDnD'
+import { useApplyTemplate, useTemplateDrop } from '@/hooks/useTemplateDrop'
+import { useDetachTemplate, useNpcToTemplate, useStatTemplate, useStatTemplates } from '@/api/statTemplates'
+import { useToasts } from '@/stores/toast'
 import { AttitudeHistory } from '@/components/AttitudeHistory'
 import { LocationSelect } from '@/components/LocationSelect'
 import { AttitudeMatrix } from '@/components/AttitudeMatrix'
@@ -17,7 +22,8 @@ import { useCapture } from '@/stores/capture'
 import { useEntityDraft } from '@/hooks/useEntityDraft'
 import { useSection } from '@/hooks/useSection'
 import { useTab } from '@/hooks/useTab'
-import { ABILITIES, formatBonus, modifier, NPC_STATUS, type NpcStatus } from '@/lib/dnd'
+import { NPC_STATUS, type NpcStatus } from '@/lib/dnd'
+import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
 
 export function NpcDetailPage() {
@@ -25,7 +31,8 @@ export function NpcDetailPage() {
   const { data: npc, isError } = useNpc(id)
   if (isError) return <div className="p-8 text-muted">NPC nicht gefunden.</div>
   if (!npc) return null
-  return <NpcEditor key={npc.id} npc={npc} />
+  // Neu aufbauen, wenn sich die Vorlage ändert – dann gelten andere Werte
+  return <NpcEditor key={`${npc.id}:${npc.template_id ?? ''}`} npc={npc} />
 }
 
 const SECTIONS = ['rollenspiel', 'werte', 'begegnungen', 'geheim', 'spieler'] as const
@@ -37,7 +44,20 @@ function NpcEditor({ npc }: { npc: NPC }) {
   const cid = useApp((s) => s.campaignId)!
   const update = useUpdateNpc(npc.id)
   const { data: factions = [] } = useFactions(cid)
-  const { draft, set, state } = useEntityDraft<NPC>(npc, (patch) => update.mutateAsync(patch as NPCPatch))
+  const { draft, set, replace, state, flush } = useEntityDraft<NPC>(npc, (patch) => update.mutateAsync(patch as NPCPatch))
+  const { data: template } = useStatTemplate(npc.template_id)
+  const inheritance: Inheritance | undefined =
+    template && npc.template_id
+      ? {
+          template,
+          inherited: new Set(npc.inherited ?? []),
+          onReset: async (key) => {
+            await flush()
+            replace(key, template[key] as never)
+            await update.mutateAsync({ [key]: null } as NPCPatch)
+          },
+        }
+      : undefined
   const [section, setSection] = useSection<Section>(SECTIONS, 'rollenspiel')
   const openCapture = useCapture((s) => s.openCapture)
   useTab(draft.name)
@@ -80,7 +100,14 @@ function NpcEditor({ npc }: { npc: NPC }) {
         badges={
           <>
             <Badge className={status.className}>{status.label}</Badge>
-            {draft.is_generic && <Badge>Gegner-Vorlage</Badge>}
+            {draft.is_generic && <Badge>Gegnertyp</Badge>}
+            {npc.template_name && npc.template_id && (
+              <Link to={`/vorlagen/${npc.template_id}`}>
+                <Badge className="hover:border-accent">
+                  <LayoutTemplate className="mr-1 size-3" /> Vorlage: {npc.template_name}
+                </Badge>
+              </Link>
+            )}
             {draft.known_to_players && (
               <Badge className="border-accent/40 text-accent">
                 <Eye className="mr-1 size-3" /> den Spielern bekannt
@@ -133,7 +160,7 @@ function NpcEditor({ npc }: { npc: NPC }) {
         </div>
         <div className="flex items-end pb-2">
           <Toggle
-            label="Gegner-Vorlage"
+            label="Gegnertyp"
             hint="z. B. „Bandit“ – mehrfach einsetzbar"
             checked={draft.is_generic ?? false}
             onChange={(v) => set('is_generic', v)}
@@ -170,38 +197,8 @@ function NpcEditor({ npc }: { npc: NPC }) {
       {section === 'werte' && (
         <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
           <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <NumberField label="RK" value={draft.ac} onChange={(v) => set('ac', v)} min={0} max={40} />
-              <NumberField label="TP" value={draft.hp_max} onChange={(v) => set('hp_max', v)} min={0} />
-              <TextField label="Bewegung" value={draft.speed} onChange={(v) => set('speed', v)} placeholder="9 m, Klettern 6 m" />
-              <TextField label="HG" value={draft.challenge} onChange={(v) => set('challenge', v)} placeholder="1/2" />
-            </div>
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-              {ABILITIES.map((a) => {
-                const key = `${a.key}_score` as const
-                return (
-                  <NumberField
-                    key={a.key}
-                    label={a.short}
-                    value={draft[key]}
-                    onChange={(v) => set(key, v)}
-                    min={1}
-                    max={30}
-                    hint={draft[key] != null ? formatBonus(modifier(draft[key])) : undefined}
-                  />
-                )
-              })}
-            </div>
-            <TextField
-              label="Wichtige Boni"
-              value={draft.key_bonuses}
-              onChange={(v) => set('key_bonuses', v)}
-              placeholder="Heimlichkeit +6, Täuschung +5, Resistenz gegen Gift"
-            />
-            <div>
-              <Label>Angriffe & Fähigkeiten</Label>
-              <ActionsEditor actions={draft.actions ?? []} onChange={(v) => set('actions', v)} />
-            </div>
+            <TemplateLink npc={npc} flush={flush} />
+            <StatFields values={draft} set={(k, v) => set(k, v as never)} inheritance={inheritance} />
           </div>
           <div className="lg:sticky lg:top-4 lg:self-start">
             <Label>Vorschau</Label>
@@ -254,6 +251,95 @@ function NpcEditor({ npc }: { npc: NPC }) {
           />
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * Vorlage des NPCs: verknüpfen (auswählen, anklicken oder hierher ziehen), lösen oder die eigenen
+ * Werte als neue Vorlage speichern.
+ */
+function TemplateLink({ npc, flush }: { npc: NPC; flush: () => Promise<void> }) {
+  const cid = useApp((s) => s.campaignId)
+  const { data: templates = [] } = useStatTemplates(cid)
+  const apply = useApplyTemplate()
+  const detach = useDetachTemplate()
+  const toTemplate = useNpcToTemplate()
+  const toast = useToasts((s) => s.show)
+  const [picking, setPicking] = useState(false)
+
+  async function link(templateId: number) {
+    await flush()
+    setPicking(false)
+    await apply(npc, templateId)
+  }
+  const drop = useTemplateDrop((id) => void link(id))
+
+  return (
+    <div
+      {...drop.props}
+      className={cn(
+        'rounded-lg border border-dashed p-3 text-sm transition-colors',
+        drop.over ? 'border-accent bg-accent/10' : 'border-border',
+      )}
+    >
+      {npc.template_id ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <LayoutTemplate className="size-4 text-accent" />
+          <span>
+            Werte aus der Vorlage{' '}
+            <Link to={`/vorlagen/${npc.template_id}`} className="font-semibold text-accent hover:underline">
+              {npc.template_name}
+            </Link>
+            <span className="text-muted">
+              . Kursive Werte <Link2 className="inline size-3" /> kommen aus der Vorlage; was du änderst, gilt nur für diesen NPC (
+              <RotateCcw className="inline size-3" /> setzt zurück).
+            </span>
+          </span>
+          <div className="ml-auto flex gap-1">
+            <Button size="sm" variant="ghost" onClick={() => setPicking((p) => !p)}>
+              Andere Vorlage
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              title="Werte fest übernehmen – spätere Änderungen an der Vorlage wirken dann nicht mehr"
+              onClick={async () => {
+                await flush()
+                await detach.mutateAsync(npc.id)
+                toast('Von der Vorlage gelöst – die Werte bleiben erhalten')
+              }}
+            >
+              <Link2Off className="size-4" /> Lösen
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <LayoutTemplate className="size-4 text-muted" />
+          <span className="text-muted">
+            {drop.over ? 'Loslassen, um die Vorlage anzuwenden' : 'Vorlage hierher ziehen oder auswählen – die Werte bleiben anpassbar.'}
+          </span>
+          <div className="ml-auto flex gap-1">
+            <Button size="sm" onClick={() => setPicking((p) => !p)} disabled={templates.length === 0 && !picking}>
+              Vorlage wählen
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              title="Diese Werte als neue Vorlage speichern und den NPC damit verknüpfen"
+              onClick={async () => {
+                await flush()
+                const t = await toTemplate.mutateAsync(npc.id)
+                toast(`Vorlage „${t.name}“ angelegt`)
+              }}
+            >
+              <Save className="size-4" /> Als Vorlage speichern
+            </Button>
+          </div>
+        </div>
+      )}
+      {picking && <TemplatePalette className="mt-3" onPick={(t) => void link(t.id)} />}
     </div>
   )
 }

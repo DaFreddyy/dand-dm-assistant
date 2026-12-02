@@ -48,6 +48,7 @@ export function NumberField({
   max,
   className,
   hint,
+  placeholder,
 }: {
   label: string
   value: number | null | undefined
@@ -56,6 +57,7 @@ export function NumberField({
   max?: number
   className?: string
   hint?: ReactNode
+  placeholder?: string
 }) {
   const id = useId()
   return (
@@ -68,6 +70,7 @@ export function NumberField({
         min={min}
         max={max}
         value={value ?? ''}
+        placeholder={placeholder}
         onChange={(e) => {
           const raw = e.target.value
           if (raw === '') return onChange(null)

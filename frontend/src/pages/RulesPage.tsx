@@ -1,4 +1,4 @@
-import { CreatureToNpcButton } from '@/components/rules/CreatureToNpcButton'
+import { CreatureToNpcButton, CreatureToTemplateButton } from '@/components/rules/CreatureToNpcButton'
 import { useSearchParams } from 'react-router'
 import { RuleBrowser } from '@/components/rules/RuleBrowser'
 
@@ -9,7 +9,12 @@ export function RulesPage() {
     <RuleBrowser
       initialRuleId={params.get('id')}
       className="h-full"
-      cardActions={(rule) => <CreatureToNpcButton rule={rule} />}
+      cardActions={(rule) => (
+        <>
+          <CreatureToNpcButton rule={rule} />
+          <CreatureToTemplateButton rule={rule} />
+        </>
+      )}
     />
   )
 }
