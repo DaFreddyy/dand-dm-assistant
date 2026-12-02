@@ -11,6 +11,7 @@ from app.config import Settings, get_settings
 from app.db import get_session, init_engine
 from app.routers import (
     adventures,
+    campaign_io,
     campaigns,
     characters,
     combat,
@@ -57,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Health(status="ok", version=APP_VERSION)
 
     app.include_router(campaigns.router)
+    app.include_router(campaign_io.router)
     app.include_router(media.router)
     app.include_router(characters.router)
     app.include_router(memory.router)
