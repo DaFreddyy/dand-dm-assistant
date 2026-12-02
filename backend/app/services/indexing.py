@@ -22,6 +22,7 @@ from app.models import (
     Faction,
     GameMap,
     GameSession,
+    Handout,
     HouseRule,
     Interaction,
     Location,
@@ -44,6 +45,7 @@ ENTITY_TYPES = {
     "scene",
     "quest",
     "house_rule",
+    "handout",
 }
 SCENE_TYPE_LABELS = {
     "combat": "Kampf",
@@ -197,6 +199,10 @@ SPECS: dict[type, tuple[str, Spec]] = {
     HouseRule: (
         "house_rule",
         Spec(lambda o: o.title, lambda o: "Hausregel", ("summary", "details")),
+    ),
+    Handout: (
+        "handout",
+        Spec(lambda o: o.title, lambda o: "Handout", ("text", "dm_notes")),
     ),
     Thread: (
         "thread",
