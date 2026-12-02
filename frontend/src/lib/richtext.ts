@@ -21,6 +21,7 @@ export type EntityType =
   | 'handout'
   | 'timeline_event'
   | 'stat_template'
+  | 'random_table'
 
 export interface Segment {
   text?: string
@@ -120,6 +121,8 @@ export function entityPath(type: string, id: string | number): string | null {
       return `/zeitleiste?ereignis=${id}`
     case 'stat_template':
       return `/vorlagen/${id}`
+    case 'random_table':
+      return `/tabellen/${id}`
     case 'thread':
       return `/gedaechtnis#faeden`
     default:
@@ -143,4 +146,5 @@ export const ENTITY_LABEL: Record<EntityType, string> = {
   handout: 'Handout',
   timeline_event: 'Ereignis',
   stat_template: 'Vorlage',
+  random_table: 'Zufallstabelle',
 }

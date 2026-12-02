@@ -22,6 +22,7 @@ const ROUTES: [RegExp, SearchHit['type']][] = [
   [/^\/quests\/(\d+)/, 'quest'],
   [/^\/handouts\/(\d+)/, 'handout'],
   [/^\/vorlagen\/(\d+)/, 'stat_template'],
+  [/^\/tabellen\/(\d+)/, 'random_table'],
 ]
 
 function currentEntity(pathname: string): { type: SearchHit['type']; id: number } | null {

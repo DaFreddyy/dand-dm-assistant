@@ -1,5 +1,7 @@
 """Phase 4: Abenteuer, Szenen, Quests, Belohnungen und „Sitzung abschließen“."""
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -35,6 +37,7 @@ from app.schemas import (
     QuestOut,
     QuestStatus,
     QuestUpdateIn,
+    QuickNoteIn,
     RewardCreate,
     RewardOut,
     RewardUpdate,
@@ -410,6 +413,21 @@ def update_reward(
 @router.delete("/api/rewards/{reward_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_reward(reward_id: int, session: Session = Depends(get_session)) -> None:
     crud.soft_delete(session, crud.get_or_404(session, Reward, reward_id))
+
+
+# ------------------------------------------------------------------ Schnellnotiz
+
+
+@router.post("/api/sessions/{session_id}/quick-note", response_model=SessionOut)
+def quick_note(
+    session_id: int, body: QuickNoteIn, session: Session = Depends(get_session)
+) -> GameSession:
+    """Hängt „[HH:MM] Text“ an die Sitzungsnotizen an (serverseitig, damit nichts verloren geht)."""
+    game_session = crud.get_or_404(session, GameSession, session_id)
+    line = f"[{datetime.now().strftime('%H:%M')}] {body.text.strip()}"
+    game_session.notes = "\n".join(x for x in (game_session.notes, line) if x)
+    session.commit()
+    return game_session
 
 
 # ------------------------------------------------------------------ Rast

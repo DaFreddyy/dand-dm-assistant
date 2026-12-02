@@ -31,6 +31,7 @@ FOLDERS = {
     "handout": "Handouts",
     "timeline_event": "Ereignisse",
     "stat_template": "Vorlagen",
+    "random_table": "Zufallstabellen",
 }
 COLLECTED = {"interaction": "Begegnungen", "thread": "Offene Fäden"}
 FIELD_LABELS = {
@@ -48,6 +49,7 @@ FIELD_LABELS = {
     "description": "Beschreibung",
     "summary": "Zusammenfassung",
     "notes": "Notizen",
+    "entries": "Einträge",
     "details": "Details",
     "read_aloud": "Vorlesetext",
     "visible_details": "Sichtbare Details",
