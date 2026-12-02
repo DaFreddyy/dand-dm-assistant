@@ -23,12 +23,17 @@ const base = {
   portrait_media_id: null,
   initiative_bonus: 0,
   name_visible_to_players: true,
+  col: null,
+  row: null,
+  size: 'medium' as const,
+  speed: null,
 }
 const combat: Combat = {
   id: 1,
   campaign_id: 1,
   session_id: null,
   scene_id: null,
+  map_id: null,
   status: 'active',
   round: 2,
   current_id: 11,

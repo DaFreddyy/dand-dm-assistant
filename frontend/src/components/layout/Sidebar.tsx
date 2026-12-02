@@ -1,4 +1,4 @@
-import { Moon, MonitorPlay, MonitorUp, Plus, Radio, Search, Sun } from 'lucide-react'
+import { Moon, MonitorPlay, MonitorUp, Plus, Radio, Search, Sun, Swords } from 'lucide-react'
 import { openPresentationWindow, usePlayerState } from '@/api/world'
 import { useState } from 'react'
 import { NavLink } from 'react-router'
@@ -104,6 +104,15 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
         >
           <Radio className="size-4" />
           Sitzungsmodus
+        </NavLink>
+        <NavLink
+          to="/kampf"
+          className={({ isActive }) =>
+            cn('flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg', isActive && 'bg-panel-2 text-fg')
+          }
+        >
+          <Swords className="size-4" />
+          Kampfkarte
         </NavLink>
         <button
           onClick={toggleTheme}

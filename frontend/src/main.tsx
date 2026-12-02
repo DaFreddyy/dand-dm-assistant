@@ -21,6 +21,7 @@ import { TemplateDetailPage, TemplateListPage } from '@/pages/templates/Template
 import { ScenePage } from '@/pages/adventures/ScenePage'
 import { GraphPage } from '@/pages/GraphPage'
 import { RulesPage } from '@/pages/RulesPage'
+import { BattlePage } from '@/pages/BattlePage'
 import { SessionModePage } from '@/pages/SessionModePage'
 import { TagsPage } from '@/pages/TagsPage'
 import { TimelinePage } from '@/pages/TimelinePage'
@@ -68,6 +69,7 @@ const router = createBrowserRouter([
       { path: 'tags', element: <TagsPage /> },
       { path: 'zeitleiste', element: <TimelinePage /> },
       { path: 'spieltisch', element: <SessionModePage /> },
+      { path: 'kampf', element: <BattlePage /> },
       { path: '*', element: <PlaceholderPage /> },
     ],
   },
