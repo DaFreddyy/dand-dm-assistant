@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
   map: null as object | null,
   patch: [] as unknown[],
   update: [] as unknown[],
+  mapPatch: [] as unknown[],
+  present: [] as unknown[],
 }))
 
 vi.mock('@/api/combat', () => ({
@@ -28,6 +30,13 @@ vi.mock('@/api/world', () => ({
     ],
   }),
   useMap: () => ({ data: state.map, isError: false }),
+  useUpdateMap: () => ({ mutate: (b: unknown) => state.mapPatch.push(b) }),
+  usePresent: () => ({ mutate: (b: unknown) => state.present.push(b), isPending: false }),
+  usePresentationTarget: () => ({ data: { mode: 'blank', version: 0 } }),
+  isPresented: () => false,
+}))
+vi.mock('@/components/battle/BattleMap', () => ({
+  BattleMap: ({ tools }: { tools: React.ReactNode }) => <div data-testid="battle-map">{tools}</div>,
 }))
 vi.mock('@/components/InitiativeTracker', () => ({
   InitiativeTracker: ({ onSelect }: { onSelect: (id: number) => void }) => (
@@ -76,11 +85,28 @@ beforeEach(() => {
     map: null,
     patch: [],
     update: [],
+    mapPatch: [],
+    present: [],
   })
 })
 afterEach(cleanup)
 
 describe('BattlePage', () => {
+  it('zeigt die Kampfkarte den Spielern', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: /Spielern zeigen/ }))
+    expect(state.present).toEqual([{ mode: 'battle', campaign_id: 1 }])
+  })
+
+  it('schaltet den Nebel und weist auf fehlende Aufdeckung hin', () => {
+    state.combat = { ...state.combat!, map_id: 3 }
+    state.map = { id: 3, name: 'Höhle', media_id: 1, width: 500, height: 500, grid_size_px: 50, fog_enabled: true, reveals: [] }
+    renderPage()
+    expect(screen.getByText(/Noch nichts aufgedeckt/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Nebel' }))
+    expect(state.mapPatch).toEqual([{ fog_enabled: false }])
+  })
+
   it('verweist ohne laufenden Kampf auf den Spieltisch', () => {
     state.combat = null
     renderPage()

@@ -1027,6 +1027,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/player/token-image/{combatant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Player Token Image
+         * @description Porträt einer Figur der gezeigten Kampfkarte – nur sichtbare SC und bekannte NPCs.
+         */
+        get: operations["player_token_image_api_player_token_image__combatant_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/player/initiative": {
         parameters: {
             query?: never;
@@ -3563,6 +3583,14 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** PlayerBattle */
+        PlayerBattle: {
+            /** Round */
+            round: number;
+            map: components["schemas"]["PlayerMap"] | null;
+            /** Tokens */
+            tokens: components["schemas"]["PlayerToken"][];
+        };
         /**
          * PlayerCombatant
          * @description Für die Spieler: keine TP, keine Notizen, verdeckte Teilnehmer fehlen ganz.
@@ -3676,17 +3704,49 @@ export interface components {
             text: string;
         };
         /**
+         * PlayerToken
+         * @description Figur auf der Spieler-Battlemap: keine TP-Zahlen, keine Notizen, verdeckte fehlen ganz.
+         */
+        PlayerToken: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Is Pc */
+            is_pc: boolean;
+            /** Col */
+            col: number;
+            /** Row */
+            row: number;
+            /**
+             * Size
+             * @enum {string}
+             */
+            size: "tiny" | "small" | "medium" | "large" | "huge" | "gargantuan";
+            /** Current */
+            current: boolean;
+            /** Defeated */
+            defeated: boolean;
+            /** Badly Hurt */
+            badly_hurt: boolean;
+            /** Conditions */
+            conditions: string[];
+            /** Has Portrait */
+            has_portrait: boolean;
+        };
+        /**
          * PresentIn
          * @description Was der DM zeigen will. Je Modus genügt eine Angabe:
          *     map → map_id · portrait → npc_id oder pc_id · read_aloud → location_id oder text (+ title)
-         *     · handout → handout_id · quests → quest_id (eine Quest) oder campaign_id (alle aktiven).
+         *     · handout → handout_id · quests → quest_id (eine Quest) oder campaign_id (alle aktiven)
+         *     · battle → campaign_id (Kampfkarte des laufenden Kampfes).
          */
         PresentIn: {
             /**
              * Mode
              * @enum {string}
              */
-            mode: "blank" | "map" | "portrait" | "read_aloud" | "handout" | "quests";
+            mode: "blank" | "map" | "portrait" | "read_aloud" | "handout" | "quests" | "battle";
             /** Map Id */
             map_id?: number | null;
             /** Npc Id */
@@ -3712,13 +3772,14 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "blank" | "map" | "portrait" | "read_aloud" | "handout" | "quests";
+            mode: "blank" | "map" | "portrait" | "read_aloud" | "handout" | "quests" | "battle";
             map?: components["schemas"]["PlayerMap"] | null;
             portrait?: components["schemas"]["PlayerPortrait"] | null;
             read_aloud?: components["schemas"]["PlayerText"] | null;
             handout?: components["schemas"]["PlayerHandout"] | null;
             /** Quests */
             quests?: components["schemas"]["PlayerQuest"][] | null;
+            battle?: components["schemas"]["PlayerBattle"] | null;
             /** Version */
             version: number;
         };
@@ -3731,7 +3792,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "blank" | "map" | "portrait" | "read_aloud" | "handout" | "quests";
+            mode: "blank" | "map" | "portrait" | "read_aloud" | "handout" | "quests" | "battle";
             /** Map Id */
             map_id?: number | null;
             /** Npc Id */
@@ -7719,6 +7780,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    player_token_image_api_player_token_image__combatant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combatant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
