@@ -201,6 +201,8 @@ def _interactions_md(session: Session, campaign_id: int, sessions: dict, links) 
         if (s.id if s else None) != current:
             current = s.id if s else None
             heading = f"Sitzung {s.number}" + (f": {s.title}" if s and s.title else "") if s else ""
+            if lines[-1]:
+                lines.append("")
             lines += [f"## {heading or 'Ohne Sitzung'}", ""]
         meta = " · ".join(x for x in (i.ingame_date, i.place) if x)
         lines.append(f"- {links(i.summary).strip()}" + (f" *({meta})*" if meta else ""))

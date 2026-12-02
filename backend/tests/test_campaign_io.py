@@ -216,4 +216,4 @@ def test_markdown_export(client, campaign):
     assert "Bruder von Nundro" in gundren  # Verweis ins Leere → Text
     assert "Liegend" in gundren and "[[regel" not in gundren
     assert "- [[NPCs/Gundren|Gundren]]" in index
-    assert "## Sitzung 1" in interactions and "[[NPCs/Gundren|Gundren]]" in interactions
+    assert "\n\n## Sitzung 1" in interactions and "[[NPCs/Gundren|Gundren]]" in interactions
