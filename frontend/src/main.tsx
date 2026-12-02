@@ -18,6 +18,7 @@ import { AdventureDetailPage, AdventureListPage } from '@/pages/adventures/Adven
 import { QuestDetailPage, QuestListPage } from '@/pages/adventures/QuestPages'
 import { HandoutDetailPage, HandoutListPage } from '@/pages/handouts/HandoutPages'
 import { ScenePage } from '@/pages/adventures/ScenePage'
+import { GraphPage } from '@/pages/GraphPage'
 import { RulesPage } from '@/pages/RulesPage'
 import { SessionModePage } from '@/pages/SessionModePage'
 import { TagsPage } from '@/pages/TagsPage'
@@ -48,6 +49,7 @@ const router = createBrowserRouter([
       { path: 'sitzungen', element: <SessionListPage /> },
       { path: 'sitzungen/:id', element: <SessionDetailPage /> },
       { path: 'gedaechtnis', element: <MemoryPage /> },
+      { path: 'beziehungen', element: <GraphPage /> },
       { path: 'orte', element: <LocationListPage /> },
       { path: 'orte/:id', element: <LocationDetailPage /> },
       { path: 'karten', element: <MapListPage /> },

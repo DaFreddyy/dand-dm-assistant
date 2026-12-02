@@ -14,6 +14,7 @@ from app.routers import (
     campaigns,
     characters,
     combat,
+    graph,
     handouts,
     media,
     memory,
@@ -68,6 +69,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(search.router)
     app.include_router(tags.router)
     app.include_router(timeline.router)
+    app.include_router(graph.router)
     app.include_router(system.router)
 
     _mount_frontend(app, settings)

@@ -931,3 +931,34 @@ class TimelineEntry(BaseModel):
     sort_key: int | None  # None = Datum nicht erkennbar
     session_id: int | None = None
     session_number: int | None = None
+
+
+# ---------------------------------------------------------------- Phase 5: Beziehungsgraph
+
+GraphNodeType = Literal["pc", "npc", "faction"]
+GraphEdgeKind = Literal["attitude", "member", "met", "mention"]
+
+
+class GraphNode(BaseModel):
+    key: str  # „npc:12“
+    type: GraphNodeType
+    id: int
+    label: str
+    subtitle: str | None = None
+    portrait_media_id: int | None = None
+    inactive: bool = False  # NPC tot/verschwunden, PC ausgeschieden
+    group_attitude: Attitude | None = None  # NPC: aktuelle Haltung zur ganzen Gruppe
+
+
+class GraphEdge(BaseModel):
+    source: str
+    target: str
+    kind: GraphEdgeKind
+    attitude: Attitude | None = None  # bei kind = attitude
+    count: int = 1  # Begegnungen bzw. Erwähnungen
+    label: str | None = None
+
+
+class RelationGraph(BaseModel):
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
