@@ -31,6 +31,7 @@ vi.mock('@/api/world', () => ({
   }),
   useMap: () => ({ data: state.map, isError: false }),
   useUpdateMap: () => ({ mutate: (b: unknown) => state.mapPatch.push(b) }),
+  useMapEditing: () => ({ addReveal: { mutate: vi.fn() }, clearReveals: { mutate: vi.fn() } }),
   usePresent: () => ({ mutate: (b: unknown) => state.present.push(b), isPending: false }),
   usePresentationTarget: () => ({ data: { mode: 'blank', version: 0 } }),
   isPresented: () => false,

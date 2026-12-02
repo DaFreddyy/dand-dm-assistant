@@ -71,14 +71,18 @@ function combatant(id: number, over: Partial<Combatant>): Combatant {
   }
 }
 
-function setup(combatants: Combatant[], selectedId: number | null = null) {
-  const combat = { id: 1, campaign_id: 1, session_id: null, scene_id: null, map_id: 3, status: 'active', round: 1, current_id: null, shown_to_players: false, combatants } as Combat
+function setup(combatants: Combatant[], selectedId: number | null = null, extra: { areas?: Combat['areas']; fog?: boolean } = {}) {
+  const combat = { id: 1, campaign_id: 1, session_id: null, scene_id: null, map_id: 3, status: 'active', round: 1, current_id: null, shown_to_players: false, combatants, areas: extra.areas ?? [] } as Combat
+  const theMap = { ...map, fog_enabled: extra.fog ?? false } as GameMap
   const onMove = vi.fn()
   const onSelect = vi.fn()
-  const view = render(<BattleMap combat={combat} map={map} grid={grid} selectedId={selectedId} onSelect={onSelect} onMove={onMove} />)
-  const rerender = (next: Combatant[], sel: number | null) =>
-    view.rerender(<BattleMap combat={{ ...combat, combatants: next }} map={map} grid={grid} selectedId={sel} onSelect={onSelect} onMove={onMove} />)
-  return { onMove, onSelect, rerender, svg: screen.getByRole('application', { name: 'Kampfkarte' }) }
+  const onAreaCreate = vi.fn()
+  const onAreaDelete = vi.fn()
+  const onReveal = vi.fn()
+  const props = { map: theMap, grid, onSelect, onMove, onAreaCreate, onAreaDelete, onReveal }
+  const view = render(<BattleMap combat={combat} selectedId={selectedId} {...props} />)
+  const rerender = (next: Combatant[], sel: number | null) => view.rerender(<BattleMap combat={{ ...combat, combatants: next }} selectedId={sel} {...props} />)
+  return { onMove, onSelect, onAreaCreate, onAreaDelete, onReveal, rerender, svg: screen.getByRole('application', { name: 'Kampfkarte' }) }
 }
 
 describe('BattleMap', () => {
@@ -158,5 +162,64 @@ describe('BattleMap', () => {
     const { svg } = setup([combatant(1, { col: 0, row: 0, size: 'large' })], 1)
     fireEvent.pointerMove(svg, { ...at(5, 1), pointerId: 1 })
     expect(screen.getByTestId('battle-hud').textContent).toBe('6 m') // Oger belegt 0–1 → 4 Felder bis 5
+  })
+
+  it('platziert einen Kegel: Klick = Ursprung, Ziehen = Richtung, zeigt Betroffene', () => {
+    const { svg, onAreaCreate } = setup([combatant(1, { col: 4, row: 2 }), combatant(2, { col: 2, row: 5 })])
+    act(() => {
+      fireEvent.keyDown(window, { key: 'b' })
+    })
+    expect(screen.getByLabelText('Wirkungsbereich')).toBeTruthy()
+    fireEvent.pointerDown(svg, { ...at(2, 2), button: 0, pointerId: 5 }) // Feldmitte 2,5/2,5
+    fireEvent.pointerMove(svg, { ...at(6, 2), pointerId: 5 }) // nach rechts → 0°
+    expect(screen.getByTestId('area-preview')).toBeTruthy()
+    expect(screen.getByTestId('hit-1')).toBeTruthy() // Figur 1 bei 4,5/2,5 im Kegel
+    expect(screen.queryByTestId('hit-2')).toBeNull()
+    expect(screen.getByTestId('battle-hud').textContent).toBe('Kegel 4,5 m · 1 betroffen')
+    fireEvent.pointerUp(svg, { ...at(6, 2), pointerId: 5 })
+    expect(onAreaCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ shape: 'cone', origin_x: 2.5, origin_y: 2.5, direction: 0, size_m: 4.5, hidden: false, label: null }),
+    )
+    expect(screen.queryByLabelText('Wirkungsbereich')).toBeNull() // Werkzeug wieder aus
+  })
+
+  it('wählt Form, Größe und Name des Bereichs', () => {
+    const { svg, onAreaCreate } = setup([])
+    fireEvent.click(screen.getByRole('button', { name: /Bereich/ }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Kugel' }))
+    fireEvent.change(screen.getByLabelText('Radius in Metern'), { target: { value: '9' } })
+    fireEvent.change(screen.getByLabelText('Name des Bereichs'), { target: { value: 'Feuerball' } })
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.pointerDown(svg, { ...at(5, 5), button: 0, pointerId: 6 })
+    fireEvent.pointerUp(svg, { ...at(5, 5), pointerId: 6 })
+    expect(onAreaCreate).toHaveBeenCalledWith(expect.objectContaining({ shape: 'sphere', size_m: 9, label: 'Feuerball', hidden: true }))
+  })
+
+  it('wählt einen Bereich per Klick und löscht ihn mit Entf', () => {
+    const area = { id: 4, shape: 'sphere', origin_x: 3, origin_y: 3, direction: 0, size_m: 3, width_m: 1.5, color: null, label: 'Feuerball', hidden: false } as const
+    const { onAreaDelete } = setup([combatant(1, { col: 2, row: 2 }), combatant(2, { col: 8, row: 8 })], null, { areas: [area] })
+    fireEvent.pointerDown(screen.getByTestId('area'), { button: 0, pointerId: 1 })
+    expect(screen.getByTestId('hit-1')).toBeTruthy()
+    expect(screen.getByTestId('battle-hud').textContent).toBe('Feuerball · Kugel 3 m · 1 betroffen')
+    fireEvent.keyDown(window, { key: 'Delete' })
+    expect(onAreaDelete).toHaveBeenCalledWith(area)
+  })
+
+  it('deckt Nebel per Rechteck über Felder auf', () => {
+    const { svg, onReveal } = setup([], null, { fog: true })
+    expect(screen.getByTestId('fog-shade')).toBeTruthy()
+    act(() => {
+      fireEvent.keyDown(window, { key: 'n' })
+    })
+    fireEvent.pointerDown(svg, { ...at(3, 1), button: 0, pointerId: 8 })
+    fireEvent.pointerMove(svg, { ...at(1, 2), pointerId: 8 })
+    fireEvent.pointerUp(svg, { ...at(1, 2), pointerId: 8 })
+    // Felder 1–3 × 1–2 → x 50…200 von 1000, y 50…150 von 500
+    expect(onReveal).toHaveBeenCalledWith({ x1: 0.05, y1: 0.1, x2: 0.2, y2: 0.3 })
+  })
+
+  it('zeigt „Aufdecken“ nur bei aktivem Nebel', () => {
+    setup([])
+    expect(screen.queryByRole('button', { name: /Aufdecken/ })).toBeNull()
   })
 })

@@ -26,6 +26,7 @@ const battle: Battle = {
     token,
     { ...token, id: 2, name: 'Unbekannte Gestalt', is_pc: false, col: 4, row: 0, size: 'large', current: false, badly_hurt: true, has_portrait: false },
   ],
+  areas: [{ shape: 'sphere', origin_x: 4, origin_y: 2, direction: 0, size_m: 3, width_m: 1.5, color: '#f97316', label: 'Feuerball' }],
 }
 
 describe('PlayerBattleView', () => {
@@ -37,6 +38,7 @@ describe('PlayerBattleView', () => {
     expect(stranger.textContent).toContain('schwer verletzt')
     expect(stranger.querySelector('image')).toBeNull()
     expect(screen.getByTestId('player-token-1').textContent).not.toContain('schwer verletzt')
+    expect(screen.getByTestId('area').getAttribute('r')).toBe('100') // 3 m = 2 Felder à 50 px
   })
 
   it('zeigt ohne Karte nur die Runde', () => {

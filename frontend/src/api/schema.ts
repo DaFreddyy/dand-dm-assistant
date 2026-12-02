@@ -1225,6 +1225,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/combats/{combat_id}/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Area */
+        post: operations["add_area_api_combats__combat_id__areas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/combat-areas/{area_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Area */
+        delete: operations["remove_area_api_combat_areas__area_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Area */
+        patch: operations["update_area_api_combat_areas__area_id__patch"];
+        trace?: never;
+    };
+    "/api/combat-areas/{area_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Area */
+        post: operations["restore_area_api_combat_areas__area_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/handouts": {
         parameters: {
             query?: never;
@@ -2151,6 +2203,84 @@ export interface components {
             /** Ingame Calendar */
             ingame_calendar?: string | null;
         };
+        /** CombatAreaFields */
+        CombatAreaFields: {
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "cone" | "sphere" | "line" | "cube" | "cylinder";
+            /** Origin X */
+            origin_x: number;
+            /** Origin Y */
+            origin_y: number;
+            /**
+             * Direction
+             * @default 0
+             */
+            direction?: number;
+            /** Size M */
+            size_m: number;
+            /**
+             * Width M
+             * @default 1.5
+             */
+            width_m?: number;
+            /** Color */
+            color?: string | null;
+            /** Label */
+            label?: string | null;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden?: boolean;
+        };
+        /** CombatAreaOut */
+        CombatAreaOut: {
+            /** Id */
+            id: number;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "cone" | "sphere" | "line" | "cube" | "cylinder";
+            /** Origin X */
+            origin_x: number;
+            /** Origin Y */
+            origin_y: number;
+            /** Direction */
+            direction: number;
+            /** Size M */
+            size_m: number;
+            /** Width M */
+            width_m: number;
+            /** Color */
+            color: string | null;
+            /** Label */
+            label: string | null;
+            /** Hidden */
+            hidden: boolean;
+        };
+        /** CombatAreaPatch */
+        CombatAreaPatch: {
+            /** Origin X */
+            origin_x?: number | null;
+            /** Origin Y */
+            origin_y?: number | null;
+            /** Direction */
+            direction?: number | null;
+            /** Size M */
+            size_m?: number | null;
+            /** Width M */
+            width_m?: number | null;
+            /** Color */
+            color?: string | null;
+            /** Label */
+            label?: string | null;
+            /** Hidden */
+            hidden?: boolean | null;
+        };
         /** CombatOut */
         CombatOut: {
             /** Id */
@@ -2176,6 +2306,11 @@ export interface components {
             shown_to_players: boolean;
             /** Combatants */
             combatants: components["schemas"]["CombatantOut"][];
+            /**
+             * Areas
+             * @default []
+             */
+            areas?: components["schemas"]["CombatAreaOut"][];
         };
         /** CombatPatch */
         CombatPatch: {
@@ -3583,6 +3718,28 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /**
+         * PlayerArea
+         * @description Wirkungsbereich für die Spieler (nur nicht verborgene).
+         */
+        PlayerArea: {
+            /** Shape */
+            shape: string;
+            /** Origin X */
+            origin_x: number;
+            /** Origin Y */
+            origin_y: number;
+            /** Direction */
+            direction: number;
+            /** Size M */
+            size_m: number;
+            /** Width M */
+            width_m: number;
+            /** Color */
+            color: string | null;
+            /** Label */
+            label: string | null;
+        };
         /** PlayerBattle */
         PlayerBattle: {
             /** Round */
@@ -3590,6 +3747,11 @@ export interface components {
             map: components["schemas"]["PlayerMap"] | null;
             /** Tokens */
             tokens: components["schemas"]["PlayerToken"][];
+            /**
+             * Areas
+             * @default []
+             */
+            areas?: components["schemas"]["PlayerArea"][];
         };
         /**
          * PlayerCombatant
@@ -8164,6 +8326,138 @@ export interface operations {
             header?: never;
             path: {
                 combatant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_area_api_combats__combat_id__areas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombatAreaFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_area_api_combat_areas__area_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                area_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_area_api_combat_areas__area_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                area_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombatAreaPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_area_api_combat_areas__area_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                area_id: number;
             };
             cookie?: never;
         };

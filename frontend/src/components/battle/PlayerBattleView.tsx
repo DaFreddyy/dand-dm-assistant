@@ -1,5 +1,6 @@
 import type { components } from '@/api/schema'
 import { gridOf, squares } from '@/lib/battle'
+import { AreaShapeView } from './BattleMap'
 
 type PlayerBattle = components['schemas']['PlayerBattle']
 type PlayerToken = components['schemas']['PlayerToken']
@@ -37,6 +38,9 @@ export function PlayerBattleView({ battle }: { battle: PlayerBattle }) {
               </pattern>
             </defs>
             <rect x={grid.offsetX} y={grid.offsetY} width={grid.cols * grid.size} height={grid.rows * grid.size} fill="url(#player-grid)" />
+            {(battle.areas ?? []).map((a, i) => (
+              <AreaShapeView key={i} area={a} grid={grid} />
+            ))}
             {battle.tokens.map((t) => (
               <Token key={t.id} t={t} size={grid.size} x={grid.offsetX + t.col * grid.size} y={grid.offsetY + t.row * grid.size} />
             ))}
