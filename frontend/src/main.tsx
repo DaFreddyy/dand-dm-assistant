@@ -20,6 +20,7 @@ import { HandoutDetailPage, HandoutListPage } from '@/pages/handouts/HandoutPage
 import { ScenePage } from '@/pages/adventures/ScenePage'
 import { RulesPage } from '@/pages/RulesPage'
 import { SessionModePage } from '@/pages/SessionModePage'
+import { TagsPage } from '@/pages/TagsPage'
 import { SessionDetailPage, SessionListPage } from '@/pages/sessions/SessionPages'
 import './index.css'
 
@@ -58,6 +59,7 @@ const router = createBrowserRouter([
       { path: 'handouts', element: <HandoutListPage /> },
       { path: 'handouts/:id', element: <HandoutDetailPage /> },
       { path: 'regeln', element: <RulesPage /> },
+      { path: 'tags', element: <TagsPage /> },
       { path: 'spieltisch', element: <SessionModePage /> },
       { path: '*', element: <PlaceholderPage /> },
     ],
