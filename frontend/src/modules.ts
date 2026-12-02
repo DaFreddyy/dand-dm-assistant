@@ -1,21 +1,22 @@
 import {
   BookOpenText,
   CalendarDays,
+  Dices,
   FileText,
   Flag,
   History,
   LayoutTemplate,
-  Scale,
   Map,
   MapPin,
   NotebookPen,
+  Scale,
   ScrollText,
   Share2,
   Shield,
   Swords,
   Tags,
-  Users,
   type LucideIcon,
+  Users,
 } from 'lucide-react'
 
 /** Bis zu dieser Phase ist alles umgesetzt. */
@@ -47,6 +48,7 @@ export const MODULES: AppModule[] = [
   { path: '/regeln', label: 'Regeln', icon: Scale, phase: 5, ready: true, description: 'SRD 5.2.1 auf Deutsch und Englisch – Alt+R von überall' },
   { path: '/quests', label: 'Quests', icon: ScrollText, phase: 4, description: 'Haupt- und Nebenquests mit Verlauf' },
   { path: '/handouts', label: 'Handouts', icon: FileText, phase: 5, ready: true, description: 'Briefe, Bilder und Aushänge zum Zeigen' },
+  { path: '/tabellen', label: 'Zufallstabellen', icon: Dices, phase: 5, ready: true, description: 'Namen, Begegnungen, Beute, Wetter, Gerüchte – Würfeln per Klick' },
   { path: '/tags', label: 'Tags', icon: Tags, phase: 5, ready: true, description: 'Schlagwörter für alle Einträge – vergeben im Kontextpanel' },
 ]
 

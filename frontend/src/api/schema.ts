@@ -926,6 +926,26 @@ export interface paths {
         patch: operations["update_reward_api_rewards__reward_id__patch"];
         trace?: never;
     };
+    "/api/sessions/{session_id}/quick-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quick Note
+         * @description Hängt „[HH:MM] Text“ an die Sitzungsnotizen an (serverseitig, damit nichts verloren geht).
+         */
+        post: operations["quick_note_api_sessions__session_id__quick_note_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/long-rest": {
         parameters: {
             query?: never;
@@ -1346,6 +1366,60 @@ export interface paths {
         put?: never;
         /** Restore Handout */
         post: operations["restore_handout_api_handouts__handout_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/random-tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tables */
+        get: operations["list_tables_api_campaigns__campaign_id__random_tables_get"];
+        put?: never;
+        /** Create Table */
+        post: operations["create_table_api_campaigns__campaign_id__random_tables_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/random-tables/{table_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Table */
+        get: operations["get_table_api_random_tables__table_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Table */
+        delete: operations["delete_table_api_random_tables__table_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Table */
+        patch: operations["update_table_api_random_tables__table_id__patch"];
+        trace?: never;
+    };
+    "/api/random-tables/{table_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Table */
+        post: operations["restore_table_api_random_tables__table_id__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2159,7 +2233,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table";
             /** Id */
             id: number;
             /** Title */
@@ -4169,6 +4243,61 @@ export interface components {
              */
             created_at: string;
         };
+        /** QuickNoteIn */
+        QuickNoteIn: {
+            /** Text */
+            text: string;
+        };
+        /** RandomTableCreate */
+        RandomTableCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category?: "names" | "encounters" | "loot" | "weather" | "rumors" | "other";
+            /** Entries */
+            entries?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** RandomTableOut */
+        RandomTableOut: {
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category?: "names" | "encounters" | "loot" | "weather" | "rumors" | "other";
+            /** Entries */
+            entries?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** RandomTableUpdate */
+        RandomTableUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Category */
+            category?: ("names" | "encounters" | "loot" | "weather" | "rumors" | "other") | null;
+            /** Entries */
+            entries?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** RelationGraph */
         RelationGraph: {
             /** Nodes */
@@ -4431,7 +4560,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table";
             /** Id */
             id: number;
             /** Title */
@@ -7863,6 +7992,41 @@ export interface operations {
             };
         };
     };
+    quick_note_api_sessions__session_id__quick_note_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuickNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     long_rest_api_sessions__session_id__long_rest_post: {
         parameters: {
             query?: never;
@@ -8770,6 +8934,200 @@ export interface operations {
             };
         };
     };
+    list_tables_api_campaigns__campaign_id__random_tables_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RandomTableOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_table_api_campaigns__campaign_id__random_tables_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RandomTableCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RandomTableOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_table_api_random_tables__table_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RandomTableOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_table_api_random_tables__table_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_table_api_random_tables__table_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RandomTableUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RandomTableOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_table_api_random_tables__table_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RandomTableOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_house_rules_api_campaigns__campaign_id__house_rules_get: {
         parameters: {
             query?: never;
@@ -8966,7 +9324,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
-                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template")[];
+                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table")[];
                 limit?: number;
             };
             header?: never;
@@ -9000,7 +9358,7 @@ export interface operations {
     backlinks_api_campaigns__campaign_id__backlinks_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table";
                 id: number;
             };
             header?: never;
@@ -9034,7 +9392,7 @@ export interface operations {
     rule_refs_api_campaigns__campaign_id__rule_refs_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table";
                 id: number;
             };
             header?: never;
@@ -9520,7 +9878,7 @@ export interface operations {
     entity_tags_api_campaigns__campaign_id__entity_tags_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table";
                 id: number;
             };
             header?: never;
@@ -9554,7 +9912,7 @@ export interface operations {
     set_entity_tags_api_campaigns__campaign_id__entity_tags_put: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table";
                 id: number;
             };
             header?: never;

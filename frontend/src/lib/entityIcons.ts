@@ -2,6 +2,7 @@ import {
   BookMarked,
   CalendarDays,
   Clapperboard,
+  Dices,
   FileText,
   Flag,
   Gavel,
@@ -33,4 +34,5 @@ export const ENTITY_ICON: Record<SearchHit['type'], typeof Users> = {
   handout: FileText,
   timeline_event: History,
   stat_template: LayoutTemplate,
+  random_table: Dices,
 }
