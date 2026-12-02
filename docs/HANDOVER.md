@@ -1,11 +1,11 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-02 · DM-Assistent `main` nach PR „Updates ohne Neu-Download“ · Version in `backend/pyproject.toml`: **0.8.0** (Release `v0.8.0` entsteht automatisch nach dem Merge).
+Stand: 2026-12-02 · DM-Assistent `main` nach PR #8 (Holz-Design) · Version in `backend/pyproject.toml`: **0.16.0** (Release `v0.16.0` mit dem Holz-Design entsteht automatisch nach dem Merge des Übergabe-PRs).
 Diese Datei ist der Einstieg für eine neue Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`.
 
-**Kurz:** Phase 0–5 sind fertig, dazu Stimmungsmusik, Stat-Vorlagen, Gegner-Zustände und Updates per Knopf (4.1 ✅). Als Nächstes kommen in dieser Reihenfolge:
-**4.2 Kampfoberfläche mit Battlemap → 4.3 Würfeln & Kampfregeln → 4.4 Komfort am Tisch → 4.5 Holz-Design (zum Schluss)**.
-Jede Aufgabe als eigener Branch + PR. Funktionale PRs nach grüner CI mergen; **das Design (4.5) nicht selbst mergen**, Fred prüft es anhand der Screenshots.
+**Kurz:** Alle geplanten Aufgaben sind fertig und auf `main`: Phase 0–5, Updates per Knopf, Kampfoberfläche mit Battlemap, Würfeln und Kampfregeln, Komfort am Tisch und das **Holz-Design** (von Fred abgenommen und gemergt).
+Es gibt **keine offene Pflichtaufgabe**. Nächste Schritte nur nach Absprache mit Fred – Kandidaten stehen in §4 („Ideen“ und „Optional“).
+Jede Aufgabe weiter als eigener Branch + PR. Funktionale PRs nach grüner CI mergen; reine Design-Änderungen erst nach Freds Abnahme anhand von Screenshots.
 
 ---
 
@@ -38,117 +38,33 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 - **Phase 5:** Regelwerk SRD 5.2.1 DE/EN (Alt+R, `#`-Verweise, Pins, Hausregeln, Kreaturen → NPC), **Initiative-Tracker** (`combats`/`combatants`, Alt+K, Alt+←/→, TP, Zustände, Spieleransicht `/api/player/initiative`), Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste, Beziehungsgraph, Import/Export (ZIP/JSON/Markdown).
 - **Danach ergänzt:** Stimmungsmusik (Musikordner, Alt+M); kleinere Optimierungen am Tracker (Spielername „Unbekannte Gestalt“ sichtbar, Hinweis bei fehlenden TP/RK); **Stat-Vorlagen** (`/vorlagen`, NPCs verknüpft mit Abweichungen, Drag & Drop auf NPCs und Szenen, „Als Vorlage“ an SRD-Kreaturen); **Zustand je Gegnergruppe** in Szenen (`scene_npcs.hp_percent`: Verletzt ½, Elite +50 % …). „Gegner-Vorlage“ (`is_generic`) heißt in der Oberfläche jetzt **„Gegnertyp“**.
 - **Updates (4.1):** Workflow „Windows-exe“ legt bei neuer `pyproject`-Version selbst Tag + Release (exe + `.sha256`) an; in der App „Über & Updates“ (Seitenleiste unten): prüfen, Notizen, „Jetzt aktualisieren“ (Download, SHA256, Backup, exe-Tausch per `update.cmd`, Neustart), Opt-in „Beim Start nach Updates suchen“ (`einstellungen.json`, Standard aus). Einzige erlaubte Netzverbindung, dokumentiert in `ARCHITEKTUR.md` §0 und `CLAUDE.md`.
-- Details zu allem: `docs/ARCHITEKTUR.md` §4 und §5, README.
+- **Kampf und Komfort:** Kampfkarte `/kampf` (Battlemap mit Figuren, Lineal, Wirkungsbereichen, Nebel; Spieleransicht `battle`), Würfelfeld (Alt+W) und Würfeln aus dem Stat-Block, Kampfregeln im Tracker (Konzentration, Todesrettungswürfe, legendäre Aktionen, Reaktion), Rast, Zufallstabellen, Backup-Ordner.
+- **Holz-Design:** Themen „Taverne“/„Pergament“ über Tokens in `frontend/src/index.css` (`--paper-*`/`--wood-*`, `@theme inline`), Klassen `wood` (Rahmenflächen mit Maserung) und `paper` (zurücksetzen), Schriften Cinzel/Alegreya über `@fontsource`. Neue Oberflächen nur mit Theme-Tokens bauen (`bg-panel`, `text-muted`, `text-accent` …), feste Farben nur als Hell/Dunkel-Paar (`text-amber-700 dark:text-amber-400`).
+- Details zu allem: `docs/ARCHITEKTUR.md` §3, §4 und §5, README.
 
-## 4. Offene Aufgaben (in dieser Reihenfolge)
+## 4. Stand der Aufgaben und mögliche nächste Schritte
 
-Mit Fred am 2026-12-02 abgestimmt: zuerst Updates (✅ erledigt), dann Kampfoberfläche, dann Würfeln/Kampfregeln, dann Komfort, **Design zum Schluss** (die Themes laufen über CSS-Variablen, neue Oberflächen ziehen dann automatisch mit).
+### Erledigt (alles auf `main`)
 
-### 4.1 Updates ohne Neu-Download ✅ erledigt
+| Aufgabe | Ergebnis | Version / PR |
+|---|---|---|
+| Updates ohne Neu-Download | Release automatisch nach dem Merge (exe + `.sha256`), „Über & Updates“ mit „Jetzt aktualisieren“, Startprüfung als Opt-in | 0.8.0, PR #18 |
+| Kampfoberfläche mit Battlemap | `/kampf`: Figuren platzieren/ziehen, Raster (1,5 m je Feld, auch diagonal), Lineal, Wirkungsbereiche, Nebel aufdecken, Spieleransicht ohne TP/verdeckte Gegner | 0.9.0–0.10.0, PR #19–#21 |
+| Würfeln und Kampfregeln | Würfelfeld (Alt+W), Würfeln aus dem Stat-Block, Konzentration, Todesrettungswürfe, legendäre Aktionen, Reaktion | 0.11.0–0.12.0, PR #22–#23 |
+| Komfort am Tisch | Kurze/lange Rast, öffentlicher NPC-Name überall gleich, Zufallstabellen, Backup in eigenen Ordner | 0.13.0–0.15.0, PR #24–#26 |
+| **Holz-Design** | Themen „Taverne“ (dunkel, Standard) und „Pergament“ (hell), Holz nur auf Rahmenflächen, Messing-Akzent, Cinzel/Alegreya lokal (OFL), WCAG AA per `pnpm check:contrast`, Fokus-Ringe; alle Oberflächen inkl. Kampfkarte, Würfelfeld, Zufallstabellen. Von Fred abgenommen | gemergt mit PR #8, Release 0.16.0 |
 
-**Status:** umgesetzt wie unten beschrieben, Startprüfung von Fred als Opt-in bestätigt. Noch offen: Abnahme durch Fred – nach dem Merge Release `v0.8.0` einmal manuell herunterladen, ab der nächsten Version per Knopf aktualisieren und dabei prüfen, ob Virenscanner `update.cmd` durchlassen. Unten der ursprüngliche Plan zur Referenz.
+Umsetzungsdetails stehen in `docs/ARCHITEKTUR.md` (§3 Design, §5 Roadmap/Abweichungen) und im README. Screenshots: `docs/screenshots/holz-design/` (vorher/nachher) und `docs/screenshots/holz-neu-*`.
 
+### Noch abzunehmen durch Fred (keine Code-Arbeit, nur nachfragen)
+- Nach dem Release `v0.16.0`: in der exe einmal per „Über & Updates“ aktualisieren – prüft gleichzeitig den Update-Weg (lässt der Virenscanner `update.cmd` durch?) und das Design in der echten App unter Windows (Schriften, Holzleiste, beide Themen).
+- Falls Fred die Holzmaserung zu stark/schwach findet: Deckkraft in `frontend/src/assets/wood-grain-*.svg` (`feColorMatrix`, letzte Zeile), Holzfarben über `--wood*` in `frontend/src/index.css`; danach `pnpm check:contrast`.
 
-**Ziel:** Fred lädt die exe nicht mehr manuell herunter. Neue Versionen entstehen automatisch nach dem Merge, die App aktualisiert sich auf Knopfdruck.
-
-**Hintergrund:** Daten liegen in `%APPDATA%\DM-Assistent` (`app.config.default_data_dir`), nicht in der exe. Ein Austausch der exe verliert nichts; Alembic migriert beim Start (`app/services/migrations.py`), beim Start wird außerdem ein Backup angelegt (`app/services/backup.py`).
-
-**Teil A – Releases ohne Tag-Pushen** (`.github/workflows/windows-exe.yml`):
-- Bei Push auf `main` die Version aus `backend/pyproject.toml` lesen. Existiert Tag `v<version>` noch nicht, nach dem Smoke-Test ein Release anlegen: `softprops/action-gh-release@v2` mit `tag_name: v<version>`, `target_commitish: ${{ github.sha }}`, `files: dist/DM-Assistent.exe` und **zusätzlich `dist/DM-Assistent.exe.sha256`** (in PowerShell: `(Get-FileHash dist\DM-Assistent.exe -Algorithm SHA256).Hash.ToLower()`). Die bestehende Tag-Auslösung (`tags: ["v*"]`) kann bleiben.
-- Prüfen, ob der Tag existiert: `git ls-remote --tags origin "refs/tags/v$version"` (Checkout mit `fetch-depth: 0` oder ls-remote).
-- **Achtung:** Tags, die per `GITHUB_TOKEN` entstehen, lösen keine weiteren Workflows aus. Darum Release im selben Job anlegen, nicht auf einen Tag-Trigger hoffen.
-- Danach gilt: **Version im PR anheben** (`backend/pyproject.toml` + `uv lock`), mergen, nach ca. 5 min liegt das Release bereit. Bei reinen Doku-PRs die Version nicht anheben (dann entsteht kein Release).
-- Release-Notizen: `generate_release_notes: true` reicht (PR-Titel sind deutsch).
-
-**Teil B – „Nach Updates suchen“ in der App:**
-- Backend `app/services/updates.py` + Router (z. B. in `app/routers/system.py`):
-  - `GET /api/system/update` → `{current, latest, newer: bool, notes, published_at, asset_url, sha256_url, can_install}`. Abfrage `https://api.github.com/repos/DaFreddyy/dand-dm-assistant/releases/latest` mit `urllib.request` (User-Agent setzen, Timeout ca. 5 s), Versionen mit `packaging.version` vergleichen (oder einfacher Tupel-Vergleich). Aktuelle Version: `APP_VERSION` aus `app/main.py`. Fehler (offline, Rate-Limit) → verständliche Meldung, nie Absturz.
-  - `POST /api/system/update/install`: nur wenn `FROZEN`. Asset herunterladen nach `<exe-Ordner>/DM-Assistent.new.exe` (Fortschritt optional über `GET …/progress`), **SHA256 prüfen**, Backup `backup_database(settings, "update")`, dann ein Hilfsskript `update.cmd` in `%TEMP%` schreiben und starten (`subprocess.Popen(..., creationflags=DETACHED_PROCESS)`): wartet, bis die PID der laufenden App beendet ist (`tasklist`-Schleife), benennt `DM-Assistent.exe` → `DM-Assistent.old.exe`, `DM-Assistent.new.exe` → `DM-Assistent.exe`, startet die neue exe und löscht die alte. Danach beendet sich die App selbst: Fenster schließen bzw. `server.should_exit = True` wie beim normalen Schließen in `app/desktop.py` (Ablauf dort vorher lesen).
-  - Pfad der exe: `sys.executable` (wenn `FROZEN`). Ist der Ordner nicht beschreibbar (z. B. `C:\Program Files`), `can_install=false` und stattdessen „Im Browser herunterladen“ (Release-Seite öffnen) anbieten.
-- Frontend: neuer Eintrag unten in der Seitenleiste **„Über & Updates“** (Dialog): Version, Knopf „Nach Updates suchen“, Release-Notizen, „Jetzt aktualisieren“ mit Fortschritt, Hinweis „Vorher wird automatisch ein Backup angelegt“. Optionaler Schalter „Beim Start nach Updates suchen“ (**Standard aus**, gespeichert wie `musik.json` als `<Datenordner>/einstellungen.json` oder im `localStorage`), bei neuer Version ein dezenter Toast.
-- **Offline-Regel:** Das ist der einzige Netzzugriff der App, nur auf Klick bzw. per Opt-in. Fred hat dem Plan zugestimmt; **vor dem Bau kurz bestätigen lassen**, dass die optionale Startprüfung erwünscht ist. Danach die Ausnahme in `docs/ARCHITEKTUR.md` §0 und in `CLAUDE.md` („Komplett offline“) dokumentieren.
-- Tests: `tests/test_updates.py` mit gemocktem `urllib` (die Session kommt nicht an `api.github.com`): neuer/gleicher/älterer Stand, offline, falsche Prüfsumme, nicht `FROZEN` → 409. Frontend-Test für den Dialog (Hooks per `vi.mock`).
-- Fallstricke: SmartScreen warnt bei unsignierter exe, aber nur bei Dateien mit „Mark of the Web“ (Browser-Download); der App-eigene Download hat keins. Virenscanner können `update.cmd` blockieren, dann bleibt der manuelle Weg. Nie die laufende exe direkt überschreiben (Windows sperrt sie).
-- **Abnahme:** Version auf 0.8.0 anheben → nach dem Merge existiert Release `v0.8.0` mit exe + `.sha256`. Fred aktualisiert einmal manuell, ab dann per Knopf.
-
-### 4.2 Kampfoberfläche mit Battlemap (Hauptaufgabe)
-
-**Freds Wunsch (wörtlich):** *„eine vernünftige Kampfoberfläche auch mit der Möglichkeit, Karten drunterzulegen, damit ich weiß, wer wo steht und wie die Abstände sind, auf der ich die Figuren auch bewegen kann“*.
-
-**Stand:** (a) Schema + Platzieren/Bewegen + Raster/Lineal ✅ (PR #19) · (b) Spieleransicht ✅ (Version 0.9.0) · (c) Wirkungsbereiche + Nebel aufdecken ✅ (Version 0.10.0). **4.2 ist fertig** – weiter mit 4.3. Details zur Umsetzung: `ARCHITEKTUR.md` §5.
-
-**Mit Fred geklärt (2026-12-02):** eigene Seite `/kampf` · jedes Feld 1,5 m, auch diagonal · nur der DM bewegt, Spieler sehen live · Spieler sehen bei Gegnern höchstens „schwer verletzt“ ab ≤ ½ TP, nie Zahlen.
-
-**Abweichungen in (a):** Position als `col`/`row` (beide NULL = nicht platziert) statt zusätzlichem `placed`-Flag. Größe als eigenes Feld `size` an NPC/Vorlage/Teilnehmer.
-
-~~Vor dem Start mit Fred klären~~ (erledigt, siehe oben):
-1. Wo lebt die Oberfläche: eigene Seite `/kampf` (Vollbild, Tracker als Seitenleiste) **oder** großer Bereich im Sitzungsmodus? Empfehlung: eigene Seite, aus dem Sitzungsmodus per Knopf/Kürzel erreichbar.
-2. Diagonalen: Regeln 2024 = jedes Feld 1,5 m (Empfehlung). Alternative als Hausregel: 1,5/3 m im Wechsel.
-3. Sollen die Spieler ihre Figuren selbst bewegen können? Empfehlung: nein, DM bewegt; Spieler sehen live.
-
-**Datenmodell (Alembic-Migration, Datentest in `test_migrations.py`):**
-- `combats.map_id` (FK `maps`, SET NULL): die Battlemap des Kampfes. Beim Kampfstart aus einer Szene `scenes.map_id` übernehmen.
-- `combatants`: `x`, `y` (Float, normiert 0..1 wie `map_pins`, oder Feldkoordinaten als Integer; **Empfehlung: Feldkoordinaten** `col`, `row` + `placed` bool, weil alles am Raster einrastet), `size` (`tiny|small|medium|large|huge|gargantuan` → 1/1/1/2/3/4 Felder; aus dem NPC übernehmen, sonst `medium`), optional `color`.
-- Größe der Kreatur: bei NPCs fehlt ein Feld. Entweder `npcs.size` (+ `stat_templates.size`, in `STAT_FIELDS` aufnehmen, damit es vererbt wird) oder aus `title`/`creature_type` („Mittelgroßer Humanoide“) ableiten. Empfehlung: eigenes Feld `size`, beim „Als NPC/Als Vorlage“ aus dem SRD-Typ parsen (`creatureToNpc.ts`).
-- Wirkungsbereiche: Tabelle `combat_areas` (`combat_id`, `shape: cone|sphere|line|cube|cylinder`, Ursprung, Richtung, Größe in m, Farbe, `label`, `hidden`), damit sie die Runde über liegen bleiben.
-
-**Backend:**
-- `PATCH /api/combatants/{id}` um `col/row/placed/size` erweitern; ein Endpunkt zum Verschieben mehrerer Figuren auf einmal ist optional.
-- `PATCH /api/combats/{id}` um `map_id` erweitern (Karte muss zur Kampagne gehören, Art egal, Raster nötig: ohne `grid_size_px` Hinweis „Raster in der Karte einstellen“).
-- **Spieleransicht:** `/api/player/initiative` bzw. ein neuer `/api/player/battle` liefert Karte (Bild über die bestehende `/api/player/map-image`-Logik mit Fog of War), Raster und **nur sichtbare Figuren** (nicht `hidden`, nur platzierte, nicht unter Fog). Name wie in `combat.player_name` („Unbekannte Gestalt“), **keine TP-Zahlen**, höchstens grober Zustand (z. B. „schwer verletzt“ ab ≤ ½ TP – mit Fred klären). Serverseitig filtern, Test in `tests/test_player.py`.
-- Bewegung loggen ist nicht nötig; Rückgängig für die letzte Verschiebung im Frontend reicht.
-
-**Frontend (neue Komponente, z. B. `components/battle/BattleMap.tsx`):**
-- Basis: vorhandener Leaflet-Viewer (`components/MapViewer.tsx`, `CRS.Simple`) wiederverwenden **oder** eigenes SVG/Canvas über dem Kartenbild. Empfehlung: **SVG-Ebene über dem Bild** in einem eigenen Pan/Zoom-Container (wie `lib/graph.ts`/GraphPage es für den Beziehungsgraphen macht): Figuren, Raster, Lineal und Flächen sind dann einfache SVG-Elemente, Tests mit jsdom möglich. Leaflet nur, wenn Kacheln/sehr große Karten nötig werden.
-- **Figuren (Tokens):** Porträt rund (`Portrait`), sonst Initialen; Rahmenfarbe SC/Gegner/Verbündete; TP-Ring (nur DM), Zustands-Punkte, Markierung „am Zug“ (synchron mit Alt+←/→). Unplatzierte Figuren in einer Leiste am Rand, per Drag auf die Karte.
-- **Bewegen:** Ziehen mit Einrasten aufs Raster; Pfeiltasten bewegen die ausgewählte Figur um ein Feld (Umschalt = 2 Felder); Esc bricht ab; Rückgängig (Strg+Z) für die letzte Bewegung. Während des Ziehens: zurückgelegte Strecke in Metern und Bewegungsrate der Figur („6 / 9 m“, Bewegungsrate aus `speed` parsen, erste Zahl in m).
-- **Lineal:** Taste `M` oder Rechtsklick-Ziehen misst von Feld zu Feld (Regeln 2024: jedes Feld 1,5 m, auch diagonal). Abstand zwischen ausgewählter Figur und Mauszeiger immer anzeigen.
-- **Wirkungsbereiche:** Werkzeugleiste Kegel/Kugel/Linie/Würfel mit Größe in m; Platzieren per Klick, Drehen per Mausbewegung; betroffene Figuren hervorheben (Mittelpunkt im Bereich, wie Regeln 2024 Bereichsschablonen). Entfernen per Entf.
-- **Sichtbarkeit:** Figur verbergen (wie im Tracker), Fog of War aufdecken direkt hier (vorhandene `map_reveals`-API, Rechteck ziehen).
-- **Tracker daneben:** bestehender `InitiativeTracker` als Seitenleiste; Klick auf eine Zeile wählt die Figur und zentriert die Karte; Klick auf eine Figur öffnet Mini-Stat-Block + Schaden/Heilung (`applyHp`).
-- **Spieler:** F9/Präsentationsfenster zeigt die Battlemap mit Figuren live (Poll 1 s wie bisher). Präsentationsmodus `battle` in `app/routers/player.py` ergänzen; Umschalter „Spielern zeigen“ wie beim Tracker.
-- Kürzel dokumentieren (README, Tooltipps) und keine bestehenden überschreiben (Alt+K, Alt+←/→, Alt+R, Alt+M, Alt+1…9, Strg+K, F9).
-
-**Aufteilung in PRs (Vorschlag):** (a) Schema + Platzieren/Bewegen + Raster/Lineal, (b) Spieleransicht der Battlemap, (c) Wirkungsbereiche + Fog-Werkzeug. Jeder PR einzeln mergen.
-**Abnahme:** Szene mit Battlemap → Alt+K → Figuren platzieren und ziehen, Strecke stimmt (5 Felder = 7,5 m), Spieler sehen Positionen ohne TP und ohne verdeckte Gegner. Screenshots (DM + Spieler) im PR.
-
-### 4.3 Würfeln und Kampfregeln im Tracker
-
-**Stand:** Punkte 1 und 2 (Würfelfeld, Würfeln aus dem Stat-Block) ✅ Version 0.11.0 · Punkte 3–5 (Konzentration, Todesrettungswürfe, legendäre Aktionen, Reaktion) ✅ Version 0.12.0. **4.3 ist fertig** – weiter mit 4.4.
-
-1. **Würfelfeld** (global, z. B. `Alt+W` – vorher prüfen, ob frei): Ausdrücke `2W6+3`, `1W20+5`, `4W6kh3`, deutsch und englisch (`d`/`W`), Vorteil/Nachteil-Knöpfe. Verlauf der letzten Würfe (lokal, `localStorage` mit try/catch). Reine Logik in `lib/dice.ts` mit Tests; Zufall über `crypto.getRandomValues`.
-2. **Aus dem Stat-Block würfeln:** Klick auf Angriffsbonus/Schaden in `StatBlock` würfelt (Treffer und Schaden, Krit bei 20 → Schadenswürfel doppelt). Ergebnis als Toast/Verlauf; optional „Schaden anwenden“ auf eine ausgewählte Figur.
-3. **Konzentration:** Erleidet eine Figur mit Zustand `srd521:rule/concentration` Schaden, Hinweis „Konzentration: SG max(10, ½ Schaden) Konstitutions-Rettungswurf“ (Regeln 2024: SG höchstens 30) mit Knöpfen „gehalten“/„verloren“ (entfernt den Zustand).
-4. **Todesrettungswürfe:** SC auf 0 TP → Zähler 3 Erfolge/3 Fehlschläge am Tracker (neue Felder an `combatants` oder `pcs`, Migration), Heilung setzt zurück, Schaden bei 0 TP = Fehlschlag (Krit = 2). Spieler sehen nur „bewusstlos“.
-5. **Legendäre Aktionen/Reaktionen:** Zähler je Figur (Anzahl aus den Aktionen `kind='legendary'` bzw. Standard 3), setzt sich zu Beginn des eigenen Zuges zurück; Reaktion abhaken, Reset am Rundenbeginn.
-6. Vorher prüfen, ob die Regeltexte der Regeln 2024 dazu im gebündelten SRD stehen (Regelkarten verlinken statt Text abschreiben).
-
-### 4.4 Komfort am Spieltisch (kleinere Punkte, einzeln umsetzbar)
-
-**Stand:** Rast und NPC-Namen ✅ Version 0.13.0 (Fred: öffentlicher Name gilt überall) · Zufallstabellen ✅ Version 0.14.0 · Backup-Ordner ✅ Version 0.15.0. **4.4 ist fertig** (offen nur die „Ideen für später“) – weiter mit 4.5.
-
-- **Rast:** Knöpfe „Kurze Rast“ / „Lange Rast“ im Sitzungsmodus für die anwesenden SC (lange Rast: TP voll, temporäre TP weg, Zustände/Erschöpfung −1; kurze Rast: nur Hinweis auf Trefferwürfel – keine Trefferwürfel-Verwaltung ohne Rückfrage bei Fred).
-- **Zufallstabellen:** eigene Tabellen pro Kampagne (Namen, Begegnungen, Beute, Wetter, Gerüchte), Einträge mit Gewicht, Würfeln per Klick, Ergebnis optional als Schnellnotiz. Neue Tabelle + `SPECS`-Registrierung (Suche) + Import/Export läuft automatisch mit.
-- **Backup in eigenen Ordner:** Einstellung „Backup-Ordner“ (z. B. OneDrive, USB); bei „Sitzung abschließen“ und beim Start zusätzlich dorthin kopieren (`backup.py`), rotierend.
-- **Offene Entscheidung von 4.5 (alt):** Porträtansicht (`/api/player/state`) zeigt einen gesetzten `public_name` auch bei **nicht** bekannten NPCs, die Initiative zeigt dann „Unbekannte Gestalt“. Fred fragen, welche Regel für beide gelten soll, und vereinheitlichen (`player.npc_public_name` ↔ `combat.player_name`).
-- Ideen für später (nur auf Wunsch): Vorlagen direkt im Tracker hinzufügen, Zustand pro einzelnem Gegner statt Gruppe, Musikwechsel bei Kampfbeginn, freier Vorlesetext im Sitzungsmodus, Tags als Listenfilter.
-
-### 4.5 Holz-Design (zum Schluss)
-
-**Stand (2026-12-02):** Branch `design/holz-design` per Merge auf `main` 0.15.0 gebracht (ein Konflikt im Initiative-Tracker gelöst, kein Force-Push), alle Prüfungen grün. Neue Oberflächen geprüft: Kampfkarte, Würfelfeld, Zufallstabellen, „Über & Updates“ mit Backup – feste Farben auf Theme-Tokens bzw. Hell/Dunkel-Paare umgestellt (Krit/Patzer `success`/`danger`, Warnungen `amber-700`/`amber-400`). Screenshots `docs/screenshots/holz-neu-*-{dark,light}.png`. **Wartet auf Freds Abnahme – nicht automatisch mergen.**
-
-Es gibt schon **PR #8 „Holz-Design: Themen Taverne und Pergament“** (Branch `design/holz-design`). Er ist **nicht mergebar** (Konflikte, ca. 30+ Commits hinter `main`) und enthält noch keine Seiten, die danach dazugekommen sind (Handouts, Tags, Zeitleiste, Graph, Musik, Vorlagen, Kampfoberfläche).
-
-> **Stand:** umgesetzt auf Branch `design/holz-design`, PR offen – wartet auf Freds Prüfung (nicht selbst mergen). Screenshots: `docs/screenshots/holz-design/`.
-
-Freds Wunsch wörtlich: *„es sieht nicht stimmig aus, es sollte schöner sein, irgendwie mit Holzdesign, das zu D&D passt, und nicht so grau-technisch – und dabei trotzdem gut benutzbar und übersichtlich sein.“*
-
-Vorgehen:
-1. Branch aktualisieren: `git checkout design/holz-design && git merge origin/main` (kein Rebase, kein Force-Push), Konflikte lösen, alle Prüfungen (§7) grün.
-2. Gestaltung wie in PR #8 beschrieben: dunkles Thema „Taverne“ (warme Holztöne auf Rahmenflächen, ruhige dunkelbraune Inhaltsflächen), helles Thema „Pergament“; alles über die Theme-Tokens in `frontend/src/index.css` (`bg`, `panel`, `panel-2`, `border`, `fg`, `muted`, `accent` …). Holzmaserung dezent und nur auf Rahmenflächen, nie hinter Fließtext. Akzent Messing/Gold oder tiefes Rot; Gefahr/Erfolg klar unterscheidbar. Serifenschrift für Überschriften (Cinzel/EB Garamond/Alegreya, OFL) **lokal gebündelt** (`@fontsource`), Lizenzen im README.
-3. Neue Oberflächen mitziehen: Kampfoberfläche/Battlemap-Tokens, Vorlagen (kursive geerbte Werte müssen lesbar bleiben), Musik-Bedienfeld, Graph, Zeitleiste, Toasts, Kommandopalette, Spieleransicht/Präsentationsfenster.
-4. **Benutzbarkeit vor Optik:** Kontrast mind. WCAG AA, sichtbare Fokus-Ringe, gleiche Informationsdichte, keine Funktionsänderungen, Kürzel unverändert.
-5. Vorher-/Nachher-Screenshots in beiden Themen (Übersicht, NPC mit Stat-Block, Regeln, Spieltisch mit Initiative, Kampfoberfläche, Spieleransicht) unter `docs/screenshots/`, im PR zeigen, **nicht mergen**.
+### Ideen für später (nur auf Freds Wunsch)
+- Vorlagen direkt im Tracker hinzufügen, Zustand pro einzelnem Gegner statt pro Gruppe.
+- Musikwechsel bei Kampfbeginn, freier Vorlesetext im Sitzungsmodus, Tags als Listenfilter.
+- Trefferwürfel-Verwaltung für die kurze Rast (bisher nur Hinweis) – vorher mit Fred klären.
+- Design: native Auswahllisten (`<select>`-Popups) folgen dem Thema nur teilweise; bei Bedarf eigene Auswahlkomponente.
 
 ### Optional (nur, wenn Fred es möchte)
 - Seitenverweise aufs Spielerhandbuch („SHB S. x“) an Regelkarten und eigene Notizen als Hausregeln – **ohne Buchtext**. **Nicht machen:** Spielerhandbuch einscannen/einbauen (urheberrechtlich nicht drin, Repo ist öffentlich).
@@ -187,6 +103,10 @@ Vorgehen:
 | Spieleransicht | F9 blieb schwarz, weil Initiative nicht freigegeben | gewollt; Umschalter auch in F9 sichtbar |
 | Import | `entity_tags` steht in `sorted_tables` vor den getaggten Tabellen | polymorphe Zuordnungen zuletzt einfügen (`campaign_io.import_data`) |
 | Layout | Neue Bedienelemente in Zeilen sprengten die Spalte (`1fr` wächst mit dem Inhalt) | Spalten als `minmax(0,1fr)`, Zeilen mit `flex-wrap` |
+| Design | Tokens in Holzflächen lokal umdefinieren wirkte nicht | `@theme inline` in `index.css`, damit Utilities direkt `var(--panel)` usw. lesen; in Holz verschachtelte Inhalte (Dialoge, aktiver Tab) brauchen die Klasse `paper` |
+| Design | Kontrast neuer Farben | `pnpm check:contrast` (läuft in `pnpm test` mit) prüft Tokens und `rule-cat-*`; neue Farb-Tokens dort aufnehmen |
+| Tests | Node-Skripte unter `frontend/scripts/` testen: `import.meta.url` ist in jsdom kein `file:` | Kopfzeile `// @vitest-environment node` (siehe `check-contrast.test.mjs`) |
+| Spieleransicht | Hintergrund muss beim Schwarzbild (Alt+B, Modus `blank`) rein schwarz bleiben | `.player-stage` bleibt `#000`, nur Tafeln/Rahmen bekommen Holz |
 | Begriffe | „Vorlage“ doppelt belegt | `is_generic` = **„Gegnertyp“**, Stat-Vorlagen = **„Vorlage“** |
 
 ## 6. Wichtige Dateien
@@ -200,7 +120,7 @@ Vorgehen:
 
 ```bash
 cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 145 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 305 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 306 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 
