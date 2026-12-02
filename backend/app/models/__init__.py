@@ -17,6 +17,7 @@ from app.models.handout import Handout
 from app.models.media import Media
 from app.models.memory import EntityLink, GameSession, Interaction, NPCAttitude, Thread
 from app.models.rules import HouseRule
+from app.models.tags import EntityTag, Tag
 from app.models.world import GameMap, Location, LocationSecret, MapPin, MapReveal
 
 __all__ = [
@@ -34,6 +35,7 @@ __all__ = [
     "Combat",
     "Combatant",
     "EntityLink",
+    "EntityTag",
     "Faction",
     "GameMap",
     "GameSession",
@@ -50,5 +52,6 @@ __all__ = [
     "NPCAttitude",
     "PC",
     "PCSkill",
+    "Tag",
     "Thread",
 ]

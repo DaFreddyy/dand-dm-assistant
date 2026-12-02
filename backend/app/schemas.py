@@ -863,3 +863,30 @@ class PlayerCombatant(BaseModel):
 class PlayerInitiative(BaseModel):
     round: int
     combatants: list[PlayerCombatant]
+
+
+# ---------------------------------------------------------------- Phase 5: Tags
+
+TagColor = Literal["gray", "red", "orange", "amber", "green", "teal", "blue", "violet", "pink"]
+
+
+class TagCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    color: TagColor | None = None
+
+
+class TagUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=60)
+    color: TagColor | None = None
+
+
+class TagOut(_Orm):
+    id: int
+    campaign_id: int
+    name: str
+    color: TagColor | None
+    count: int = 0  # Anzahl getaggter (nicht gelöschter) Einträge
+
+
+class EntityTagsSet(BaseModel):
+    tag_ids: list[int]

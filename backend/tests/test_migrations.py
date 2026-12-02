@@ -69,3 +69,40 @@ def test_house_rule_categories_extended_without_data_loss(settings: Settings):
     except sqlite3.IntegrityError:
         pass
     con.close()
+
+
+def test_tags_migration_keeps_data_and_enforces_unique_names(settings: Settings):
+    cfg = alembic_config(settings)
+    settings.data_dir.mkdir(parents=True)
+    command.upgrade(cfg, "6102ebebd3c9")  # Stand vor den Tags
+
+    con = sqlite3.connect(settings.db_path)
+    now = "2026-01-01 00:00:00"
+    con.executescript(
+        f"""
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (1, 'K', '{now}', '{now}');
+        INSERT INTO npcs (id, campaign_id, name, status, is_generic, known_to_players,
+                          created_at, updated_at)
+            VALUES (1, 1, 'Gundren', 'alive', 0, 0, '{now}', '{now}');
+        """
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(cfg, "head")
+    con = sqlite3.connect(settings.db_path)
+    assert con.execute("SELECT name FROM npcs").fetchall() == [("Gundren",)]
+    con.execute(
+        f"INSERT INTO tags (id, campaign_id, name, created_at, updated_at) "
+        f"VALUES (1, 1, 'Akt 1', '{now}', '{now}')"
+    )
+    con.execute("INSERT INTO entity_tags (tag_id, entity_type, entity_id) VALUES (1, 'npc', 1)")
+    try:
+        con.execute(
+            f"INSERT INTO tags (campaign_id, name, created_at, updated_at) "
+            f"VALUES (1, 'Akt 1', '{now}', '{now}')"
+        )
+        raise AssertionError("doppelter Tag-Name wurde akzeptiert")
+    except sqlite3.IntegrityError:
+        pass
+    con.close()

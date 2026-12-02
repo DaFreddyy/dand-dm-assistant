@@ -247,7 +247,18 @@ def _write(conn, kind: str, spec: Spec, obj) -> None:
     if rows:
         conn.execute(insert(EntityLink), rows)
     subtitle = spec.subtitle(obj)
-    texts = [subtitle or "", *(plain_text(getattr(obj, f)) for f in spec.fields if getattr(obj, f))]
+    tags = conn.execute(
+        text(
+            "SELECT t.name FROM entity_tags et JOIN tags t ON t.id = et.tag_id "
+            "WHERE et.entity_type = :t AND et.entity_id = :i AND t.deleted_at IS NULL"
+        ),
+        {"t": kind, "i": obj.id},
+    ).scalars()
+    texts = [
+        subtitle or "",
+        *(plain_text(getattr(obj, f)) for f in spec.fields if getattr(obj, f)),
+        " ".join(tags),  # Tags sind mit durchsuchbar
+    ]
     body = "\n".join(t for t in texts if t)
     conn.execute(
         text(
@@ -301,6 +312,18 @@ def rebuild_all(session: Session) -> int:
             count += 1
     session.commit()
     return count
+
+
+def reindex(session: Session, kind: str, ids: set[int] | list[int]) -> None:
+    """Einzelne Einträge neu indizieren, z. B. nachdem sich ihre Tags geändert haben."""
+    entry = model_for(kind)
+    if entry is None:
+        return
+    conn = session.connection()
+    for obj_id in ids:
+        obj = session.get(entry[0], obj_id)
+        if obj is not None:
+            index_object(conn, obj)
 
 
 def model_for(kind: str) -> tuple[type, Spec] | None:
