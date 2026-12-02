@@ -1780,6 +1780,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/system/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get App Settings
+         * @description App-weite Einstellungen (`<Datenordner>/einstellungen.json`).
+         */
+        get: operations["get_app_settings_api_system_settings_get"];
+        /** Update App Settings */
+        put: operations["update_app_settings_api_system_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check Update
+         * @description Fragt GitHub nach der neuesten Version. Offline/Fehler → `error`, nie ein Absturz.
+         */
+        get: operations["check_update_api_system_update_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/update/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install Update
+         * @description Lädt die neue exe, prüft SHA256, legt ein Backup an und startet die App neu.
+         */
+        post: operations["install_update_api_system_update_install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/update/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Update Progress */
+        get: operations["update_progress_api_system_update_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/update/open-page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Release Page
+         * @description Öffnet die Release-Seite im Standardbrowser (aus dem App-Fenster heraus).
+         */
+        post: operations["open_release_page_api_system_update_open_page_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1893,6 +1991,19 @@ export interface components {
             factions?: components["schemas"]["AdventureFactionIO"][] | null;
             /** Title */
             title?: string | null;
+        };
+        /** AppSettings */
+        AppSettings: {
+            /**
+             * Check Updates On Start
+             * @default false
+             */
+            check_updates_on_start?: boolean;
+        };
+        /** AppSettingsUpdate */
+        AppSettingsUpdate: {
+            /** Check Updates On Start */
+            check_updates_on_start?: boolean | null;
         };
         /** AttitudeCreate */
         AttitudeCreate: {
@@ -4458,6 +4569,59 @@ export interface components {
             description?: string | null;
             /** Session Id */
             session_id?: number | null;
+        };
+        /** UpdateInfo */
+        UpdateInfo: {
+            /** Current */
+            current: string;
+            /** Latest */
+            latest?: string | null;
+            /**
+             * Newer
+             * @default false
+             */
+            newer?: boolean;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+            /** Published At */
+            published_at?: string | null;
+            /** Release Url */
+            release_url: string;
+            /** Asset Url */
+            asset_url?: string | null;
+            /** Sha256 Url */
+            sha256_url?: string | null;
+            /**
+             * Can Install
+             * @default false
+             */
+            can_install?: boolean;
+            /** Install Hint */
+            install_hint?: string | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** UpdateProgress */
+        UpdateProgress: {
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "idle" | "downloading" | "verifying" | "restarting" | "error";
+            /** Version */
+            version?: string | null;
+            /**
+             * Received
+             * @default 0
+             */
+            received?: number;
+            /** Total */
+            total?: number | null;
+            /** Message */
+            message?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -9347,6 +9511,137 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_app_settings_api_system_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppSettings"];
+                };
+            };
+        };
+    };
+    update_app_settings_api_system_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_update_api_system_update_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateInfo"];
+                };
+            };
+        };
+    };
+    install_update_api_system_update_install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateProgress"];
+                };
+            };
+        };
+    };
+    update_progress_api_system_update_progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateProgress"];
+                };
+            };
+        };
+    };
+    open_release_page_api_system_update_open_page_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

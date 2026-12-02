@@ -48,6 +48,36 @@ class Health(BaseModel):
     version: str
 
 
+class UpdateInfo(BaseModel):
+    current: str
+    latest: str | None = None
+    newer: bool = False
+    notes: str = ""
+    published_at: str | None = None
+    release_url: str
+    asset_url: str | None = None
+    sha256_url: str | None = None
+    can_install: bool = False
+    install_hint: str | None = None
+    error: str | None = None
+
+
+class UpdateProgress(BaseModel):
+    phase: Literal["idle", "downloading", "verifying", "restarting", "error"]
+    version: str | None = None
+    received: int = 0
+    total: int | None = None
+    message: str | None = None
+
+
+class AppSettings(BaseModel):
+    check_updates_on_start: bool = False
+
+
+class AppSettingsUpdate(BaseModel):
+    check_updates_on_start: bool | None = None
+
+
 # ---------------------------------------------------------------- Phase 1: Charaktere
 
 CreatureSize = Literal["tiny", "small", "medium", "large", "huge", "gargantuan"]

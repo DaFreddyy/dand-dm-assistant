@@ -10,6 +10,7 @@ import { PlayerModeBanner } from '@/components/PlayerModeBanner'
 import { PlayerView } from '@/components/PlayerView'
 import { useHotkey } from '@/hooks/useHotkey'
 import { useMusicHotkeys } from '@/hooks/useMusicHotkeys'
+import { useStartupUpdateCheck } from '@/hooks/useStartupUpdateCheck'
 import { HouseRuleEditor } from '@/components/rules/HouseRuleEditor'
 import { HouseRulesSync } from '@/components/rules/HouseRulesSync'
 import { RuleHoverPreview } from '@/components/rules/RuleHoverPreview'
@@ -37,6 +38,7 @@ export function AppShell() {
   useHotkey('f9', playerMode.toggle)
   useHotkey('alt+r', () => openRule())
   useMusicHotkeys()
+  useStartupUpdateCheck()
   useEffect(() => prepareRuleSearchWhenIdle(), [])
   useHotkey('alt+b', () => present.mutate({ mode: 'blank' }, { onSuccess: () => toast('Schwarzbild für die Spieler') }))
 
