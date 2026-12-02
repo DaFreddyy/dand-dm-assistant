@@ -61,7 +61,7 @@ function CampaignEditor({
           aria-label="Kampagnenname"
           value={draft.name}
           onChange={(e) => change('name', e.target.value)}
-          className="min-w-0 flex-1 bg-transparent text-3xl font-semibold outline-none"
+          className="min-w-0 flex-1 bg-transparent font-display text-3xl font-semibold outline-none"
         />
         <div className="pt-3">
           <SaveIndicator state={autosave.state} />
@@ -100,7 +100,7 @@ function CampaignEditor({
               to={m.path}
               className="rounded-lg border border-border bg-panel p-4 transition-colors hover:border-accent"
             >
-              <div className="mb-1 flex items-center gap-2 font-medium">
+              <div className="mb-1 flex items-center gap-2 font-serif text-[17px] font-semibold">
                 <m.icon className="size-4 text-accent" />
                 {m.label}
               </div>

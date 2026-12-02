@@ -8,8 +8,8 @@ import { useApp } from '@/stores/app'
 const COLOR: Record<Difficulty, string> = {
   none: 'text-muted',
   low: 'text-success',
-  moderate: 'text-amber-500',
-  high: 'text-orange-500',
+  moderate: 'text-amber-700 dark:text-amber-400',
+  high: 'text-orange-700 dark:text-orange-400',
   over: 'text-danger',
 }
 

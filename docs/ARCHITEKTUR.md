@@ -591,7 +591,10 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 - Umbenennen bricht keine Links, da über IDs verlinkt wird.
 
 ### Design
-- Dark Mode als Standard (abends am Spieltisch), dezente Pergament-Akzente nur in Vorlesetexten.
+- **Holz-Design** mit zwei Themen: „Taverne“ (dunkel, Standard – abends am Spieltisch) und „Pergament“ (hell). Rohwerte je Thema als `--paper-*` (Inhaltsflächen) und `--wood-*` (Rahmenflächen) in `frontend/src/index.css`; die Utilities (`bg-panel`, `text-muted` …) lesen `--bg`, `--panel` usw. über `@theme inline`.
+- Klasse `wood` (Seitenleiste, Tab-Leiste, Dialogköpfe) definiert die Tokens lokal auf Holz um und legt die Maserung (`src/assets/wood-grain-*.svg`) darunter – nie hinter Fließtext. Klasse `paper` setzt sie innerhalb von Holz wieder zurück (aktiver Tab, Dialoge).
+- Akzent Messing/Gold, Gefahr Rot, Erfolg Grün. Schriften: Cinzel (Seitentitel), Alegreya (Überschriften, Vorlesetexte), Systemschrift für Text und Zahlen; lokal gebündelt (`@fontsource`, OFL).
+- Kontrast mind. WCAG AA, geprüft von `pnpm check:contrast` (auch Teil von `pnpm test`); sichtbare Fokus-Ringe für alle bedienbaren Elemente. Spieleransicht/Präsentation ist themenunabhängig: schwarzer Hintergrund (Beamer, Schwarzbild), Initiative-Tafel mit Holzrahmen.
 - Farbcodes: Haltung (grün verbündet → rot feindselig), Questsatus, Encounter-Typ.
 - Alle Bezeichnungen auf Deutsch, interne Keys auf Englisch.
 

@@ -28,7 +28,7 @@ export function RulePins({ sceneId }: { sceneId: number | null }) {
     <section className="space-y-2">
       <h2 className="flex items-center gap-2 text-sm font-semibold">
         <Pin className="size-4 text-muted" /> Regeln
-        <span className="ml-auto text-xs font-normal text-muted">
+        <span className="ml-auto font-sans text-xs font-normal text-muted [font-size-adjust:none]">
           <Kbd>Alt+R</Kbd> suchen, <Kbd>Enter</Kbd> heftet an
         </span>
       </h2>

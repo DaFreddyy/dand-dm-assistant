@@ -70,7 +70,7 @@ export function EntityHeader({
           value={name}
           onChange={(e) => onName(e.target.value)}
           onBlur={(e) => !e.target.value.trim() && onName('Unbenannt')}
-          className="w-full bg-transparent text-3xl font-semibold outline-none"
+          className="w-full bg-transparent font-serif text-3xl font-bold outline-none"
         />
         {subtitle && <div className="mt-1 text-sm text-muted">{subtitle}</div>}
         {badges && <div className="mt-2 flex flex-wrap gap-1.5">{badges}</div>}

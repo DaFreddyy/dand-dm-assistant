@@ -116,7 +116,7 @@ function HistoryItem({ h }: { h: RollEntry }) {
   const { targets, applyDamage } = useDice()
   const [applied, setApplied] = useState<string | null>(null)
   return (
-    <li className={cn('rounded-md bg-panel-2 px-2 py-1.5 text-xs', h.crit && 'ring-1 ring-green-500', h.fumble && 'ring-1 ring-red-500')}>
+    <li className={cn('rounded-md bg-panel-2 px-2 py-1.5 text-xs', h.crit && 'ring-1 ring-success', h.fumble && 'ring-1 ring-danger')}>
       <div className="flex items-baseline gap-2">
         <span className="min-w-0 flex-1 truncate text-muted" title={h.label ?? h.expr}>
           {h.label ?? h.expr}
@@ -130,13 +130,13 @@ function HistoryItem({ h }: { h: RollEntry }) {
         <span className="tabular-nums">
           {h.expr}: {h.detail}
         </span>
-        {h.crit && <span className="font-semibold text-green-500">Natürliche 20!</span>}
-        {h.fumble && <span className="font-semibold text-red-500">Natürliche 1</span>}
+        {h.crit && <span className="font-semibold text-success">Natürliche 20!</span>}
+        {h.fumble && <span className="font-semibold text-danger">Natürliche 1</span>}
       </div>
       {h.damage && applyDamage && targets.length > 0 && (
         <div className="mt-1 flex items-center gap-1">
           {applied ? (
-            <span className="text-green-500">{applied}</span>
+            <span className="text-success">{applied}</span>
           ) : (
             <select
               aria-label="Schaden anwenden auf"

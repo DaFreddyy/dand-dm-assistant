@@ -27,6 +27,9 @@ import { SessionModePage } from '@/pages/SessionModePage'
 import { TagsPage } from '@/pages/TagsPage'
 import { TimelinePage } from '@/pages/TimelinePage'
 import { SessionDetailPage, SessionListPage } from '@/pages/sessions/SessionPages'
+import '@fontsource-variable/alegreya/wght.css'
+import '@fontsource-variable/alegreya/wght-italic.css'
+import '@fontsource-variable/cinzel/wght.css'
 import './index.css'
 
 const queryClient = new QueryClient({

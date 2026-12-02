@@ -149,6 +149,15 @@ Unter **Vorlagen** legst du Stat-Blöcke einmal an (z. B. „Wache“, „Bandit
 - **Anpassen:** Der NPC erbt alle Werte (kursiv dargestellt). Änderst du ein Feld, gilt der Wert nur für diesen NPC; ↺ setzt ihn auf die Vorlage zurück. Änderungen an der Vorlage wirken auf alle verknüpften NPCs. „Lösen“ übernimmt die Werte fest.
 - **Zustand im Encounter:** Je Gegnergruppe einer Szene lässt sich ein Zustand wählen – Angeschlagen (¾ TP), Verletzt (½), Schwer verletzt (¼), Gestärkt (+25 %), Elite (+50 %). Der Kampf startet mit den angepassten TP; die angezeigte Schwierigkeit bleibt die offizielle nach HG.
 
+## Design & Schriften
+Zwei Themen, umschaltbar unten in der Seitenleiste: **„Taverne“** (dunkel, Standard) und **„Pergament“** (hell). Holzrahmen für Seitenleiste, Tab-Leiste und Dialogköpfe, Messing als Akzentfarbe. Farben stehen als Tokens in `frontend/src/index.css`; `cd frontend && pnpm check:contrast` prüft sie gegen WCAG AA (läuft auch in `pnpm test`). Screenshots: `docs/screenshots/holz-design/`.
+
+Schriften (lokal gebündelt über `@fontsource`, keine Web-Fonts):
+- [Cinzel](https://github.com/NDISCOVER/Cinzel-Font) – Copyright 2020 The Cinzel Project Authors, SIL Open Font License 1.1
+- [Alegreya](https://github.com/huertatipografica/Alegreya) – Copyright 2011 The Alegreya Project Authors, SIL Open Font License 1.1
+
+Die Holzmaserung (`frontend/src/assets/wood-grain-*.svg`) ist ein eigener SVG-Rauschfilter ohne fremdes Bildmaterial.
+
 ## Regeldaten & Lizenz
 Das Regelwerk (Modul „Regeln“, `Alt+R`) stammt aus dem Repo [dand-rule-assistant](https://github.com/DaFreddyy/dand-rule-assistant) und wird mit `cd frontend && pnpm sync:rules <pfad-zum-regel-repo>` aktualisiert. Quellen und Bereinigungen: `frontend/src/rules/srd/QUELLEN.md`.
 

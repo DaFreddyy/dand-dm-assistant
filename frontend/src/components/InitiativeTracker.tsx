@@ -276,7 +276,7 @@ function CombatantRow({
       data-combatant-id={c.id}
       className={cn(
         'flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border px-2 py-1.5',
-        current ? 'border-accent bg-accent/10' : 'border-border',
+        current ? 'border-accent bg-accent/10 shadow-[inset_4px_0_0_var(--accent)]' : 'border-border',
         selected && 'ring-2 ring-sky-400',
         defeated && 'opacity-50',
       )}
@@ -352,7 +352,7 @@ function CombatantRow({
             <div className="text-sm tabular-nums">
               <span className="font-semibold">{cur}</span>
               <span className="text-xs text-muted"> / {max}</span>
-              {temp > 0 && <span className="ml-1 text-xs text-sky-400">+{temp}</span>}
+              {temp > 0 && <span className="ml-1 text-xs text-sky-700 dark:text-sky-300">+{temp}</span>}
             </div>
             <div className="h-1 overflow-hidden rounded bg-panel-2">
               <div
@@ -398,7 +398,7 @@ function CombatantRow({
           aria-label={c.reaction_used ? `Reaktion von ${c.name} verbraucht` : `Reaktion von ${c.name} verfügbar`}
           title={c.reaction_used ? 'Reaktion verbraucht – kommt zu Beginn des eigenen Zugs zurück' : 'Reaktion verfügbar – klicken, wenn genutzt'}
         >
-          <Zap className={cn('size-3.5', c.reaction_used ? 'text-muted opacity-40' : 'text-amber-400')} />
+          <Zap className={cn('size-3.5', c.reaction_used ? 'text-muted opacity-40' : 'text-amber-600 dark:text-amber-400')} />
         </Button>
         <Button
           size="icon"
