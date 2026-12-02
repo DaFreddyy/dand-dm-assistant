@@ -33,7 +33,7 @@ import { Button, Input, Kbd, Label, Modal } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
 import { useSceneMusic } from '@/hooks/useSceneMusic'
 import { useTab } from '@/hooks/useTab'
-import { applyHp, formatBonus } from '@/lib/dnd'
+import { applyHp, formatBonus, hpConditionLabel, scaledHp } from '@/lib/dnd'
 import { music, useMusic } from '@/lib/music'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
@@ -329,7 +329,7 @@ function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
   const npcById = new Map(npcs.map((n) => [n.id, n]))
   const parts = (scene.participants ?? []).flatMap((p) => {
     const npc = npcById.get(p.npc_id)
-    return npc ? [{ npc, count: p.count ?? 1, role: p.role ?? 'enemy' }] : []
+    return npc ? [{ npc, count: p.count ?? 1, role: p.role ?? 'enemy', hp_percent: p.hp_percent ?? 100 }] : []
   })
   const enemies = parts.filter((p) => p.role === 'enemy')
 
@@ -368,15 +368,16 @@ function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
       )}
       {enemies.length > 0 && <EncounterPanel enemies={enemies} />}
       <div className="grid gap-3 2xl:grid-cols-2">
-        {parts.map(({ npc, count, role }) => (
-          <NpcQuick key={npc.id} npc={npc} count={count} role={role} />
+        {parts.map(({ npc, count, role, hp_percent }) => (
+          <NpcQuick key={npc.id} npc={npc} count={count} role={role} hpPercent={hp_percent} />
         ))}
       </div>
     </div>
   )
 }
 
-function NpcQuick({ npc, count, role }: { npc: NPC; count: number; role: string }) {
+function NpcQuick({ npc, count, role, hpPercent }: { npc: NPC; count: number; role: string; hpPercent: number }) {
+  const hp = scaledHp(npc.hp_max, hpPercent)
   return (
     <details className="rounded-md border border-border p-2" open={role === 'enemy'}>
       <summary className="flex cursor-pointer items-center gap-2 text-sm">
@@ -384,8 +385,11 @@ function NpcQuick({ npc, count, role }: { npc: NPC; count: number; role: string 
         <span className="flex-1 truncate font-medium">
           {npc.name} {count > 1 && <span className="text-muted">×{count}</span>}
         </span>
+        {hpPercent !== 100 && (
+          <span className={hpPercent < 100 ? 'text-xs text-amber-500' : 'text-xs text-accent'}>{hpConditionLabel(hpPercent)}</span>
+        )}
         <span className="text-xs text-muted tabular-nums">
-          RK {npc.ac ?? '–'} · TP {npc.hp_max ?? '–'}
+          RK {npc.ac ?? '–'} · TP {hp && hpPercent !== 100 ? `${hp.current}/${hp.max}` : (npc.hp_max ?? '–')}
         </span>
       </summary>
       <div className="mt-2 space-y-2">
