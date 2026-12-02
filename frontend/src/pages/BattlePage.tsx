@@ -1,8 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { CloudFog, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { type Combat, type Combatant, useCombat, useCombatActions } from '@/api/combat'
+import { useNpc } from '@/api/entities'
+import { ActionRolls } from '@/components/StatBlock'
+import { applyHp } from '@/lib/dnd'
+import { useDice } from '@/stores/dice'
 import { useMap, useMapEditing, useMaps, useUpdateMap } from '@/api/world'
 import { PresentButton } from '@/components/PresentButton'
 import { BattleMap } from '@/components/battle/BattleMap'
@@ -46,6 +50,23 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
   const { data: maps = [] } = useMaps(cid)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const selected = combat.combatants.find((c) => c.id === selectedId) ?? null
+  const setTargets = useDice((s) => s.setTargets)
+
+  // „Schaden anwenden“ im Würfelfeld: Teilnehmer dieses Kampfes als Ziele
+  useEffect(() => {
+    setTargets(
+      combat.combatants.filter((c) => c.hp_max != null).map((c) => ({ id: c.id, name: c.name })),
+      (id, amount) => {
+        const c = combat.combatants.find((x) => x.id === id)
+        if (!c) return
+        const max = c.hp_max ?? 0
+        actions.update.mutate({ id, body: applyHp({ current: c.hp_current ?? max, max, temp: c.hp_temp ?? 0 }, amount, 'damage') })
+      },
+    )
+    return () => setTargets([], null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [combat, setTargets])
+
   const sortedMaps = [...maps].sort((a, b) => Number(b.kind === 'battlemap') - Number(a.kind === 'battlemap') || a.name.localeCompare(b.name))
 
   function move(id: number, cell: Cell | null) {
@@ -265,9 +286,27 @@ function Inspector({
           </Button>
         )}
       </div>
+      {c.npc_id != null && <NpcAttacks npcId={c.npc_id} name={c.name} />}
       <p className="text-[11px] text-muted">
         Ziehen oder Pfeiltasten (Umschalt = 2 Felder) · <Kbd>Strg Z</Kbd> zurück · Schaden/Heilung im Tracker
       </p>
     </section>
+  )
+}
+
+/** Angriffe des NPCs zum Anklicken (Würfelfeld, Krit bei 20 doppelt). */
+function NpcAttacks({ npcId, name }: { npcId: number; name: string }) {
+  const { data: npc } = useNpc(npcId)
+  const attacks = (npc?.actions ?? []).filter((a) => a.to_hit != null || a.damage)
+  if (!attacks.length) return null
+  return (
+    <ul aria-label="Angriffe" className="space-y-0.5 text-xs">
+      {attacks.map((a, i) => (
+        <li key={i}>
+          <span className="font-semibold italic">{a.name}. </span>
+          <ActionRolls who={name} action={a} />
+        </li>
+      ))}
+    </ul>
   )
 }

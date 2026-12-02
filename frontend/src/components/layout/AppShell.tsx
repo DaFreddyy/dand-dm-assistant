@@ -11,6 +11,7 @@ import { PlayerView } from '@/components/PlayerView'
 import { useHotkey } from '@/hooks/useHotkey'
 import { useMusicHotkeys } from '@/hooks/useMusicHotkeys'
 import { useStartupUpdateCheck } from '@/hooks/useStartupUpdateCheck'
+import { DicePanel } from '@/components/DicePanel'
 import { HouseRuleEditor } from '@/components/rules/HouseRuleEditor'
 import { HouseRulesSync } from '@/components/rules/HouseRulesSync'
 import { RuleHoverPreview } from '@/components/rules/RuleHoverPreview'
@@ -94,6 +95,7 @@ export function AppShell() {
             <Outlet />
           </main>
           {contextPanelOpen && !hideContext && <ContextPanel />}
+          <DicePanel />
         </div>
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

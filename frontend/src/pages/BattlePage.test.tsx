@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Combat } from '@/api/combat'
 import { useApp } from '@/stores/app'
+import { useDice } from '@/stores/dice'
 import { BattlePage } from './BattlePage'
 
 const state = vi.hoisted(() => ({
@@ -38,6 +39,9 @@ vi.mock('@/api/world', () => ({
 }))
 vi.mock('@/components/battle/BattleMap', () => ({
   BattleMap: ({ tools }: { tools: React.ReactNode }) => <div data-testid="battle-map">{tools}</div>,
+}))
+vi.mock('@/api/entities', () => ({
+  useNpc: () => ({ data: { name: 'Goblin', actions: [{ kind: 'attack', name: 'Krummsäbel', to_hit: 4, damage: '1W6+2', save_dc: null, save_ability: null, description: null }] } }),
 }))
 vi.mock('@/components/InitiativeTracker', () => ({
   InitiativeTracker: ({ onSelect }: { onSelect: (id: number) => void }) => (
@@ -93,6 +97,14 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('BattlePage', () => {
+  it('meldet die Teilnehmer als Ziele für „Schaden anwenden“', () => {
+    renderPage()
+    const { targets, applyDamage } = useDice.getState()
+    expect(targets).toEqual([{ id: 11, name: 'Goblin' }])
+    applyDamage!(11, 3)
+    expect(state.update).toEqual([{ id: 11, body: { hp_current: 1, hp_temp: 0 } }])
+  })
+
   it('zeigt die Kampfkarte den Spielern', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: /Spielern zeigen/ }))
@@ -139,5 +151,6 @@ describe('BattlePage', () => {
     expect(state.update).toEqual([{ id: 11, body: { size: 'large' } }])
     fireEvent.click(screen.getByRole('button', { name: 'Von der Karte nehmen' }))
     expect(state.update[1]).toMatchObject({ id: 11, body: { col: null, row: null } })
+    expect(screen.getByLabelText('Angriffe').textContent).toContain('Krummsäbel')
   })
 })

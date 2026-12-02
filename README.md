@@ -64,6 +64,7 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (Regeln 2024), Quests, Belohnungen, Sitzungsmodus
 - [x] Phase 5 – Vollausbau: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC, Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste der In-Game-Daten, Beziehungsgraph, Kampagnen-Import/-Export (ZIP/JSON) und Markdown-Export, Stimmungsmusik (Alt+M), Stat-Vorlagen für NPCs/Monster (auf NPCs ziehen, Werte erben und einzeln anpassen) und Zustände wie „Verletzt“ oder „Elite“ je Gegnergruppe in Szenen; offen nur die optionalen KI-Hilfen
 - [x] Updates ohne Neu-Download: automatische Releases nach dem Merge, „Über & Updates“ in der App (Aktualisieren per Knopf mit Prüfsumme und Backup)
+- [x] Würfelfeld (Alt+W) und Würfeln aus dem Stat-Block mit Krit und „Schaden anwenden“
 - [x] Kampfkarte mit Battlemap: Figuren platzieren und ziehen, Raster, Lineal, Spieleransicht der Karte, Wirkungsbereiche und Nebel aufdecken
 
 ## Kampfkarte (Battlemap)
@@ -89,6 +90,14 @@ Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf be
 | Entf | gewählten Wirkungsbereich entfernen |
 | Esc | Ziehen/Lineal/Bereich abbrechen, Auswahl aufheben |
 | Mausrad / Ziehen auf freier Fläche | zoomen / Karte verschieben |
+
+## Würfeln
+**Alt+W** (oder Seitenleiste „Würfeln“) öffnet das Würfelfeld unten rechts; es bleibt offen, während du weiterarbeitest.
+- Ausdrücke wie `2W6+3`, `1d20+5`, `4W6kh3` (die höchsten 3 behalten), `2W20kl1`; W und d gehen beide. Schnellknöpfe W4 … W100.
+- Vorteil/Nachteil gilt für den ersten W20 eines Wurfs – auch für Angriffe aus dem Stat-Block.
+- Im **Stat-Block** (NPC, Szene, Spieltisch, Kampfkarte) sind Angriffsbonus und Schaden anklickbar: der Bonus würfelt Angriff und Schaden (natürliche 20 = kritisch, Schadenswürfel doppelt; natürliche 1 = kein Schaden), der Schadenstext nur den Schaden.
+- Auf der Kampfkarte lässt sich ein Schadenswurf im Verlauf direkt auf eine Figur anwenden („Schaden anwenden auf …“).
+- Der Verlauf (letzte 30 Würfe) bleibt im Browser gespeichert. Gewürfelt wird mit dem Zufallsgenerator des Browsers (`crypto.getRandomValues`).
 
 ## Stimmungsmusik
 Hintergrundmusik nach Stimmung (Kampf, Taverne, Dungeon, Wildnis …) – komplett offline aus einem Ordner auf deinem Rechner. **Die exe enthält keine Musik** (bleibt klein); du legst deine eigenen Tracks hinein.

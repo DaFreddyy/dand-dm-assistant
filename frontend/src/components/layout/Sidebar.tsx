@@ -6,6 +6,7 @@ import { useCampaigns } from '@/api/campaigns'
 import { Button, Kbd } from '@/components/ui'
 import { NewCampaignDialog } from '@/components/NewCampaignDialog'
 import { MusicButton } from '@/components/music/MusicButton'
+import { DiceButton } from '@/components/DicePanel'
 import { AboutButton, UpdateDialog } from '@/components/UpdateDialog'
 import { cn } from '@/lib/utils'
 import { CURRENT_PHASE, MODULES } from '@/modules'
@@ -94,6 +95,7 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
           Präsentationsfenster
         </button>
         <MusicButton />
+        <DiceButton />
         <NavLink
           to="/spieltisch"
           className={({ isActive }) =>
