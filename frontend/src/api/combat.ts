@@ -7,6 +7,8 @@ export type Combat = S['CombatOut']
 export type Combatant = S['CombatantOut']
 export type CombatantPatch = S['CombatantPatch']
 export type PlayerInitiative = S['PlayerInitiative']
+export type CombatArea = S['CombatAreaOut']
+export type CombatAreaIn = S['CombatAreaFields']
 
 const key = (cid: number | null) => ['combat', cid] as const
 
@@ -62,6 +64,15 @@ export function useCombatActions(cid: number | null, combatId: number | null) {
     ),
     remove: useCombatMutation(cid, async (cId: number) =>
       unwrap(await api.DELETE('/api/combatants/{combatant_id}', { params: { path: { combatant_id: cId } } })),
+    ),
+    addArea: useCombatMutation(cid, async (body: CombatAreaIn) =>
+      unwrap(await api.POST('/api/combats/{combat_id}/areas', { params: { path: { combat_id: id } }, body })),
+    ),
+    removeArea: useCombatMutation(cid, async (areaId: number) =>
+      unwrap(await api.DELETE('/api/combat-areas/{area_id}', { params: { path: { area_id: areaId } } })),
+    ),
+    restoreArea: useCombatMutation(cid, async (areaId: number) =>
+      unwrap(await api.POST('/api/combat-areas/{area_id}/restore', { params: { path: { area_id: areaId } } })),
     ),
     restore: useCombatMutation(cid, async (cId: number) =>
       unwrap(await api.POST('/api/combatants/{combatant_id}/restore', { params: { path: { combatant_id: cId } } })),

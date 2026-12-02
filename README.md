@@ -64,7 +64,7 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (Regeln 2024), Quests, Belohnungen, Sitzungsmodus
 - [x] Phase 5 – Vollausbau: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC, Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste der In-Game-Daten, Beziehungsgraph, Kampagnen-Import/-Export (ZIP/JSON) und Markdown-Export, Stimmungsmusik (Alt+M), Stat-Vorlagen für NPCs/Monster (auf NPCs ziehen, Werte erben und einzeln anpassen) und Zustände wie „Verletzt“ oder „Elite“ je Gegnergruppe in Szenen; offen nur die optionalen KI-Hilfen
 - [x] Updates ohne Neu-Download: automatische Releases nach dem Merge, „Über & Updates“ in der App (Aktualisieren per Knopf mit Prüfsumme und Backup)
-- [ ] Kampfkarte mit Battlemap: Figuren platzieren und ziehen, Raster, Lineal ✅ · Spieleransicht der Karte ✅ · Wirkungsbereiche und Nebel-Werkzeug
+- [x] Kampfkarte mit Battlemap: Figuren platzieren und ziehen, Raster, Lineal, Spieleransicht der Karte, Wirkungsbereiche und Nebel aufdecken
 
 ## Kampfkarte (Battlemap)
 Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf beginnen – die App wechselt auf die **Kampfkarte** (`/kampf`, auch über die Seitenleiste). Die Karte der Szene ist schon eingestellt; oben lässt sie sich wechseln. Die Karte braucht ein Raster (Karten → Karte öffnen → „Feld (px)“).
@@ -75,7 +75,8 @@ Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf be
 - Rechts der Initiative-Tracker; ein Klick auf den Namen wählt die Figur auf der Karte. Am Zug ist, wer den farbigen Ring trägt.
 - Der Ring um eine Figur zeigt die TP (nur für dich); blau = Spielercharakter, rot = NPC, gestrichelt = verborgen.
 - **„Spielern zeigen“** schickt die Kampfkarte in die Spieleransicht (F9 / Präsentationsfenster), Bewegungen kommen live an. Die Spieler sehen keine TP-Zahlen und keine verborgenen Figuren; bei Gegnern steht höchstens „schwer verletzt“ (ab der Hälfte der TP). Unbekannte NPCs erscheinen als „Unbekannte Gestalt“ ohne Porträt.
-- **Nebel** (Knopf in der Werkzeugleiste): an = Spieler sehen nur aufgedeckte Bereiche und die Gegner darin, ihre eigenen Charaktere immer. Aufdecken geht vorerst in der Karte (Karten → Karte öffnen).
+- **Nebel** (Knopf in der Werkzeugleiste): an = Spieler sehen nur aufgedeckte Bereiche und die Gegner darin, ihre eigenen Charaktere immer. **Aufdecken** (N): Rechteck über die Felder ziehen; für dich ist der verdeckte Teil abgedunkelt. „Alles verdecken“ setzt den Nebel zurück.
+- **Wirkungsbereiche** (B): Form wählen (Kegel, Kugel, Linie, Würfel, Zylinder), Größe in Metern, Farbe, optional Name und „nur für mich“. Klicken setzt den Ursprung (rastet auf Feldecken und -mitten), Ziehen dreht (15°-Schritte). Betroffene Figuren leuchten gelb, die Anzeige nennt ihre Zahl – betroffen ist, wer mit dem Mittelpunkt eines seiner Felder im Bereich steht. Bereiche bleiben liegen, bis du sie anklickst und mit Entf entfernst (mit Rückgängig). Spieler sehen sie mit, außer „nur für mich“.
 
 | Kürzel | Wirkung |
 |---|---|
@@ -83,7 +84,10 @@ Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf be
 | Pfeiltasten | ausgewählte Figur ein Feld bewegen (Umschalt = 2 Felder) |
 | Strg+Z | letzte Bewegung zurück |
 | M | Lineal an/aus (oder mit der rechten Maustaste ziehen) |
-| Esc | Ziehen/Lineal abbrechen, Auswahl aufheben |
+| B | Wirkungsbereich platzieren |
+| N | Nebel aufdecken (bei aktivem Nebel) |
+| Entf | gewählten Wirkungsbereich entfernen |
+| Esc | Ziehen/Lineal/Bereich abbrechen, Auswahl aufheben |
 | Mausrad / Ziehen auf freier Fläche | zoomen / Karte verschieben |
 
 ## Stimmungsmusik

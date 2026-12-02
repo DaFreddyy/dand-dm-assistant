@@ -9,6 +9,9 @@ POST   /api/combats/{id}/end                Kampf beenden
 POST   /api/combats/{id}/combatants         Teilnehmer hinzufügen
 PATCH  /api/combatants/{id}                 Initiative, TP, Zustände, Position/Größe …
 DELETE /api/combatants/{id}  (+ /restore)   entfernen (Papierkorb)
+POST   /api/combats/{id}/areas              Wirkungsbereich anlegen
+PATCH  /api/combat-areas/{id}               verschieben, drehen, Größe …
+DELETE /api/combat-areas/{id}  (+ /restore) entfernen (Papierkorb)
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -16,10 +19,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.models import NPC, PC, Combat, Combatant, GameMap, GameSession, Scene, SceneNPC
+from app.models import NPC, PC, Combat, Combatant, CombatArea, GameMap, GameSession, Scene, SceneNPC
 from app.models.templates import stat
 from app.routers.campaigns import get_campaign_or_404
-from app.schemas import CombatantIn, CombatantPatch, CombatOut, CombatPatch, CombatStart
+from app.schemas import (
+    CombatantIn,
+    CombatantPatch,
+    CombatAreaFields,
+    CombatAreaPatch,
+    CombatOut,
+    CombatPatch,
+    CombatStart,
+)
 from app.services import combat as svc
 from app.services import crud
 
@@ -261,5 +272,53 @@ def restore_combatant(combatant_id: int, session: Session = Depends(get_session)
     c = crud.get_or_404(session, Combatant, combatant_id, deleted=True)
     combat = _combat(session, c.combat_id)
     crud.restore(session, c)
+    session.refresh(combat)
+    return svc.to_out(combat)
+
+
+# ---------------------------------------------------------------- Wirkungsbereiche
+
+
+@router.post("/api/combats/{combat_id}/areas", response_model=CombatOut)
+def add_area(
+    combat_id: int, body: CombatAreaFields, session: Session = Depends(get_session)
+) -> CombatOut:
+    combat = _combat(session, combat_id)
+    combat.areas.append(CombatArea(**body.model_dump()))
+    session.commit()
+    return svc.to_out(combat)
+
+
+@router.patch("/api/combat-areas/{area_id}", response_model=CombatOut)
+def update_area(
+    area_id: int, body: CombatAreaPatch, session: Session = Depends(get_session)
+) -> CombatOut:
+    area = crud.get_or_404(session, CombatArea, area_id)
+    combat = _combat(session, area.combat_id)
+    crud.apply(
+        area,
+        crud.patch_values(
+            body, {"origin_x", "origin_y", "direction", "size_m", "width_m", "hidden"}
+        ),
+    )
+    session.commit()
+    session.refresh(combat)
+    return svc.to_out(combat)
+
+
+@router.delete("/api/combat-areas/{area_id}", response_model=CombatOut)
+def remove_area(area_id: int, session: Session = Depends(get_session)) -> CombatOut:
+    area = crud.get_or_404(session, CombatArea, area_id)
+    combat = _combat(session, area.combat_id)
+    crud.soft_delete(session, area)
+    session.refresh(combat)
+    return svc.to_out(combat)
+
+
+@router.post("/api/combat-areas/{area_id}/restore", response_model=CombatOut)
+def restore_area(area_id: int, session: Session = Depends(get_session)) -> CombatOut:
+    area = crud.get_or_404(session, CombatArea, area_id, deleted=True)
+    combat = _combat(session, area.combat_id)
+    crud.restore(session, area)
     session.refresh(combat)
     return svc.to_out(combat)

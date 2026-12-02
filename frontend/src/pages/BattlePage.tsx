@@ -3,7 +3,7 @@ import { CloudFog, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { type Combat, type Combatant, useCombat, useCombatActions } from '@/api/combat'
-import { useMap, useMaps, useUpdateMap } from '@/api/world'
+import { useMap, useMapEditing, useMaps, useUpdateMap } from '@/api/world'
 import { PresentButton } from '@/components/PresentButton'
 import { BattleMap } from '@/components/battle/BattleMap'
 import { InitiativeTracker } from '@/components/InitiativeTracker'
@@ -11,7 +11,9 @@ import { Portrait } from '@/components/Portrait'
 import { Button, Kbd } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
 import { type Cell, type Size, SIZES, formatMeters, gridOf, parseSpeed } from '@/lib/battle'
+import { areaTitle } from '@/lib/areas'
 import { useApp } from '@/stores/app'
+import { useToasts } from '@/stores/toast'
 
 /** Kampfkarte: Battlemap mit Figuren, daneben der Initiative-Tracker. Alt+K wechselt zum Spieltisch. */
 export function BattlePage() {
@@ -123,6 +125,9 @@ function MapArea({
   onMove: (id: number, cell: Cell | null) => void
 }) {
   const { data: map, isError } = useMap(mapId)
+  const actions = useCombatActions(combat.campaign_id, combat.id)
+  const editing = useMapEditing(mapId)
+  const toast = useToasts((s) => s.show)
   if (isError) return <Hint>Die Karte ließ sich nicht laden.</Hint>
   if (!map) return null
   const grid = gridOf(map)
@@ -144,6 +149,13 @@ function MapArea({
       onSelect={onSelect}
       onMove={onMove}
       tools={<FogToggle mapId={map.id} enabled={map.fog_enabled ?? true} revealed={map.reveals.length > 0} />}
+      onAreaCreate={(body) => actions.addArea.mutate(body)}
+      onAreaDelete={(area) =>
+        actions.removeArea.mutate(area.id, {
+          onSuccess: () => toast(`„${areaTitle(area)}“ entfernt`, { label: 'Rückgängig', run: () => actions.restoreArea.mutate(area.id) }),
+        })
+      }
+      onReveal={(rect) => editing.addReveal.mutate(rect)}
     />
   )
 }
@@ -151,6 +163,8 @@ function MapArea({
 /** Nebel des Krieges: an = Spieler sehen nur aufgedeckte Bereiche (Gegner darin) und alle SC. */
 function FogToggle({ mapId, enabled, revealed }: { mapId: number; enabled: boolean; revealed: boolean }) {
   const update = useUpdateMap(mapId)
+  const editing = useMapEditing(mapId)
+  const [confirmReset, setConfirmReset] = useState(false)
   return (
     <>
       <Button
@@ -162,13 +176,24 @@ function FogToggle({ mapId, enabled, revealed }: { mapId: number; enabled: boole
       >
         <CloudFog className="size-4" /> Nebel
       </Button>
-      {enabled && !revealed && (
-        <span className="text-xs text-muted">
-          Noch nichts aufgedeckt – Spieler sehen nur ihre Charaktere.{' '}
-          <Link to={`/karten/${mapId}`} className="text-accent hover:underline">
-            In der Karte aufdecken
-          </Link>
-        </span>
+      {enabled && !revealed && <span className="text-xs text-muted">Noch nichts aufgedeckt – Spieler sehen nur ihre Charaktere (Aufdecken: N).</span>}
+      {enabled && revealed && (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            if (!confirmReset) {
+              setConfirmReset(true)
+              return
+            }
+            setConfirmReset(false)
+            editing.clearReveals.mutate()
+          }}
+          onBlur={() => setConfirmReset(false)}
+          title="Alle aufgedeckten Bereiche wieder verdecken"
+        >
+          {confirmReset ? 'Wirklich alles verdecken?' : 'Alles verdecken'}
+        </Button>
       )}
     </>
   )

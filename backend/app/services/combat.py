@@ -7,7 +7,9 @@ from app.models.combat import SIZE_SQUARES
 from app.models.templates import stat
 from app.schemas import (
     CombatantOut,
+    CombatAreaOut,
     CombatOut,
+    PlayerArea,
     PlayerCombatant,
     PlayerInitiative,
     PlayerToken,
@@ -95,6 +97,7 @@ def to_out(combat: Combat) -> CombatOut:
         current_id=combat.current_id,
         shown_to_players=combat.shown_to_players,
         combatants=combatants,
+        areas=[CombatAreaOut.model_validate(a, from_attributes=True) for a in alive_areas(combat)],
     )
 
 
@@ -225,3 +228,15 @@ def to_player_tokens(combat: Combat, game_map: GameMap) -> list[PlayerToken]:
             )
         )
     return out
+
+
+def alive_areas(combat: Combat):
+    return [a for a in combat.areas if a.deleted_at is None]
+
+
+def to_player_areas(combat: Combat) -> list[PlayerArea]:
+    return [
+        PlayerArea.model_validate(a, from_attributes=True)
+        for a in alive_areas(combat)
+        if not a.hidden
+    ]

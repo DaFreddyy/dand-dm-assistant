@@ -252,3 +252,46 @@ def test_player_token_image_for_pc_portrait(client, table):
     # nicht gezeigt → kein Bild
     client.post("/api/presentation", json={"mode": "blank"})
     assert client.get(f"/api/player/token-image/{thalia['id']}").status_code == 404
+
+
+# ---------------------------------------------------------------- Wirkungsbereiche (4.2c)
+
+
+def test_areas_create_update_delete_restore(client, table):
+    combat = start(client, table)
+    r = client.post(
+        f"/api/combats/{combat['id']}/areas",
+        json={"shape": "cone", "origin_x": 2, "origin_y": 3, "direction": 45, "size_m": 4.5},
+    )
+    area = r.json()["areas"][0]
+    assert (area["shape"], area["size_m"], area["width_m"], area["hidden"]) == (
+        "cone",
+        4.5,
+        1.5,
+        False,
+    )
+    r = client.patch(
+        f"/api/combat-areas/{area['id']}",
+        json={"direction": 90, "label": "Brennende Hände", "origin_x": None},
+    )
+    area = r.json()["areas"][0]
+    assert (area["direction"], area["label"], area["origin_x"]) == (90, "Brennende Hände", 2)
+
+    assert client.delete(f"/api/combat-areas/{area['id']}").json()["areas"] == []
+    assert len(client.post(f"/api/combat-areas/{area['id']}/restore").json()["areas"]) == 1
+
+    bad = {"shape": "pyramid", "origin_x": 0, "origin_y": 0, "size_m": 3}
+    assert client.post(f"/api/combats/{combat['id']}/areas", json=bad).status_code == 422
+    bad = {"shape": "sphere", "origin_x": 0, "origin_y": 0, "size_m": 0}
+    assert client.post(f"/api/combats/{combat['id']}/areas", json=bad).status_code == 422
+
+
+def test_player_sees_only_visible_areas(client, table):
+    combat, _ = _battle_setup(client, table)
+    post = lambda body: client.post(f"/api/combats/{combat['id']}/areas", json=body)  # noqa: E731
+    post({"shape": "sphere", "origin_x": 4, "origin_y": 2, "size_m": 6, "label": "Feuerball"})
+    post({"shape": "cube", "origin_x": 1, "origin_y": 1, "size_m": 3, "hidden": True})
+    _present_battle(client, table)
+    areas = client.get("/api/player/state").json()["battle"]["areas"]
+    assert [(a["shape"], a["label"]) for a in areas] == [("sphere", "Feuerball")]
+    assert "hidden" not in areas[0] and "id" not in areas[0]
