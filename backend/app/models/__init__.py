@@ -13,6 +13,7 @@ from app.models.base import Base
 from app.models.campaign import Campaign
 from app.models.characters import NPC, PC, Faction, NPCAction, PCSkill
 from app.models.combat import Combat, Combatant
+from app.models.handout import Handout
 from app.models.media import Media
 from app.models.memory import EntityLink, GameSession, Interaction, NPCAttitude, Thread
 from app.models.rules import HouseRule
@@ -36,6 +37,7 @@ __all__ = [
     "Faction",
     "GameMap",
     "GameSession",
+    "Handout",
     "HouseRule",
     "Interaction",
     "Location",

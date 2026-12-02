@@ -175,7 +175,17 @@ export function useUpdateFaction(id: number) {
 
 // ------------------------------------------------------------- Löschen / Wiederherstellen
 
-export type EntityKind = 'pcs' | 'npcs' | 'factions' | 'sessions' | 'locations' | 'maps' | 'adventures' | 'scenes' | 'quests'
+export type EntityKind =
+  | 'pcs'
+  | 'npcs'
+  | 'factions'
+  | 'sessions'
+  | 'locations'
+  | 'maps'
+  | 'adventures'
+  | 'scenes'
+  | 'quests'
+  | 'handouts'
 
 /** Papierkorb: Löschen ist weich und lässt sich rückgängig machen. */
 export function useTrash(kind: EntityKind) {

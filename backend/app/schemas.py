@@ -223,6 +223,7 @@ EntityType = Literal[
     "scene",
     "quest",
     "house_rule",
+    "handout",
 ]
 
 
@@ -455,6 +456,15 @@ class MapOut(MapFields, _Meta):
     reveals: list[RevealIO] = []
 
 
+# Phase-4-Werte (auch von der Spieleransicht genutzt)
+AdventureStatus = Literal["planned", "running", "finished", "abandoned"]
+SceneType = Literal["combat", "social", "exploration", "mixed"]
+SceneStatus = Literal["planned", "played", "skipped"]
+SceneRole = Literal["enemy", "ally", "neutral", "quest_giver"]
+QuestType = Literal["main", "side", "personal"]
+QuestStatus = Literal["open", "active", "completed", "failed"]
+
+
 # ---------------------------------------------------------------- Spieleransicht
 # Eigene, bewusst schmale Schemas: Hier darf nie ein DM-Feld auftauchen.
 
@@ -479,25 +489,96 @@ class PlayerMap(BaseModel):
     grid_offset_y: int
 
 
+class PlayerPortrait(BaseModel):
+    """Porträt eines PCs oder NPCs – nur Name und öffentliche Beschreibung."""
+
+    name: str
+    description: str | None
+    has_image: bool
+
+
+class PlayerText(BaseModel):
+    """Vorlesetext (Ort oder frei vom DM eingegeben) – Verweise sind bereits zu Text aufgelöst."""
+
+    title: str | None
+    text: str
+
+
+class PlayerHandout(BaseModel):
+    title: str
+    text: str | None
+    has_image: bool
+
+
+class PlayerQuest(BaseModel):
+    """Quest in Spielerformulierung: nie DM-Beschreibung oder -Notizen."""
+
+    title: str
+    type: QuestType
+    status: QuestStatus
+    text: str | None
+
+
+PresentationMode = Literal["blank", "map", "portrait", "read_aloud", "handout", "quests"]
+
+
 class PresentationState(BaseModel):
-    mode: Literal["blank", "map"]
+    mode: PresentationMode
     map: PlayerMap | None = None
+    portrait: PlayerPortrait | None = None
+    read_aloud: PlayerText | None = None
+    handout: PlayerHandout | None = None
+    quests: list[PlayerQuest] | None = None
     version: int
 
 
 class PresentIn(BaseModel):
-    mode: Literal["blank", "map"]
+    """Was der DM zeigen will. Je Modus genügt eine Angabe:
+    map → map_id · portrait → npc_id oder pc_id · read_aloud → location_id oder text (+ title)
+    · handout → handout_id · quests → quest_id (eine Quest) oder campaign_id (alle aktiven).
+    """
+
+    mode: PresentationMode
     map_id: int | None = None
+    npc_id: int | None = None
+    pc_id: int | None = None
+    location_id: int | None = None
+    handout_id: int | None = None
+    quest_id: int | None = None
+    campaign_id: int | None = None
+    title: str | None = Field(default=None, max_length=200)
+    text: str | None = None
+
+
+class PresentationTarget(PresentIn):
+    """Für den DM: was gerade gezeigt wird (zum Hervorheben der Knöpfe)."""
+
+    version: int
+
+
+# ---------------------------------------------------------------- Spieleransicht v2: Handouts
+
+
+class HandoutFields(BaseModel):
+    media_id: int | None = None
+    text: str | None = None
+    dm_notes: str | None = None
+    shown_session_id: int | None = None
+
+
+class HandoutCreate(HandoutFields):
+    title: str = Name()
+
+
+class HandoutUpdate(HandoutFields):
+    title: str | None = Name(required=False)
+
+
+class HandoutOut(HandoutFields, _Meta):
+    title: str
 
 
 # ---------------------------------------------------------------- Phase 4: Abenteuer & Quests
-
-AdventureStatus = Literal["planned", "running", "finished", "abandoned"]
-SceneType = Literal["combat", "social", "exploration", "mixed"]
-SceneStatus = Literal["planned", "played", "skipped"]
-SceneRole = Literal["enemy", "ally", "neutral", "quest_giver"]
-QuestType = Literal["main", "side", "personal"]
-QuestStatus = Literal["open", "active", "completed", "failed"]
 
 
 class AdventureHookIO(_Orm):

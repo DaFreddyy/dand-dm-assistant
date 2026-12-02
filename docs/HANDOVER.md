@@ -70,8 +70,9 @@ Gestaltungsrichtung:
 
 Vorgehen: Vorher-Screenshots (Übersicht, NPC mit Stat-Block, Regeln, Spieltisch mit Initiative, Spieleransicht) → umsetzen in kleinen Commits → Nachher-Screenshots in beiden Themen, kritisch prüfen und nachbessern → alle Prüfungen (§7) → Texturen/Schriften landen über den Vite-Build in `frontend/dist` (und damit in der exe) → Screenshots unter `docs/screenshots/` ablegen und im PR zeigen → PR öffnen, **nicht mergen**.
 
-### 4.2 Spieleransicht v2 (Rest)
-Porträts, Vorlesetexte, Handouts und Quests „an Spieler senden“ (Presentation-Modi erweitern; nur über `/api/player/*`, serverseitig filtern; Umschalter auch in F9 wie bei der Initiative).
+### 4.2 Spieleransicht v2 (Rest) ✅ erledigt (Branch `spieleransicht-v2`)
+Porträts (NPC/PC), Vorlesetexte (Ort oder freier Text), Handouts (neues Modul `/handouts`, Tabelle `handouts`) und Quests „an Spieler senden“. Knopf `PresentButton` an NPC, PC, Ort, Quest, Questliste, Handouts und im Sitzungsmodus (Szene: Vorlesetext des Orts, Porträts der Beteiligten, „Quests zeigen“); erneuter Klick blendet aus. F9-Kopfzeile: „Quests zeigen/ausblenden“ und „… ausblenden“. Filterung serverseitig in `app/routers/player.py`, Tests in `tests/test_player.py`.
+Mögliche Ergänzungen: freier Vorlesetext direkt im Sitzungsmodus eingeben; Vorlesetext an Szenen (bisher nur an Orten); „gezeigt in Sitzung“ (`handouts.shown_session_id`) automatisch setzen.
 
 ### 4.3 Restliche Phase 5 (`docs/ARCHITEKTUR.md` §5)
 Beziehungsgraph, Tags, Zeitleiste der In-Game-Daten, Import/Export (JSON/Markdown).
@@ -111,15 +112,15 @@ Lizenzfreie Hintergrundmusik passend zur Stimmung (Kampf, Taverne, Dungeon, Wild
 
 ## 6. Wichtige Dateien
 
-- Backend: `app/routers/{rules,combat,search,player}.py`, `app/services/{indexing,combat}.py`, `app/models/{rules,combat}.py`, Migrationen `alembic/versions/20261201_*`.
-- Frontend: `src/rules/*` (Daten, Suche, Hausregeln, Kreatur→NPC, Labels), `src/components/rules/*`, `src/components/InitiativeTracker.tsx`, `src/components/PlayerView.tsx`, `src/components/PlayerModeBanner.tsx`, `src/pages/SessionModePage.tsx`.
+- Backend: `app/routers/{rules,combat,search,player,handouts}.py`, `app/services/{indexing,combat}.py`, `app/models/{rules,combat}.py`, Migrationen `alembic/versions/20261201_*`.
+- Frontend: `src/rules/*` (Daten, Suche, Hausregeln, Kreatur→NPC, Labels), `src/components/rules/*`, `src/components/InitiativeTracker.tsx`, `src/components/PlayerView.tsx`, `src/components/PlayerContent.tsx`, `src/components/PresentButton.tsx`, `src/components/PlayerModeBanner.tsx`, `src/pages/handouts/*`, `src/pages/SessionModePage.tsx`.
 - Doku: `docs/ARCHITEKTUR.md` (§4 Regelwerk, §5 Roadmap), README, diese Datei.
 
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 50 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 156 Tests
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 58 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 162 Tests
 cd frontend && pnpm gen:api   # nach API-Änderungen, schema.ts mitcommitten
 ```
 

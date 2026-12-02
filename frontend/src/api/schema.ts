@@ -912,11 +912,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Presentation Target
+         * @description DM: was gerade gesendet ist (IDs) – zum Hervorheben der „An Spieler senden“-Knöpfe.
+         */
+        get: operations["presentation_target_api_presentation_get"];
         put?: never;
         /**
          * Present
-         * @description DM: Karte an die Spieler senden oder Schwarzbild.
+         * @description DM: Karte, Porträt, Vorlesetext, Handout oder Quests senden – oder Schwarzbild.
          */
         post: operations["present_api_presentation_post"];
         delete?: never;
@@ -934,6 +938,26 @@ export interface paths {
         };
         /** Player State */
         get: operations["player_state_api_player_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/player/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Player Presented Image
+         * @description Bild des gerade gezeigten Porträts oder Handouts – andere Bilder sind hier nicht abrufbar.
+         */
+        get: operations["player_presented_image_api_player_image_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1134,6 +1158,60 @@ export interface paths {
         put?: never;
         /** Restore Combatant */
         post: operations["restore_combatant_api_combatants__combatant_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/handouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Handouts */
+        get: operations["list_handouts_api_campaigns__campaign_id__handouts_get"];
+        put?: never;
+        /** Create Handout */
+        post: operations["create_handout_api_campaigns__campaign_id__handouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/handouts/{handout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Handout */
+        get: operations["get_handout_api_handouts__handout_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Handout */
+        delete: operations["delete_handout_api_handouts__handout_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Handout */
+        patch: operations["update_handout_api_handouts__handout_id__patch"];
+        trace?: never;
+    };
+    "/api/handouts/{handout_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Handout */
+        post: operations["restore_handout_api_handouts__handout_id__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1446,7 +1524,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout";
             /** Id */
             id: number;
             /** Title */
@@ -1706,6 +1784,59 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HandoutCreate */
+        HandoutCreate: {
+            /** Media Id */
+            media_id?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Shown Session Id */
+            shown_session_id?: number | null;
+            /** Title */
+            title: string;
+        };
+        /** HandoutOut */
+        HandoutOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Media Id */
+            media_id?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Shown Session Id */
+            shown_session_id?: number | null;
+            /** Title */
+            title: string;
+        };
+        /** HandoutUpdate */
+        HandoutUpdate: {
+            /** Media Id */
+            media_id?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Shown Session Id */
+            shown_session_id?: number | null;
+            /** Title */
+            title?: string | null;
         };
         /** Health */
         Health: {
@@ -2761,6 +2892,15 @@ export interface components {
             /** Portrait Media Id */
             portrait_media_id: number | null;
         };
+        /** PlayerHandout */
+        PlayerHandout: {
+            /** Title */
+            title: string;
+            /** Text */
+            text: string | null;
+            /** Has Image */
+            has_image: boolean;
+        };
         /** PlayerInitiative */
         PlayerInitiative: {
             /** Round */
@@ -2802,15 +2942,78 @@ export interface components {
             /** Color */
             color: string | null;
         };
-        /** PresentIn */
+        /**
+         * PlayerPortrait
+         * @description Porträt eines PCs oder NPCs – nur Name und öffentliche Beschreibung.
+         */
+        PlayerPortrait: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Has Image */
+            has_image: boolean;
+        };
+        /**
+         * PlayerQuest
+         * @description Quest in Spielerformulierung: nie DM-Beschreibung oder -Notizen.
+         */
+        PlayerQuest: {
+            /** Title */
+            title: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "main" | "side" | "personal";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "active" | "completed" | "failed";
+            /** Text */
+            text: string | null;
+        };
+        /**
+         * PlayerText
+         * @description Vorlesetext (Ort oder frei vom DM eingegeben) – Verweise sind bereits zu Text aufgelöst.
+         */
+        PlayerText: {
+            /** Title */
+            title: string | null;
+            /** Text */
+            text: string;
+        };
+        /**
+         * PresentIn
+         * @description Was der DM zeigen will. Je Modus genügt eine Angabe:
+         *     map → map_id · portrait → npc_id oder pc_id · read_aloud → location_id oder text (+ title)
+         *     · handout → handout_id · quests → quest_id (eine Quest) oder campaign_id (alle aktiven).
+         */
         PresentIn: {
             /**
              * Mode
              * @enum {string}
              */
-            mode: "blank" | "map";
+            mode: "blank" | "map" | "portrait" | "read_aloud" | "handout" | "quests";
             /** Map Id */
             map_id?: number | null;
+            /** Npc Id */
+            npc_id?: number | null;
+            /** Pc Id */
+            pc_id?: number | null;
+            /** Location Id */
+            location_id?: number | null;
+            /** Handout Id */
+            handout_id?: number | null;
+            /** Quest Id */
+            quest_id?: number | null;
+            /** Campaign Id */
+            campaign_id?: number | null;
+            /** Title */
+            title?: string | null;
+            /** Text */
+            text?: string | null;
         };
         /** PresentationState */
         PresentationState: {
@@ -2818,8 +3021,44 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "blank" | "map";
+            mode: "blank" | "map" | "portrait" | "read_aloud" | "handout" | "quests";
             map?: components["schemas"]["PlayerMap"] | null;
+            portrait?: components["schemas"]["PlayerPortrait"] | null;
+            read_aloud?: components["schemas"]["PlayerText"] | null;
+            handout?: components["schemas"]["PlayerHandout"] | null;
+            /** Quests */
+            quests?: components["schemas"]["PlayerQuest"][] | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * PresentationTarget
+         * @description Für den DM: was gerade gezeigt wird (zum Hervorheben der Knöpfe).
+         */
+        PresentationTarget: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "blank" | "map" | "portrait" | "read_aloud" | "handout" | "quests";
+            /** Map Id */
+            map_id?: number | null;
+            /** Npc Id */
+            npc_id?: number | null;
+            /** Pc Id */
+            pc_id?: number | null;
+            /** Location Id */
+            location_id?: number | null;
+            /** Handout Id */
+            handout_id?: number | null;
+            /** Quest Id */
+            quest_id?: number | null;
+            /** Campaign Id */
+            campaign_id?: number | null;
+            /** Title */
+            title?: string | null;
+            /** Text */
+            text?: string | null;
             /** Version */
             version: number;
         };
@@ -3198,7 +3437,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout";
             /** Id */
             id: number;
             /** Title */
@@ -6303,6 +6542,26 @@ export interface operations {
             };
         };
     };
+    presentation_target_api_presentation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresentationTarget"];
+                };
+            };
+        };
+    };
     present_api_presentation_post: {
         parameters: {
             query?: never;
@@ -6353,6 +6612,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PresentationState"];
                 };
+            };
+        };
+    };
+    player_presented_image_api_player_image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6751,6 +7028,200 @@ export interface operations {
             };
         };
     };
+    list_handouts_api_campaigns__campaign_id__handouts_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoutOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_handout_api_campaigns__campaign_id__handouts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoutCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_handout_api_handouts__handout_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_handout_api_handouts__handout_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_handout_api_handouts__handout_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoutUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_handout_api_handouts__handout_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_house_rules_api_campaigns__campaign_id__house_rules_get: {
         parameters: {
             query?: never;
@@ -6947,7 +7418,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
-                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule")[];
+                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout")[];
                 limit?: number;
             };
             header?: never;
@@ -6981,7 +7452,7 @@ export interface operations {
     backlinks_api_campaigns__campaign_id__backlinks_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout";
                 id: number;
             };
             header?: never;
@@ -7015,7 +7486,7 @@ export interface operations {
     rule_refs_api_campaigns__campaign_id__rule_refs_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout";
                 id: number;
             };
             header?: never;

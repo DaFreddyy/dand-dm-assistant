@@ -324,13 +324,15 @@ CREATE TABLE map_reveals (                    -- Fog of War: aufgedeckte Bereich
   session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL
 );
 
-CREATE TABLE handouts (                       -- Material zum Zeigen
+CREATE TABLE handouts (                       -- Material zum Zeigen (umgesetzt in Phase 5)
   id INTEGER PRIMARY KEY,
   campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
-  text TEXT,
+  text TEXT,                                  -- sehen die Spieler
+  dm_notes TEXT,                              -- DM-only
   shown_session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL
+  -- + created_at/updated_at/deleted_at (Papierkorb)
 );
 ```
 Felder wie `secrets`, `dm_notes`, Stat-Block-Werte und `npc_attitudes` sind per Definition DM-only und tauchen in keinem `/api/player/*`-Schema auf.
@@ -648,7 +650,7 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 - ✅ Regelwerk integriert (siehe 4.): Modul „Regeln“, Alt+R, `#`-Verweise mit Vorschau, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, SRD-Kreaturen als NPC.
 - ✅ Initiative-Tracker im Sitzungsmodus (PCs + Szenen-Gegner, TP-Verwaltung). Umsetzung: Tabellen `combats`/`combatants`, ein laufender Kampf pro Kampagne; TP/RK von Spielercharakteren bleiben am Charakter (eine Quelle); Zustände als Regel-IDs; Initiative der NPCs wird serverseitig gewürfelt, Spieler würfeln selbst.
 - Beziehungsgraph (React Flow), Tags, Zeitleiste der In-Game-Daten.
-- Spieleransicht v2: Porträts, Vorlesetexte, Handouts und Quests „an Spieler senden“; ✅ Initiative-Reihenfolge für Spieler sichtbar (`/api/player/initiative`: nur nach Freigabe, ohne TP/RK/Notizen, verdeckte Teilnehmer fehlen, NPCs nur mit Namen, wenn bekannt oder generisch – sonst „Unbekannte Gestalt“).
+- ✅ Spieleransicht v2: Porträts, Vorlesetexte, Handouts und Quests „an Spieler senden“. Umsetzung: Präsentationsmodi `portrait` (NPC/PC), `read_aloud` (Vorlesetext eines Orts oder freier Text), `handout`, `quests` (alle aktiven einer Kampagne oder eine einzelne Quest); `GET /api/presentation` sagt dem DM, was gerade gesendet ist (Knöpfe werden zu „ausblenden“). `/api/player/state` liefert nur Spielerfelder: NPC-Name nur öffentlich/bekannt/generisch (sonst „Unbekannte Gestalt“), nur `public_description`, bei Quests nur Titel/Art/Status/`player_description`, Verweise als Klartext; `/api/player/image` liefert ausschließlich das Bild des gerade gezeigten Porträts oder Handouts. Neue Tabelle `handouts` (Titel, Bild, Spielertext, `dm_notes` nur für den DM, Papierkorb). Umschalter „Quests zeigen“ und „… ausblenden“ auch in der F9-Kopfzeile. ✅ Initiative-Reihenfolge für Spieler sichtbar (`/api/player/initiative`: nur nach Freigabe, ohne TP/RK/Notizen, verdeckte Teilnehmer fehlen, NPCs nur mit Namen, wenn bekannt oder generisch – sonst „Unbekannte Gestalt“).
 - Import/Export (JSON, Markdown). (Desktop-Fenster + exe bereits seit Phase 0.)
 - Optional und standardmäßig deaktiviert: KI-Hilfen (NPC-Generator, Sitzungszusammenfassung), bevorzugt über ein lokales Modell, damit die App offline bleibt.
 

@@ -19,6 +19,7 @@ import {
 } from '@/api/world'
 import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { EntityHeader } from '@/components/EntityHeader'
+import { PresentButton } from '@/components/PresentButton'
 import { Toggle } from '@/components/fields'
 import { LocationSelect } from '@/components/LocationSelect'
 import { treeOrder } from '@/lib/tree'
@@ -30,6 +31,7 @@ import { useEntityDraft } from '@/hooks/useEntityDraft'
 import { useHotkey } from '@/hooks/useHotkey'
 import { useTab } from '@/hooks/useTab'
 import { SKILLS } from '@/lib/dnd'
+import { plainText } from '@/lib/richtext'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
 
@@ -176,6 +178,14 @@ function LocationEditor({ location }: { location: Location }) {
         name={draft.name}
         onName={(v) => set('name', v)}
         saveState={state}
+        actions={
+          <PresentButton
+            body={{ mode: 'read_aloud', location_id: location.id }}
+            label="Vorlesetext zeigen"
+            toastText="Vorlesetext wird gezeigt"
+            disabled={!plainText(draft.read_aloud).trim()}
+          />
+        }
         subtitle={LOCATION_TYPES[draft.type ?? 'other']}
         badges={
           draft.known_to_players ? (

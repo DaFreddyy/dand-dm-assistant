@@ -202,12 +202,35 @@ export function usePlayerState(pollMs = 1000) {
   })
 }
 
+export type PresentIn = S['PresentIn']
+export type PresentationTarget = S['PresentationTarget']
+
+/** DM-Seite: was gerade gesendet ist (IDs), um „An Spieler senden“-Knöpfe hervorzuheben. */
+export function usePresentationTarget(pollMs = 3000) {
+  return useQuery({
+    queryKey: ['presentation'],
+    refetchInterval: pollMs,
+    queryFn: async () => unwrap(await api.GET('/api/presentation')),
+  })
+}
+
 export function usePresent() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (body: S['PresentIn']) => unwrap(await api.POST('/api/presentation', { body })),
-    onSuccess: (state) => qc.setQueryData(['player', 'state'], state),
+    mutationFn: async (body: PresentIn) => unwrap(await api.POST('/api/presentation', { body })),
+    onSuccess: (state) => {
+      qc.setQueryData(['player', 'state'], state)
+      void qc.invalidateQueries({ queryKey: ['presentation'] })
+    },
   })
+}
+
+const TARGET_KEYS = ['map_id', 'npc_id', 'pc_id', 'location_id', 'handout_id', 'quest_id', 'campaign_id', 'text'] as const
+
+/** Zeigt die Präsentation gerade genau das, was `body` senden würde? */
+export function isPresented(target: PresentationTarget | undefined, body: PresentIn): boolean {
+  if (!target || target.mode !== body.mode || body.mode === 'blank') return false
+  return TARGET_KEYS.every((k) => (body[k] ?? null) === (target[k] ?? null))
 }
 
 /** Zweites Fenster für Beamer/TV – im App-Fenster über pywebview, im Browser als Pop-up. */

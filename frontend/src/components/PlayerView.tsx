@@ -1,6 +1,7 @@
 import { usePlayerInitiative } from '@/api/combat'
 import { mediaUrl } from '@/api/client'
 import { usePlayerState } from '@/api/world'
+import { PlayerContent } from '@/components/PlayerContent'
 import { cn } from '@/lib/utils'
 import { otherLang } from '@/rules/rulebook'
 import { useRulebooks } from '@/rules/useRulebooks'
@@ -14,6 +15,8 @@ export function PlayerView({ banner }: { banner?: React.ReactNode }) {
   const { data: state } = usePlayerState(1000)
   const { data: initiative } = usePlayerInitiative(1000)
   const m = state?.mode === 'map' ? state.map : null
+  // Porträt, Vorlesetext, Handout oder Quests (alles außer Karte und Schwarzbild)
+  const other = state && state.mode !== 'map' && state.mode !== 'blank' ? state : null
 
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-black text-white select-none">
@@ -57,7 +60,8 @@ export function PlayerView({ banner }: { banner?: React.ReactNode }) {
           ))}
         </div>
       )}
-      {initiative && <InitiativeBoard initiative={initiative} fullscreen={!m} />}
+      {other && <PlayerContent state={other} />}
+      {initiative && <InitiativeBoard initiative={initiative} fullscreen={!m && !other} />}
       {banner}
     </div>
   )
