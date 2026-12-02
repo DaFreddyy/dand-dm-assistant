@@ -1,5 +1,5 @@
 import { Crosshair, Grid3x3, Maximize, Minus, Plus, Ruler, Undo2 } from 'lucide-react'
-import { type DragEvent, type PointerEvent, type WheelEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type DragEvent, type PointerEvent, type ReactNode, type WheelEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { mediaUrl } from '@/api/client'
 import type { Combat, Combatant } from '@/api/combat'
 import type { GameMap } from '@/api/world'
@@ -57,6 +57,7 @@ export function BattleMap({
   selectedId,
   onSelect,
   onMove,
+  tools,
 }: {
   combat: Combat
   map: GameMap
@@ -64,6 +65,8 @@ export function BattleMap({
   selectedId: number | null
   onSelect: (id: number | null) => void
   onMove: (id: number, cell: Cell | null) => void
+  /** weitere Knöpfe in der Werkzeugleiste (z. B. Nebel) */
+  tools?: ReactNode
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 })
@@ -341,6 +344,7 @@ export function BattleMap({
         <Button size="sm" onClick={undo} disabled={!history.length} title="Letzte Bewegung zurück (Strg+Z)">
           <Undo2 className="size-4" /> Zurück
         </Button>
+        {tools}
         <div className="ml-auto flex items-center gap-1">
           <Button size="icon" onClick={() => zoom(1.25)} aria-label="Vergrößern" title="Vergrößern (Mausrad)">
             <Plus className="size-4" />

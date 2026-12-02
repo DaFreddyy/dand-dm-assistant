@@ -64,7 +64,7 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (Regeln 2024), Quests, Belohnungen, Sitzungsmodus
 - [x] Phase 5 – Vollausbau: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC, Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste der In-Game-Daten, Beziehungsgraph, Kampagnen-Import/-Export (ZIP/JSON) und Markdown-Export, Stimmungsmusik (Alt+M), Stat-Vorlagen für NPCs/Monster (auf NPCs ziehen, Werte erben und einzeln anpassen) und Zustände wie „Verletzt“ oder „Elite“ je Gegnergruppe in Szenen; offen nur die optionalen KI-Hilfen
 - [x] Updates ohne Neu-Download: automatische Releases nach dem Merge, „Über & Updates“ in der App (Aktualisieren per Knopf mit Prüfsumme und Backup)
-- [ ] Kampfkarte mit Battlemap: Figuren platzieren und ziehen, Raster, Lineal ✅ · Spieleransicht der Karte · Wirkungsbereiche und Nebel-Werkzeug
+- [ ] Kampfkarte mit Battlemap: Figuren platzieren und ziehen, Raster, Lineal ✅ · Spieleransicht der Karte ✅ · Wirkungsbereiche und Nebel-Werkzeug
 
 ## Kampfkarte (Battlemap)
 Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf beginnen – die App wechselt auf die **Kampfkarte** (`/kampf`, auch über die Seitenleiste). Die Karte der Szene ist schon eingestellt; oben lässt sie sich wechseln. Die Karte braucht ein Raster (Karten → Karte öffnen → „Feld (px)“).
@@ -74,6 +74,8 @@ Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf be
 - Die ausgewählte Figur zeigt den Abstand zum Mauszeiger (von Kante zu Kante).
 - Rechts der Initiative-Tracker; ein Klick auf den Namen wählt die Figur auf der Karte. Am Zug ist, wer den farbigen Ring trägt.
 - Der Ring um eine Figur zeigt die TP (nur für dich); blau = Spielercharakter, rot = NPC, gestrichelt = verborgen.
+- **„Spielern zeigen“** schickt die Kampfkarte in die Spieleransicht (F9 / Präsentationsfenster), Bewegungen kommen live an. Die Spieler sehen keine TP-Zahlen und keine verborgenen Figuren; bei Gegnern steht höchstens „schwer verletzt“ (ab der Hälfte der TP). Unbekannte NPCs erscheinen als „Unbekannte Gestalt“ ohne Porträt.
+- **Nebel** (Knopf in der Werkzeugleiste): an = Spieler sehen nur aufgedeckte Bereiche und die Gegner darin, ihre eigenen Charaktere immer. Aufdecken geht vorerst in der Karte (Karten → Karte öffnen).
 
 | Kürzel | Wirkung |
 |---|---|

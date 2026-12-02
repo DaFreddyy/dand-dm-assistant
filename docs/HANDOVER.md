@@ -75,7 +75,7 @@ Mit Fred am 2026-12-02 abgestimmt: zuerst Updates (✅ erledigt), dann Kampfober
 
 **Freds Wunsch (wörtlich):** *„eine vernünftige Kampfoberfläche auch mit der Möglichkeit, Karten drunterzulegen, damit ich weiß, wer wo steht und wie die Abstände sind, auf der ich die Figuren auch bewegen kann“*.
 
-**Stand:** (a) Schema + Platzieren/Bewegen + Raster/Lineal ✅ (PR „Kampfkarte: Battlemap mit Figuren“). Weiter mit (b) Spieleransicht, dann (c) Wirkungsbereiche + Nebel-Werkzeug. Details zur Umsetzung: `ARCHITEKTUR.md` §5.
+**Stand:** (a) Schema + Platzieren/Bewegen + Raster/Lineal ✅ (PR #19) · (b) Spieleransicht ✅ (Version 0.9.0). Weiter mit (c) Wirkungsbereiche + Nebel aufdecken auf der Kampfkarte. Details zur Umsetzung: `ARCHITEKTUR.md` §5.
 
 **Mit Fred geklärt (2026-12-02):** eigene Seite `/kampf` · jedes Feld 1,5 m, auch diagonal · nur der DM bewegt, Spieler sehen live · Spieler sehen bei Gegnern höchstens „schwer verletzt“ ab ≤ ½ TP, nie Zahlen.
 
@@ -191,8 +191,8 @@ Vorgehen:
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 116 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 221 Tests
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 130 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 250 Tests
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 

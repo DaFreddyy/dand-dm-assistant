@@ -2,9 +2,17 @@
 
 import random
 
-from app.models import Combat, Combatant
+from app.models import Combat, Combatant, GameMap
+from app.models.combat import SIZE_SQUARES
 from app.models.templates import stat
-from app.schemas import CombatantOut, CombatOut, PlayerCombatant, PlayerInitiative
+from app.schemas import (
+    CombatantOut,
+    CombatOut,
+    PlayerCombatant,
+    PlayerInitiative,
+    PlayerToken,
+)
+from app.services.fog import is_visible
 
 
 def modifier(score: int | None) -> int:
@@ -161,3 +169,59 @@ def to_player(combat: Combat) -> PlayerInitiative:
             )
         )
     return PlayerInitiative(round=combat.round, combatants=out)
+
+
+def token_portrait(c: Combatant) -> int | None:
+    """Porträt für die Spieler: nur Spielercharaktere und bekannte NPCs (sonst verrät das Bild,
+    wer hinter „Unbekannte Gestalt“ steckt)."""
+    known_npc = c.npc is not None and c.npc.known_to_players
+    return portrait(c) if c.kind == "pc" or known_npc else None
+
+
+def token_visible(c: Combatant, game_map: GameMap) -> bool:
+    """Für die Spieler-Battlemap: platziert, nicht verborgen und – außer Spielercharakteren –
+    mit dem Mittelpunkt in einem aufgedeckten Bereich."""
+    if c.deleted_at is not None or c.hidden or c.col is None or c.row is None:
+        return False
+    if c.kind == "pc":
+        return True
+    size = game_map.grid_size_px
+    width, height = game_map.media.width, game_map.media.height
+    if not size or not width or not height:
+        return False
+    half = SIZE_SQUARES.get(c.size, 1) * size / 2
+    x = (game_map.grid_offset_x % size + c.col * size + half) / width
+    y = (game_map.grid_offset_y % size + c.row * size + half) / height
+    return is_visible(game_map, x, y)
+
+
+def to_player_tokens(combat: Combat, game_map: GameMap) -> list[PlayerToken]:
+    out = []
+    for c in order(combat):
+        if not token_visible(c, game_map):
+            continue
+        current, maximum, _ = hp(c)
+        down = bool(maximum) and current is not None and current <= 0
+        hurt = (
+            c.kind != "pc"
+            and bool(maximum)
+            and current is not None
+            and not down
+            and current * 2 <= maximum
+        )
+        out.append(
+            PlayerToken(
+                id=c.id,
+                name=player_name(c),
+                is_pc=c.kind == "pc",
+                col=c.col,
+                row=c.row,
+                size=c.size or "medium",
+                current=c.id == combat.current_id,
+                defeated=down,
+                badly_hurt=hurt,
+                conditions=list(c.conditions or []),
+                has_portrait=token_portrait(c) is not None,
+            )
+        )
+    return out

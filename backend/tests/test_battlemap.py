@@ -124,3 +124,131 @@ def test_player_initiative_has_no_positions_leak(client, table):
     player = client.get("/api/player/initiative").json()
     for c in player["combatants"]:
         assert "col" not in c and "hp_current" not in c
+
+
+# ---------------------------------------------------------------- Spieleransicht (4.2b)
+
+
+def _battle_setup(client, table, *, grid: int | None = 50) -> tuple[dict, dict]:
+    game_map = upload_map(client, table["cid"], grid=grid)  # 400×200 px → 8×4 Felder
+    combat = start(client, table)
+    client.patch(f"/api/combats/{combat['id']}", json={"map_id": game_map["id"]})
+    place = {"Thalia": (0, 0), "Goblin 1": (1, 0), "Goblin 2": (2, 0), "Glasstab": (6, 2)}
+    for c in combat["combatants"]:
+        if c["name"] in place:
+            col, row = place[c["name"]]
+            client.patch(f"/api/combatants/{c['id']}", json={"col": col, "row": row})
+    combat = client.get(f"/api/campaigns/{table['cid']}/combat").json()
+    return combat, game_map
+
+
+def _present_battle(client, table):
+    return client.post("/api/presentation", json={"mode": "battle", "campaign_id": table["cid"]})
+
+
+def test_present_battle_needs_running_combat(client, table):
+    r = _present_battle(client, table)
+    assert r.status_code == 422 and "Kein laufender Kampf" in r.json()["detail"]
+    r = client.post("/api/presentation", json={"mode": "battle"})
+    assert r.status_code == 422
+
+
+def test_player_battle_shows_only_visible_tokens_without_hp(client, table):
+    combat, game_map = _battle_setup(client, table)
+    goblin2 = by_name(combat, "Goblin 2")
+    client.patch(f"/api/combatants/{goblin2['id']}", json={"hidden": True})
+
+    state = _present_battle(client, table).json()
+    assert state["mode"] == "battle"
+    battle = state["battle"]
+    assert battle["map"]["id"] == game_map["id"] and battle["map"]["show_grid"] is True
+    # Nebel ohne aufgedeckte Bereiche: nur Spielercharaktere sind zu sehen
+    assert [t["name"] for t in battle["tokens"]] == ["Thalia"]
+
+    # linke Hälfte aufdecken → Goblin 1 (Feld 1/0) sichtbar, Glasstab (6/2) weiter im Nebel
+    client.post(f"/api/maps/{game_map['id']}/reveals", json={"x1": 0, "y1": 0, "x2": 0.5, "y2": 1})
+    tokens = client.get("/api/player/state").json()["battle"]["tokens"]
+    assert sorted(t["name"] for t in tokens) == ["Goblin 1", "Thalia"]
+    goblin = next(t for t in tokens if t["name"] == "Goblin 1")
+    assert (goblin["col"], goblin["row"], goblin["size"]) == (1, 0, "medium")
+    assert set(goblin) == {
+        "id",
+        "name",
+        "is_pc",
+        "col",
+        "row",
+        "size",
+        "current",
+        "defeated",
+        "badly_hurt",
+        "conditions",
+        "has_portrait",
+    }
+
+    # Nebel aus → alle platzierten, nicht verborgenen Figuren; Unbekannte bleiben unbekannt
+    client.patch(f"/api/maps/{game_map['id']}", json={"fog_enabled": False})
+    tokens = client.get("/api/player/state").json()["battle"]["tokens"]
+    names = sorted(t["name"] for t in tokens)
+    assert names == ["Goblin 1", "Thalia", "Unbekannte Gestalt"]  # Goblin 2 verborgen, 3 fehlt
+    stranger = next(t for t in tokens if t["name"] == "Unbekannte Gestalt")
+    assert stranger["has_portrait"] is False
+    text = client.get("/api/player/state").text
+    assert "Glasstab" not in text and "hp" not in text
+
+
+def test_player_battle_hurt_and_defeated(client, table):
+    combat, game_map = _battle_setup(client, table)
+    client.patch(f"/api/maps/{game_map['id']}", json={"fog_enabled": False})
+    goblin1, goblin2 = by_name(combat, "Goblin 1"), by_name(combat, "Goblin 2")
+    thalia = by_name(combat, "Thalia")
+    client.patch(f"/api/combatants/{goblin1['id']}", json={"hp_current": 3})  # 3/7 ≤ ½
+    client.patch(f"/api/combatants/{goblin2['id']}", json={"hp_current": 0})
+    client.patch(f"/api/combatants/{thalia['id']}", json={"hp_current": 5})  # SC: kein Hinweis
+    _present_battle(client, table)
+    tokens = {t["name"]: t for t in client.get("/api/player/state").json()["battle"]["tokens"]}
+    assert (tokens["Goblin 1"]["badly_hurt"], tokens["Goblin 1"]["defeated"]) == (True, False)
+    assert (tokens["Goblin 2"]["badly_hurt"], tokens["Goblin 2"]["defeated"]) == (False, True)
+    assert tokens["Thalia"]["badly_hurt"] is False
+
+    client.patch(f"/api/combatants/{goblin1['id']}", json={"hp_current": 4})  # 4/7 > ½
+    tokens = {t["name"]: t for t in client.get("/api/player/state").json()["battle"]["tokens"]}
+    assert tokens["Goblin 1"]["badly_hurt"] is False
+
+
+def test_player_battle_images_and_end(client, table):
+    combat, game_map = _battle_setup(client, table)
+    _present_battle(client, table)
+    assert client.get("/api/player/map-image").status_code == 200
+    # Figur ohne Porträt bzw. verdeckte Figur → kein Bild
+    goblin2 = by_name(combat, "Goblin 2")
+    assert client.get(f"/api/player/token-image/{goblin2['id']}").status_code == 404
+
+    client.post(f"/api/combats/{combat['id']}/end")
+    assert client.get("/api/player/state").json()["mode"] == "blank"
+    assert client.get("/api/player/map-image").status_code == 404
+
+
+def test_player_battle_without_grid_has_no_map(client, table):
+    _battle_setup(client, table, grid=None)
+    battle = _present_battle(client, table).json()["battle"]
+    assert battle["map"] is None and battle["tokens"] == []
+
+
+def test_player_token_image_for_pc_portrait(client, table):
+    combat, _ = _battle_setup(client, table)
+    media = client.post(
+        f"/api/campaigns/{table['cid']}/media",
+        files={"file": ("t.png", make_map_png(64, 64), "image/png")},
+        data={"kind": "portrait"},
+    ).json()
+    client.patch(f"/api/pcs/{table['thalia']['id']}", json={"portrait_media_id": media["id"]})
+    _present_battle(client, table)
+    thalia = next(
+        t for t in client.get("/api/player/state").json()["battle"]["tokens"] if t["is_pc"]
+    )
+    assert thalia["has_portrait"] is True
+    r = client.get(f"/api/player/token-image/{thalia['id']}")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
+    # nicht gezeigt → kein Bild
+    client.post("/api/presentation", json={"mode": "blank"})
+    assert client.get(f"/api/player/token-image/{thalia['id']}").status_code == 404

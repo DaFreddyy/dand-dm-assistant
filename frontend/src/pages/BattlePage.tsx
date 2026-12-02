@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Map as MapIcon, Radio, Swords, X } from 'lucide-react'
+import { CloudFog, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { type Combat, type Combatant, useCombat, useCombatActions } from '@/api/combat'
-import { useMap, useMaps } from '@/api/world'
+import { useMap, useMaps, useUpdateMap } from '@/api/world'
+import { PresentButton } from '@/components/PresentButton'
 import { BattleMap } from '@/components/battle/BattleMap'
 import { InitiativeTracker } from '@/components/InitiativeTracker'
 import { Portrait } from '@/components/Portrait'
@@ -78,6 +79,13 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
               </option>
             ))}
           </select>
+          <PresentButton
+            body={{ mode: 'battle', campaign_id: cid }}
+            label="Spielern zeigen"
+            shownLabel="Wird gezeigt – ausblenden"
+            toastText="Kampfkarte wird den Spielern gezeigt"
+            title="Kampfkarte in der Spieleransicht zeigen (F9 / Präsentation) – ohne TP und ohne verborgene Figuren"
+          />
           <Link to="/spieltisch" className="ml-auto text-sm text-muted hover:text-fg" title="Zurück zum Spieltisch (Alt+K)">
             Spieltisch <Kbd>Alt K</Kbd>
           </Link>
@@ -127,7 +135,43 @@ function MapArea({
         </Link>
       </Hint>
     )
-  return <BattleMap combat={combat} map={map} grid={grid} selectedId={selectedId} onSelect={onSelect} onMove={onMove} />
+  return (
+    <BattleMap
+      combat={combat}
+      map={map}
+      grid={grid}
+      selectedId={selectedId}
+      onSelect={onSelect}
+      onMove={onMove}
+      tools={<FogToggle mapId={map.id} enabled={map.fog_enabled ?? true} revealed={map.reveals.length > 0} />}
+    />
+  )
+}
+
+/** Nebel des Krieges: an = Spieler sehen nur aufgedeckte Bereiche (Gegner darin) und alle SC. */
+function FogToggle({ mapId, enabled, revealed }: { mapId: number; enabled: boolean; revealed: boolean }) {
+  const update = useUpdateMap(mapId)
+  return (
+    <>
+      <Button
+        size="sm"
+        variant={enabled ? 'primary' : 'secondary'}
+        aria-pressed={enabled}
+        onClick={() => update.mutate({ fog_enabled: !enabled })}
+        title="Nebel des Krieges für die Spieler: nur aufgedeckte Bereiche und Gegner darin sind zu sehen"
+      >
+        <CloudFog className="size-4" /> Nebel
+      </Button>
+      {enabled && !revealed && (
+        <span className="text-xs text-muted">
+          Noch nichts aufgedeckt – Spieler sehen nur ihre Charaktere.{' '}
+          <Link to={`/karten/${mapId}`} className="text-accent hover:underline">
+            In der Karte aufdecken
+          </Link>
+        </span>
+      )}
+    </>
+  )
 }
 
 function Hint({ children }: { children: React.ReactNode }) {
