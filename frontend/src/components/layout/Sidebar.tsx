@@ -6,6 +6,7 @@ import { useCampaigns } from '@/api/campaigns'
 import { Button, Kbd } from '@/components/ui'
 import { NewCampaignDialog } from '@/components/NewCampaignDialog'
 import { MusicButton } from '@/components/music/MusicButton'
+import { AboutButton, UpdateDialog } from '@/components/UpdateDialog'
 import { cn } from '@/lib/utils'
 import { CURRENT_PHASE, MODULES } from '@/modules'
 import { useApp, usePlayerMode } from '@/stores/app'
@@ -112,9 +113,11 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
           {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
           {theme === 'dark' ? 'Helles Design' : 'Dunkles Design'}
         </button>
+        <AboutButton />
       </div>
 
       <NewCampaignDialog open={newOpen} onClose={() => setNewOpen(false)} />
+      <UpdateDialog />
     </aside>
   )
 }

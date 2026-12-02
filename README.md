@@ -11,9 +11,13 @@ Architektur, Datenbankschema und Roadmap: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR
 2. Doppelklick – die App öffnet sich in einem eigenen Fenster. Kein Python, Node oder Terminal nötig, läuft offline.
 3. Beim ersten Start warnt Windows SmartScreen (die exe ist nicht signiert): **Weitere Informationen → Trotzdem ausführen**.
 
-Deine Daten liegen in `%APPDATA%\DM-Assistent` (Datenbank, Bilder, Backups, Logdatei). Für ein Update nur die exe austauschen – die Daten bleiben.
+Deine Daten liegen in `%APPDATA%\DM-Assistent` (Datenbank, Bilder, Backups, Logdatei) – getrennt von der exe.
 
-Neue Release-Version erzeugen: `git tag v0.2.0 && git push --tags` → GitHub baut die exe und legt ein Release an.
+### Updates
+Seitenleiste unten → **„Über & Updates“** → „Nach Updates suchen“. Gibt es eine neuere Version, zeigt die App die Release-Notizen; **„Jetzt aktualisieren“** lädt die neue exe, prüft ihre SHA256-Prüfsumme, legt ein Datenbank-Backup an, tauscht die exe aus und startet neu. Deine Daten bleiben unverändert. Optional: „Beim Start nach Updates suchen“ (Standard aus). Das ist der **einzige Netzzugriff** der App – nur auf Klick bzw. nach deinem Opt-in; ohne Internet läuft alles weiter.
+Liegt die exe in einem schreibgeschützten Ordner (z. B. `C:\Programme`), bietet die App stattdessen „Im Browser herunterladen“ an – dann die exe von Hand austauschen.
+
+Neue Version veröffentlichen: Version in `backend/pyproject.toml` anheben (+ `uv lock`) und mergen. Der Workflow „Windows-exe“ legt nach dem Merge selbst Tag `v<version>` und Release mit `DM-Assistent.exe` + `DM-Assistent.exe.sha256` an (ca. 5 min). Reine Doku-PRs ohne Versionssprung erzeugen kein Release.
 
 ## Aus dem Quellcode starten (Entwicklung)
 
@@ -59,6 +63,7 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Phase 3 – Orte als Baum mit Hinweisen (SG), Karten mit Pins und Fog of War, Spieleransicht (F9, Präsentationsfenster, Alt+B Schwarzbild)
 - [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (Regeln 2024), Quests, Belohnungen, Sitzungsmodus
 - [x] Phase 5 – Vollausbau: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC, Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste der In-Game-Daten, Beziehungsgraph, Kampagnen-Import/-Export (ZIP/JSON) und Markdown-Export, Stimmungsmusik (Alt+M), Stat-Vorlagen für NPCs/Monster (auf NPCs ziehen, Werte erben und einzeln anpassen) und Zustände wie „Verletzt“ oder „Elite“ je Gegnergruppe in Szenen; offen nur die optionalen KI-Hilfen
+- [x] Updates ohne Neu-Download: automatische Releases nach dem Merge, „Über & Updates“ in der App (Aktualisieren per Knopf mit Prüfsumme und Backup)
 
 ## Stimmungsmusik
 Hintergrundmusik nach Stimmung (Kampf, Taverne, Dungeon, Wildnis …) – komplett offline aus einem Ordner auf deinem Rechner. **Die exe enthält keine Musik** (bleibt klein); du legst deine eigenen Tracks hinein.

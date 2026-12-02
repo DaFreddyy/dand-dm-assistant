@@ -1,7 +1,9 @@
 name: Windows-exe
 
-# Baut DM-Assistent.exe bei jedem Push auf main (Download unter Actions → Artefakte)
-# und hängt sie bei einem Versions-Tag (z. B. v0.2.0) an ein GitHub-Release.
+# Baut DM-Assistent.exe bei jedem Push auf main (Download unter Actions → Artefakte).
+# Release: Gibt es zur Version aus backend/pyproject.toml noch keinen Tag v<version>, legt der
+# Job nach dem Smoke-Test selbst Tag + Release an (exe + .sha256). Version im PR anheben → Release.
+# Ein von Hand gepushter Versions-Tag (v*) funktioniert weiterhin.
 on:
   push:
     branches: [main]
@@ -16,6 +18,29 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Version und Release-Bedarf ermitteln
+        id: version
+        shell: pwsh
+        run: |
+          $line = Select-String -Path backend/pyproject.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+          if (-not $line) { Write-Error "Version in backend/pyproject.toml nicht gefunden"; exit 1 }
+          $version = $line.Matches[0].Groups[1].Value
+          $tag = "v$version"
+          $release = "false"
+          if ("${{ github.ref }}" -eq "refs/tags/$tag") {
+            $release = "true"
+          } elseif ("${{ github.ref }}" -like "refs/tags/v*") {
+            Write-Error "Tag ${{ github.ref_name }} passt nicht zur Version $version in pyproject.toml"; exit 1
+          } elseif ("${{ github.event_name }}" -eq "push" -and "${{ github.ref }}" -eq "refs/heads/main") {
+            $existing = git ls-remote --tags origin "refs/tags/$tag"
+            if ($LASTEXITCODE -ne 0) { Write-Error "git ls-remote fehlgeschlagen"; exit 1 }
+            if (-not $existing) { $release = "true" }
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "release=$release" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $version, Tag $tag, Release anlegen: $release"
 
       - uses: pnpm/action-setup@v4
         with:
@@ -61,9 +86,23 @@ jobs:
           path: dist/DM-Assistent.exe
           retention-days: 30
 
+      - name: Prüfsumme berechnen
+        if: steps.version.outputs.release == 'true'
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist\DM-Assistent.exe -Algorithm SHA256).Hash.ToLower()
+          [IO.File]::WriteAllText("$PWD\dist\DM-Assistent.exe.sha256", "$hash  DM-Assistent.exe`n")
+          Write-Host "SHA256 $hash"
+
+      # Im selben Job: Tags per GITHUB_TOKEN lösen keine weiteren Workflows aus
       - name: Release anlegen
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.version.outputs.release == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/DM-Assistent.exe
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: DM-Assistent ${{ steps.version.outputs.version }}
+          files: |
+            dist/DM-Assistent.exe
+            dist/DM-Assistent.exe.sha256
           generate_release_notes: true

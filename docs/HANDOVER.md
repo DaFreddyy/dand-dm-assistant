@@ -1,10 +1,10 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-02 · DM-Assistent `main` nach PR #16 · Version in `backend/pyproject.toml`: **0.7.1**, letzter Release-Tag `v0.7.0`.
+Stand: 2026-12-02 · DM-Assistent `main` nach PR „Updates ohne Neu-Download“ · Version in `backend/pyproject.toml`: **0.8.0** (Release `v0.8.0` entsteht automatisch nach dem Merge).
 Diese Datei ist der Einstieg für eine neue Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`.
 
-**Kurz:** Phase 0–5 sind fertig, dazu Stimmungsmusik, Stat-Vorlagen und Gegner-Zustände. Als Nächstes kommen in dieser Reihenfolge:
-**4.1 Updates ohne Neu-Download → 4.2 Kampfoberfläche mit Battlemap → 4.3 Würfeln & Kampfregeln → 4.4 Komfort am Tisch → 4.5 Holz-Design (zum Schluss)**.
+**Kurz:** Phase 0–5 sind fertig, dazu Stimmungsmusik, Stat-Vorlagen, Gegner-Zustände und Updates per Knopf (4.1 ✅). Als Nächstes kommen in dieser Reihenfolge:
+**4.2 Kampfoberfläche mit Battlemap → 4.3 Würfeln & Kampfregeln → 4.4 Komfort am Tisch → 4.5 Holz-Design (zum Schluss)**.
 Jede Aufgabe als eigener Branch + PR. Funktionale PRs nach grüner CI mergen; **das Design (4.5) nicht selbst mergen**, Fred prüft es anhand der Screenshots.
 
 ---
@@ -25,7 +25,8 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
   - CI abwarten: `gh api repos/DaFreddyy/<repo>/commits/<sha>/check-runs --jq '.check_runs[]|"\(.name)=\(.status)/\(.conclusion)"'` (Jobs `backend`, `frontend`)
   - Mergen: `gh api -X PUT repos/DaFreddyy/<repo>/pulls/<n>/merge -f merge_method=merge`
 - **Pushen** nur mit `git -c push.negotiate=true push`.
-- **Aus der Session nicht möglich** (Proxy 403, nicht umgehen): Tags pushen, Remote-Branches löschen. Fred klickt „Delete branch“ im PR. Releases ab 4.1 automatisch per Workflow.
+- **Aus der Session nicht möglich** (Proxy 403, nicht umgehen): Tags pushen, Remote-Branches löschen. Fred klickt „Delete branch“ im PR. Releases automatisch per Workflow: **Version im PR anheben** (`backend/pyproject.toml` + `uv lock`) → nach dem Merge entsteht `v<version>`; reine Doku-PRs ohne Versionssprung erzeugen kein Release.
+- **Netz:** `api.github.com` ist aus der Session erreichbar (die Update-Prüfung lief dort gegen das echte Release). Tests mocken `urllib` trotzdem.
 - Commit-Nachrichten und PR-Texte auf Deutsch; Attribution-Zeilen laut System-Hinweis anhängen.
 - Fred: Deutsch, direkt, knapp; Windows (PowerShell), Repo-Klon unter `C:\Users\Frederick\Documents\dand-dm-assistant`. Bei mehrdeutigen, teuren Aufgaben vorher kurz fragen (AskUserQuestion), sonst loslegen.
 - **Lokal testen:** `cd frontend && pnpm build`, dann `cd backend && DM_DATA_DIR=/tmp/dmtest uv run dm-assistant --no-browser` (Port 8765). Testdaten per `curl` gegen die API anlegen. Screenshots mit Playwright (in der Cloud-Session vorinstalliert: `require('playwright')`, `chromium.launch()` ohne Optionen). HTML5-Drag & Drop klappt dort mit `locator.dragTo(...)`. Nach dem Test den Server beenden (`pkill -f "dm-assistant --no-browser"`).
@@ -36,13 +37,17 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 - **Phase 0–4:** Kampagnen, SC, NPCs mit Stat-Block, Fraktionen, Sitzungen, Begegnungsgedächtnis mit Haltungen und offenen Fäden, Orte, **Karten** (Leaflet `CRS.Simple`, Pins, Raster `grid_size_px`/`grid_offset_x/y`/`show_grid`, Art `overview`/`battlemap`, Fog of War als Rechtecke `map_reveals`), Abenteuer, Szenen mit Beteiligten, Quests, Encounter-Schwierigkeit (Regeln 2024), Sitzungsmodus `/spieltisch`.
 - **Phase 5:** Regelwerk SRD 5.2.1 DE/EN (Alt+R, `#`-Verweise, Pins, Hausregeln, Kreaturen → NPC), **Initiative-Tracker** (`combats`/`combatants`, Alt+K, Alt+←/→, TP, Zustände, Spieleransicht `/api/player/initiative`), Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste, Beziehungsgraph, Import/Export (ZIP/JSON/Markdown).
 - **Danach ergänzt:** Stimmungsmusik (Musikordner, Alt+M); kleinere Optimierungen am Tracker (Spielername „Unbekannte Gestalt“ sichtbar, Hinweis bei fehlenden TP/RK); **Stat-Vorlagen** (`/vorlagen`, NPCs verknüpft mit Abweichungen, Drag & Drop auf NPCs und Szenen, „Als Vorlage“ an SRD-Kreaturen); **Zustand je Gegnergruppe** in Szenen (`scene_npcs.hp_percent`: Verletzt ½, Elite +50 % …). „Gegner-Vorlage“ (`is_generic`) heißt in der Oberfläche jetzt **„Gegnertyp“**.
+- **Updates (4.1):** Workflow „Windows-exe“ legt bei neuer `pyproject`-Version selbst Tag + Release (exe + `.sha256`) an; in der App „Über & Updates“ (Seitenleiste unten): prüfen, Notizen, „Jetzt aktualisieren“ (Download, SHA256, Backup, exe-Tausch per `update.cmd`, Neustart), Opt-in „Beim Start nach Updates suchen“ (`einstellungen.json`, Standard aus). Einzige erlaubte Netzverbindung, dokumentiert in `ARCHITEKTUR.md` §0 und `CLAUDE.md`.
 - Details zu allem: `docs/ARCHITEKTUR.md` §4 und §5, README.
 
 ## 4. Offene Aufgaben (in dieser Reihenfolge)
 
-Mit Fred am 2026-12-02 abgestimmt: zuerst Updates, dann Kampfoberfläche, dann Würfeln/Kampfregeln, dann Komfort, **Design zum Schluss** (die Themes laufen über CSS-Variablen, neue Oberflächen ziehen dann automatisch mit).
+Mit Fred am 2026-12-02 abgestimmt: zuerst Updates (✅ erledigt), dann Kampfoberfläche, dann Würfeln/Kampfregeln, dann Komfort, **Design zum Schluss** (die Themes laufen über CSS-Variablen, neue Oberflächen ziehen dann automatisch mit).
 
-### 4.1 Updates ohne Neu-Download (zuerst, klein)
+### 4.1 Updates ohne Neu-Download ✅ erledigt
+
+**Status:** umgesetzt wie unten beschrieben, Startprüfung von Fred als Opt-in bestätigt. Noch offen: Abnahme durch Fred – nach dem Merge Release `v0.8.0` einmal manuell herunterladen, ab der nächsten Version per Knopf aktualisieren und dabei prüfen, ob Virenscanner `update.cmd` durchlassen. Unten der ursprüngliche Plan zur Referenz.
+
 
 **Ziel:** Fred lädt die exe nicht mehr manuell herunter. Neue Versionen entstehen automatisch nach dem Merge, die App aktualisiert sich auf Knopfdruck.
 
@@ -163,7 +168,8 @@ Vorgehen:
 | SRD-Quelle DE | „Licht“ heißt in der Quelle „Leicht“ u. a. | in `tools/srd-import/kuratiert/de.json` korrigiert/als Aliase |
 | SRD-Quelle | Klassenoptionen je Sprache **alphabetisch** sortiert | Zuordnung per Inhalt (`Abgleich`), Distant/Subtle Spell fest (`FESTE_PAARE`) |
 | Lizenz | SRD erlaubt außer der Namensnennung keine Verweise auf den Herausgeber | sichtbar „5E-kompatibel“, „Regeln 2024“ statt „D&D“/„DMG“; Namensnennung wörtlich lassen |
-| Version | Tag `v0.7.0` wurde mit `pyproject` 0.6.0 gebaut | **vor jedem Release `backend/pyproject.toml` (+ `uv lock`) anheben** – ab 4.1 löst genau das das Release aus |
+| Version | Tag `v0.7.0` wurde mit `pyproject` 0.6.0 gebaut | **vor jedem Release `backend/pyproject.toml` (+ `uv lock`) anheben** – genau das löst das Release aus; Workflow bricht ab, wenn ein Hand-Tag nicht zur Version passt |
+| Update | onefile-exe hat zwei Prozesse (PyInstaller-Starter sperrt die Datei) | `update.cmd` wartet auf beide PIDs und wiederholt das Umbenennen; `ping` statt `timeout` (ohne Konsole) |
 | Spieleransicht | F9 blieb schwarz, weil Initiative nicht freigegeben | gewollt; Umschalter auch in F9 sichtbar |
 | Import | `entity_tags` steht in `sorted_tables` vor den getaggten Tabellen | polymorphe Zuordnungen zuletzt einfügen (`campaign_io.import_data`) |
 | Layout | Neue Bedienelemente in Zeilen sprengten die Spalte (`1fr` wächst mit dem Inhalt) | Spalten als `minmax(0,1fr)`, Zeilen mit `flex-wrap` |
@@ -179,18 +185,11 @@ Vorgehen:
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 98 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 209 Tests
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 116 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 221 Tests
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 
-Release **bis 4.1 erledigt ist** (Fred, PowerShell):
-```powershell
-cd $HOME\Documents\dand-dm-assistant
-git pull
-git tag v0.8.0
-git push origin v0.8.0
-```
-**Nach 4.1:** Version im PR anheben und mergen – der Workflow „Windows-exe“ legt Tag und Release mit `DM-Assistent.exe` selbst an (~5 min), die App bietet das Update über „Über & Updates“ an.
+Release: Version im PR anheben (`backend/pyproject.toml` + `uv lock`) und mergen – der Workflow „Windows-exe“ legt Tag und Release mit `DM-Assistent.exe` + `.sha256` selbst an (~5 min), die App bietet das Update über „Über & Updates“ an. Kein Tag-Pushen mehr nötig; ein von Hand gepushter Tag muss zur `pyproject`-Version passen.
 
 Regel-Repo nach Datenänderungen: `python3 tools/srd-import/import_srd.py --en <srd-en> --de <srd-de>`, `pnpm validate`, `pnpm test`, `pnpm lint`, E2E mit `PW_CHANNEL=chrome npx playwright test`; danach im DM-Assistenten `pnpm sync:rules`.

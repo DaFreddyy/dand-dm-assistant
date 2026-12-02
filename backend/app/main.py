@@ -1,13 +1,12 @@
 """FastAPI-App. Liefert die API unter /api und – falls gebaut – das Frontend unter /."""
 
 from contextlib import asynccontextmanager
-from importlib.metadata import PackageNotFoundError, version
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.config import Settings, get_settings
+from app.config import APP_VERSION, Settings, get_settings
 from app.db import get_session, init_engine
 from app.routers import (
     adventures,
@@ -33,11 +32,6 @@ from app.schemas import Health
 from app.services import indexing
 from app.services.backup import backup_database
 from app.services.migrations import upgrade_to_head
-
-try:
-    APP_VERSION = version("dm-assistant")
-except PackageNotFoundError:  # pragma: no cover
-    APP_VERSION = "0.0.0"
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

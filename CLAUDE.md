@@ -1,6 +1,6 @@
 # Projektregeln für Claude
 
-- **Komplett offline:** Keine Laufzeit-Abhängigkeit vom Internet (keine CDNs, Web-Fonts, externen APIs, Telemetrie). Alles bündeln. Backend nur auf 127.0.0.1.
+- **Komplett offline:** Keine Laufzeit-Abhängigkeit vom Internet (keine CDNs, Web-Fonts, externen APIs, Telemetrie). Alles bündeln. Backend nur auf 127.0.0.1. Einzige Ausnahme: die Update-Prüfung gegen GitHub-Releases (`app/services/updates.py`) – nur auf Klick in „Über & Updates“ oder per Opt-in beim Start (Standard aus), offline läuft alles weiter. Keine weiteren Netzzugriffe ohne Rückfrage bei Fred.
 - **Nur für den DM:** Es gibt eine umschaltbare Spieleransicht. DM-Daten (Geheimnisse, Notizen, Stat-Blöcke, Haltungen, unentdeckte Hinweise) dürfen nie über `/api/player/*` ausgeliefert werden – serverseitig filtern, nicht per CSS verstecken.
 - **Live-Pflege am Spieltisch:** Autosave, kein Datenverlust, Soft Delete statt endgültigem Löschen, Tastaturkürzel, Eingaben in wenigen Klicks.
 
