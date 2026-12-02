@@ -575,7 +575,30 @@ class PlayerQuest(BaseModel):
     text: str | None
 
 
-PresentationMode = Literal["blank", "map", "portrait", "read_aloud", "handout", "quests"]
+PresentationMode = Literal["blank", "map", "portrait", "read_aloud", "handout", "quests", "battle"]
+
+
+class PlayerToken(BaseModel):
+    """Figur auf der Spieler-Battlemap: keine TP-Zahlen, keine Notizen, verdeckte fehlen ganz."""
+
+    id: int
+    name: str
+    is_pc: bool
+    col: int
+    row: int
+    size: CreatureSize
+    current: bool
+    defeated: bool
+    # Gegner mit höchstens der Hälfte ihrer TP (grober Hinweis, nie Zahlen)
+    badly_hurt: bool
+    conditions: list[str]
+    has_portrait: bool
+
+
+class PlayerBattle(BaseModel):
+    round: int
+    map: PlayerMap | None  # None = keine Karte oder kein Raster
+    tokens: list[PlayerToken]
 
 
 class PresentationState(BaseModel):
@@ -585,13 +608,15 @@ class PresentationState(BaseModel):
     read_aloud: PlayerText | None = None
     handout: PlayerHandout | None = None
     quests: list[PlayerQuest] | None = None
+    battle: PlayerBattle | None = None
     version: int
 
 
 class PresentIn(BaseModel):
     """Was der DM zeigen will. Je Modus genügt eine Angabe:
     map → map_id · portrait → npc_id oder pc_id · read_aloud → location_id oder text (+ title)
-    · handout → handout_id · quests → quest_id (eine Quest) oder campaign_id (alle aktiven).
+    · handout → handout_id · quests → quest_id (eine Quest) oder campaign_id (alle aktiven)
+    · battle → campaign_id (Kampfkarte des laufenden Kampfes).
     """
 
     mode: PresentationMode

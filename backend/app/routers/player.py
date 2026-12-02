@@ -1,7 +1,7 @@
 """Spieleransicht.
 
 /api/presentation  – DM steuert, was gezeigt wird: Schwarzbild, Karte, Porträt, Vorlesetext,
-                     Handout oder Quests.
+                     Handout, Quests oder die Kampfkarte (battle).
 /api/player/*      – liest NUR freigegebene Inhalte. Eigene schmale Schemas, keine DM-Felder;
                      verdeckte Kartenteile werden serverseitig geschwärzt, Verweise im Text
                      zu Klartext aufgelöst.
@@ -16,9 +16,10 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.db import get_session
-from app.models import NPC, PC, Combat, GameMap, Handout, Location, Media, Quest
+from app.models import NPC, PC, Combat, Combatant, GameMap, Handout, Location, Media, Quest
 from app.routers.campaigns import get_campaign_or_404
 from app.schemas import (
+    PlayerBattle,
     PlayerHandout,
     PlayerInitiative,
     PlayerMap,
@@ -71,9 +72,53 @@ def _player_map(game_map: GameMap) -> PlayerMap:
 
 
 def _current_map(session: Session) -> GameMap | None:
+    """Gezeigte Karte – im Kampfmodus die Battlemap des laufenden Kampfes."""
+    if _state.mode == "battle":
+        combat = _current_combat(session)
+        return _battle_map(session, combat) if combat else None
     if _state.mode != "map":
         return None
     return _alive(session, GameMap, _state.map_id)
+
+
+def _active_combat(session: Session, campaign_id: int | None) -> Combat | None:
+    if campaign_id is None:
+        return None
+    stmt = (
+        select(Combat)
+        .where(
+            Combat.campaign_id == campaign_id,
+            Combat.status == "active",
+            Combat.deleted_at.is_(None),
+        )
+        .order_by(Combat.id.desc())
+    )
+    return session.scalars(stmt).first()
+
+
+def _current_combat(session: Session) -> Combat | None:
+    return _active_combat(session, _state.campaign_id) if _state.mode == "battle" else None
+
+
+def _battle_map(session: Session, combat: Combat) -> GameMap | None:
+    """Battlemap des Kampfes – nur mit Raster (ohne Raster keine Figuren)."""
+    game_map = _alive(session, GameMap, combat.map_id)
+    if game_map is None or not game_map.grid_size_px or game_map.campaign_id != combat.campaign_id:
+        return None
+    return game_map
+
+
+def _player_battle(session: Session, combat: Combat) -> PlayerBattle:
+    game_map = _battle_map(session, combat)
+    if game_map is None:
+        return PlayerBattle(round=combat.round, map=None, tokens=[])
+    player_map = _player_map(game_map)
+    player_map.show_grid = True  # auf der Kampfkarte immer: Abstände zählen
+    return PlayerBattle(
+        round=combat.round,
+        map=player_map,
+        tokens=combat_svc.to_player_tokens(combat, game_map),
+    )
 
 
 def npc_public_name(npc: NPC) -> str:
@@ -183,6 +228,12 @@ def _check_target(session: Session, body: PresentIn) -> None:
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Kampagne fehlt")
             else:
                 get_campaign_or_404(body.campaign_id, session)
+        case "battle":
+            if body.campaign_id is None:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Kampagne fehlt")
+            get_campaign_or_404(body.campaign_id, session)
+            if _active_combat(session, body.campaign_id) is None:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Kein laufender Kampf")
 
 
 @router.post("/api/presentation", response_model=PresentationState)
@@ -242,6 +293,13 @@ def player_state(session: Session = Depends(get_session)) -> PresentationState:
             if quests is None:
                 return blank
             return PresentationState(mode="quests", quests=quests, version=_state.version)
+        case "battle":
+            combat = _current_combat(session)
+            if combat is None:
+                return blank  # Kampf beendet → Spieler sehen Schwarzbild
+            return PresentationState(
+                mode="battle", battle=_player_battle(session, combat), version=_state.version
+            )
     return blank
 
 
@@ -277,6 +335,32 @@ def player_map_image(
         media_type="image/webp",
         headers={"Cache-Control": "no-store"},
     )
+
+
+@router.get("/api/player/token-image/{combatant_id}", response_class=FileResponse)
+def player_token_image(
+    combatant_id: int,
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    """Porträt einer Figur der gezeigten Kampfkarte – nur sichtbare SC und bekannte NPCs."""
+    combat = _current_combat(session)
+    game_map = _battle_map(session, combat) if combat else None
+    c = session.get(Combatant, combatant_id)
+    media_id = None
+    if (
+        combat is not None
+        and game_map is not None
+        and c is not None
+        and c.combat_id == combat.id
+        and combat_svc.token_visible(c, game_map)
+    ):
+        media_id = combat_svc.token_portrait(c)
+    media = _alive(session, Media, media_id)
+    path = variant_path(settings, media.sha256, media.ext, "thumb") if media else None
+    if media is None or path is None or not path.exists():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Kein Bild")
+    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/api/player/initiative", response_model=PlayerInitiative | None)
