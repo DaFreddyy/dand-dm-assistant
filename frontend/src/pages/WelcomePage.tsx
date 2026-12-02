@@ -1,3 +1,4 @@
+import { CampaignImport } from '@/components/CampaignImport'
 import { CampaignForm } from '@/components/NewCampaignDialog'
 
 export function WelcomePage() {
@@ -12,6 +13,9 @@ export function WelcomePage() {
           </div>
         </div>
         <CampaignForm />
+        <div className="mt-5 border-t border-border pt-4">
+          <CampaignImport />
+        </div>
       </div>
     </div>
   )

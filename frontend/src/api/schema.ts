@@ -61,6 +61,47 @@ export interface paths {
         patch: operations["update_campaign_api_campaigns__campaign_id__patch"];
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Campaign
+         * @description zip = JSON + Bilder (zum Wiederherstellen/Übertragen), json = nur Daten,
+         *     markdown = lesbare Dateien je Eintrag (ZIP).
+         */
+        get: operations["export_campaign_api_campaigns__campaign_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaign-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Campaign
+         * @description Legt aus einer Exportdatei (ZIP oder JSON) eine neue Kampagne an.
+         */
+        post: operations["import_campaign_api_campaign_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/media": {
         parameters: {
             query?: never;
@@ -1725,6 +1766,11 @@ export interface components {
             subtitle: string | null;
             /** Field */
             field: string;
+        };
+        /** Body_import_campaign_api_campaign_import_post */
+        Body_import_campaign_api_campaign_import_post: {
+            /** File */
+            file: string;
         };
         /** Body_upload_media_api_campaigns__campaign_id__media_post */
         Body_upload_media_api_campaigns__campaign_id__media_post: {
@@ -4147,6 +4193,73 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_campaign_api_campaigns__campaign_id__export_get: {
+        parameters: {
+            query?: {
+                format?: "zip" | "json" | "markdown";
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_campaign_api_campaign_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_campaign_api_campaign_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

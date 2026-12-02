@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useCreateCampaign } from '@/api/campaigns'
+import { CampaignImport } from '@/components/CampaignImport'
 import { Button, Input, Label, Modal, Textarea } from '@/components/ui'
 import { useApp } from '@/stores/app'
 
@@ -43,8 +44,11 @@ export function CampaignForm({ onDone }: { onDone?: () => void }) {
 export function NewCampaignDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Modal open={open} onClose={onClose} title="Neue Kampagne">
-      <div className="p-4">
+      <div className="space-y-5 p-4">
         <CampaignForm onDone={onClose} />
+        <div className="border-t border-border pt-4">
+          <CampaignImport onDone={onClose} />
+        </div>
       </div>
     </Modal>
   )
