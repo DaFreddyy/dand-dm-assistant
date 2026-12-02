@@ -149,6 +149,20 @@ Unter **Vorlagen** legst du Stat-Blöcke einmal an (z. B. „Wache“, „Bandit
 - **Anpassen:** Der NPC erbt alle Werte (kursiv dargestellt). Änderst du ein Feld, gilt der Wert nur für diesen NPC; ↺ setzt ihn auf die Vorlage zurück. Änderungen an der Vorlage wirken auf alle verknüpften NPCs. „Lösen“ übernimmt die Werte fest.
 - **Zustand im Encounter:** Je Gegnergruppe einer Szene lässt sich ein Zustand wählen – Angeschlagen (¾ TP), Verletzt (½), Schwer verletzt (¼), Gestärkt (+25 %), Elite (+50 %). Der Kampf startet mit den angepassten TP; die angezeigte Schwierigkeit bleibt die offizielle nach HG.
 
+### Monster-Bibliothek (eigene Sammlung, für alle Kampagnen)
+Eigene Monster liegen als **JSON-Dateien in einem Ordner auf deinem Rechner** – nie in der Datenbank, nie im Repo, nie online. Standard: `%APPDATA%\DM-Assistent\monster\` (beim ersten Öffnen mit `LIESMICH.txt` und Beispieldatei angelegt), unter **Vorlagen → Bibliothek → „Ordner wählen“** änderbar, z. B. auf OneDrive.
+
+- Unterordner sind erlaubt; eine Datei enthält ein Monster, eine Liste `[…]` oder `{"monsters": […]}`.
+- Felder wie bei den Vorlagen (nur `name` ist Pflicht): `creature_type`, `size`, `ac`, `hp_max`, `speed`, `str` … `cha`, `challenge`, `key_bonuses`, `notes`, `actions` (`kind`, `name`, `to_hit`, `damage`, `save_dc`, `save_ability`, `description`). Deutsche Kurzformen gehen auch (`rk`, `tp`, `hg`, `stä`/`ges`/`kon`/`int`/`wei`/`cha`, `größe: mittelgroß`, `art: angriff` …).
+- **„Neu einlesen“** nach Änderungen. Fehlerhafte Einträge werden mit Datei und Grund angezeigt und übersprungen.
+- **„Als Vorlage“** kopiert ein Monster in die aktuelle Kampagne, **„Als Gegner“** legt zusätzlich einen Gegnertyp an. Die Kopie merkt sich ihre Herkunft; Änderungen an der Datei wirken danach nicht zurück, Kampagnen-Export und Backups bleiben vollständig.
+
+```json
+{ "name": "Moorzombie", "typ": "Mittelgroßer Untoter", "größe": "mittelgroß", "rk": 8, "tp": 22,
+  "bewegung": "6 m", "stä": 13, "ges": 6, "kon": 16, "int": 3, "wei": 6, "cha": 5, "hg": "1/4",
+  "aktionen": [{ "art": "angriff", "name": "Hieb", "treffer": 3, "schaden": "1W6 + 1 Wucht" }] }
+```
+
 ## Design & Schriften
 Zwei Themen, umschaltbar unten in der Seitenleiste: **„Taverne“** (dunkel, Standard) und **„Pergament“** (hell). Holzrahmen für Seitenleiste, Tab-Leiste und Dialogköpfe, Messing als Akzentfarbe. Farben stehen als Tokens in `frontend/src/index.css`; `cd frontend && pnpm check:contrast` prüft sie gegen WCAG AA (läuft auch in `pnpm test`). Screenshots: `docs/screenshots/holz-design/`.
 

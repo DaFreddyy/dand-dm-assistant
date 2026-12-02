@@ -14,9 +14,11 @@ import {
 } from '@/api/statTemplates'
 import { EntityHeader } from '@/components/EntityHeader'
 import { EmptyState, ListLayout } from '@/components/ListLayout'
+import { MonsterLibrary } from '@/components/MonsterLibrary'
 import { RichTextField } from '@/components/RichText'
 import { StatBlock } from '@/components/StatBlock'
 import { StatFields } from '@/components/StatFields'
+import { isLibraryId, libraryFile } from '@/lib/library'
 import { startTemplateDrag, templateSummary } from '@/lib/templates'
 import { TextField } from '@/components/fields'
 import { Button, Label } from '@/components/ui'
@@ -47,54 +49,59 @@ export function TemplateListPage() {
   useHotkey('alt+n', onCreate)
 
   return (
-    <ListLayout
-      title="Vorlagen"
-      count={templates.length}
-      search={q}
-      onSearch={setQ}
-      onCreate={onCreate}
-      createLabel="Vorlage"
-      filters={
-        <Button variant="ghost" onClick={() => openRule()} title="Kreatur im Regelwerk suchen (Alt+R) – „Als Vorlage“ an der Karte übernimmt die Werte">
-          <Scale className="size-4" /> Aus dem Regelwerk
-        </Button>
-      }
-      empty={
-        <EmptyState
-          icon={<LayoutTemplate />}
-          text="Noch keine Vorlagen. Stat-Blöcke wie „Wache“ oder „Banditenhauptmann“ einmal anlegen und dann auf beliebig viele NPCs ziehen – oder eine Kreatur aus den Regeln „Als Vorlage“ übernehmen."
-          action={<Button onClick={onCreate}>Erste Vorlage anlegen</Button>}
-        />
-      }
-    >
-      <p className="text-sm text-muted">
-        NPCs übernehmen die Werte einer Vorlage und bleiben einzeln anpassbar. Ziehen: in der NPC-Liste auf einen NPC, im
-        Stat-Block eines NPCs oder in der Szene auf die Beteiligten.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {filtered.map((t) => (
-          <Link
-            key={t.id}
-            to={`/vorlagen/${t.id}`}
-            draggable
-            onDragStart={(e) => startTemplateDrag(e, t)}
-            className="rounded-lg border border-border bg-panel p-4 hover:border-accent"
-          >
-            <div className="flex items-baseline gap-2">
-              <span className="truncate font-semibold">{t.name}</span>
-              {t.npc_count > 0 && (
-                <span className="ml-auto shrink-0 text-xs text-muted" title="verknüpfte NPCs">
-                  <Users className="mr-0.5 inline size-3" />
-                  {t.npc_count}
-                </span>
-              )}
-            </div>
-            {t.creature_type && <div className="truncate text-xs text-muted italic">{t.creature_type}</div>}
-            <div className="mt-1 text-xs text-muted tabular-nums">{templateSummary(t) || 'noch keine Werte'}</div>
-          </Link>
-        ))}
+    <>
+      <ListLayout
+        title="Vorlagen"
+        count={templates.length}
+        search={q}
+        onSearch={setQ}
+        onCreate={onCreate}
+        createLabel="Vorlage"
+        filters={
+          <Button variant="ghost" onClick={() => openRule()} title="Kreatur im Regelwerk suchen (Alt+R) – „Als Vorlage“ an der Karte übernimmt die Werte">
+            <Scale className="size-4" /> Aus dem Regelwerk
+          </Button>
+        }
+        empty={
+          <EmptyState
+            icon={<LayoutTemplate />}
+            text="Noch keine Vorlagen. Stat-Blöcke wie „Wache“ oder „Banditenhauptmann“ einmal anlegen und dann auf beliebig viele NPCs ziehen – oder eine Kreatur aus den Regeln „Als Vorlage“ übernehmen."
+            action={<Button onClick={onCreate}>Erste Vorlage anlegen</Button>}
+          />
+        }
+      >
+        <p className="text-sm text-muted">
+          NPCs übernehmen die Werte einer Vorlage und bleiben einzeln anpassbar. Ziehen: in der NPC-Liste auf einen NPC, im
+          Stat-Block eines NPCs oder in der Szene auf die Beteiligten.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((t) => (
+            <Link
+              key={t.id}
+              to={`/vorlagen/${t.id}`}
+              draggable
+              onDragStart={(e) => startTemplateDrag(e, t)}
+              className="rounded-lg border border-border bg-panel p-4 hover:border-accent"
+            >
+              <div className="flex items-baseline gap-2">
+                <span className="truncate font-semibold">{t.name}</span>
+                {t.npc_count > 0 && (
+                  <span className="ml-auto shrink-0 text-xs text-muted" title="verknüpfte NPCs">
+                    <Users className="mr-0.5 inline size-3" />
+                    {t.npc_count}
+                  </span>
+                )}
+              </div>
+              {t.creature_type && <div className="truncate text-xs text-muted italic">{t.creature_type}</div>}
+              <div className="mt-1 text-xs text-muted tabular-nums">{templateSummary(t) || 'noch keine Werte'}</div>
+            </Link>
+          ))}
+        </div>
+      </ListLayout>
+      <div className="mx-auto max-w-6xl px-8 pb-8">
+        <MonsterLibrary campaignId={cid} filter={q} />
       </div>
-    </ListLayout>
+    </>
   )
 }
 
@@ -165,7 +172,13 @@ function TemplateEditor({ template }: { template: StatTemplate }) {
           />
           <StatFields values={draft} set={(k, v) => set(k, v as never)} />
           <RichTextField label="Notizen (Taktik, Varianten, Quelle)" value={draft.notes} onChange={(v) => set('notes', v)} />
-          {template.source_rule_id && (
+          {isLibraryId(template.source_rule_id) && (
+            <p className="text-xs text-muted">
+              Kopiert aus der Monster-Bibliothek: <span className="font-mono">{libraryFile(template.source_rule_id)}</span>. Änderungen hier
+              gelten nur in dieser Kampagne.
+            </p>
+          )}
+          {template.source_rule_id && !isLibraryId(template.source_rule_id) && (
             <p className="text-xs text-muted">
               Übernommen aus dem Regelwerk:{' '}
               <button className="text-accent hover:underline" onClick={() => openRule(template.source_rule_id!)}>

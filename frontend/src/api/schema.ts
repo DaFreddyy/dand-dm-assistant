@@ -1927,6 +1927,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/monsters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Monster Library
+         * @description Liest den Bibliotheksordner bei jedem Aufruf neu ein („Neu einlesen“ im Frontend).
+         */
+        get: operations["get_monster_library_api_library_monsters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Library Settings
+         * @description Eigenen Bibliotheksordner wählen (leer = Standardordner im Datenordner).
+         */
+        put: operations["update_library_settings_api_library_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/open-folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Library Folder
+         * @description Öffnet den Bibliotheksordner im Explorer.
+         */
+        post: operations["open_library_folder_api_library_open_folder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -2996,6 +3056,57 @@ export interface components {
             /** Pc Ids */
             pc_ids?: number[] | null;
         };
+        /** LibraryErrorOut */
+        LibraryErrorOut: {
+            /** File */
+            file: string;
+            /** Message */
+            message: string;
+        };
+        /** LibraryMonsterOut */
+        LibraryMonsterOut: {
+            /** Creature Type */
+            creature_type?: string | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Speed */
+            speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
+            /** Str Score */
+            str_score?: number | null;
+            /** Dex Score */
+            dex_score?: number | null;
+            /** Con Score */
+            con_score?: number | null;
+            /** Int Score */
+            int_score?: number | null;
+            /** Wis Score */
+            wis_score?: number | null;
+            /** Cha Score */
+            cha_score?: number | null;
+            /** Challenge */
+            challenge?: string | null;
+            /** Key Bonuses */
+            key_bonuses?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Source Rule Id */
+            source_rule_id?: string | null;
+            /**
+             * Actions
+             * @default []
+             */
+            actions?: components["schemas"]["NPCActionIO"][];
+            /** Id */
+            id: string;
+            /** File */
+            file: string;
+            /** Name */
+            name: string;
+        };
         /** LocationCreate */
         LocationCreate: {
             /** Parent Id */
@@ -3319,6 +3430,26 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** MonsterLibraryOut */
+        MonsterLibraryOut: {
+            /** Folder */
+            folder: string;
+            /** Default Folder */
+            default_folder: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Exists */
+            exists: boolean;
+            /** Monsters */
+            monsters: components["schemas"]["LibraryMonsterOut"][];
+            /** Errors */
+            errors: components["schemas"]["LibraryErrorOut"][];
+        };
+        /** MonsterLibrarySettingsIn */
+        MonsterLibrarySettingsIn: {
+            /** Folder */
+            folder?: string | null;
         };
         /** MusicLibrary */
         MusicLibrary: {
@@ -10367,6 +10498,77 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_monster_library_api_library_monsters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonsterLibraryOut"];
+                };
+            };
+        };
+    };
+    update_library_settings_api_library_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonsterLibrarySettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonsterLibraryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_library_folder_api_library_open_folder_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
