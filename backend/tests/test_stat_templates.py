@@ -134,7 +134,7 @@ def test_combat_uses_template_and_hp_percent(client, campaign, tpl):
         11,
         12,
     )
-    assert (by["Hauptmann"]["hp_current"], by["Hauptmann"]["hp_max"]) == (16, 16)
+    assert (by["Hauptmann"]["hp_current"], by["Hauptmann"]["hp_max"]) == (17, 17)  # 16,5 → 17
     assert by["Bandit 2"]["initiative_bonus"] == 1
 
     bad = client.patch(

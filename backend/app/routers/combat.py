@@ -56,7 +56,7 @@ def _npc_combatants(npc: NPC, count: int, hp_percent: int = 100) -> list[Combata
     hp_max = stat(npc, "hp_max")
     hp_current = hp_max
     if hp_max is not None and hp_percent != 100:
-        scaled = max(1, round(hp_max * hp_percent / 100))
+        scaled = max(1, (hp_max * hp_percent + 50) // 100)  # kaufmännisch gerundet wie im Frontend
         if hp_percent > 100:
             hp_max = scaled
         hp_current = scaled
