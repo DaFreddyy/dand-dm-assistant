@@ -926,6 +926,27 @@ export interface paths {
         patch: operations["update_reward_api_rewards__reward_id__patch"];
         trace?: never;
     };
+    "/api/sessions/{session_id}/long-rest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Long Rest
+         * @description Lange Rast (Regeln 2024) für die anwesenden SC: TP voll, temporäre TP weg.
+         *     Erschöpfung, Zauberplätze und Trefferwürfel verwaltet die App nicht.
+         */
+        post: operations["long_rest_api_sessions__session_id__long_rest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/close": {
         parameters: {
             query?: never;
@@ -2982,6 +3003,27 @@ export interface components {
             secrets?: components["schemas"]["LocationSecretIO"][] | null;
             /** Name */
             name?: string | null;
+        };
+        /**
+         * LongRestOut
+         * @description Ergebnis einer langen Rast: anwesende SC mit TP vorher/nachher.
+         */
+        LongRestOut: {
+            /** Pcs */
+            pcs: components["schemas"]["LongRestPc"][];
+        };
+        /** LongRestPc */
+        LongRestPc: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Hp Before */
+            hp_before: number | null;
+            /** Hp Current */
+            hp_current: number | null;
+            /** Hp Max */
+            hp_max: number | null;
         };
         /** MapCreate */
         MapCreate: {
@@ -7808,6 +7850,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RewardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    long_rest_api_sessions__session_id__long_rest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LongRestOut"];
                 };
             };
             /** @description Validation Error */

@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, EyeOff, Heart, Minus, MonitorUp, Music, NotebookPen, Plus, Shield, Eye, Swords } from 'lucide-react'
+import { CheckCircle2, Clock, EyeOff, Heart, Minus, MonitorUp, Moon, Music, NotebookPen, Plus, Shield, Eye, Sunrise, Swords } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
@@ -19,6 +19,7 @@ import { type GameSession, useCreateSession, useSessions, useUpdateSession } fro
 import { openPresentationWindow, useLocations, usePresent } from '@/api/world'
 import { useCombat, useCombatActions } from '@/api/combat'
 import { useMusicLibrary } from '@/api/music'
+import { useLongRest } from '@/api/adventures'
 import { EncounterPanel } from '@/components/EncounterPanel'
 import { InitiativeTracker } from '@/components/InitiativeTracker'
 import { MusicQuickBar } from '@/components/music/MusicControls'
@@ -133,6 +134,7 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
           <Plus className="size-4" /> Neue Sitzung
         </Button>
         <div className="ml-auto flex flex-wrap gap-2">
+          <RestButtons sessionId={session.id} />
           {!combat ? (
             <Button onClick={startCombat} title="Anwesende Charaktere und Gegner der aktiven Szene in die Initiative">
               <Swords className="size-4" /> Kampf <Kbd>Alt K</Kbd>
@@ -572,5 +574,52 @@ function CloseSessionForm({ session, activeSceneId, onDone }: { session: GameSes
         </Button>
       </div>
     </div>
+  )
+}
+
+/** Rast für die anwesenden SC. Lange Rast schreibt TP (mit Rückfrage), kurze Rast ist nur ein Hinweis. */
+export function RestButtons({ sessionId }: { sessionId: number }) {
+  const longRest = useLongRest(sessionId)
+  const toast = useToasts((s) => s.show)
+  const [confirm, setConfirm] = useState(false)
+  return (
+    <>
+      <Button
+        variant="ghost"
+        title="Kurze Rast (1 Stunde): Hinweis auf Trefferwürfel"
+        onClick={() =>
+          toast('Kurze Rast: Jeder SC kann Trefferwürfel ausgeben – je Würfel W + KO-Modifikator TP. Trefferwürfel auf den Charakterbögen abhaken.', undefined, 10_000)
+        }
+      >
+        <Sunrise className="size-4" /> Kurze Rast
+      </Button>
+      <Button
+        variant={confirm ? 'primary' : 'ghost'}
+        disabled={longRest.isPending}
+        onBlur={() => setConfirm(false)}
+        title="Lange Rast (8 Stunden): TP der anwesenden SC voll, temporäre TP weg"
+        onClick={() => {
+          if (!confirm) {
+            setConfirm(true)
+            return
+          }
+          setConfirm(false)
+          longRest.mutate(undefined, {
+            onSuccess: (r) => {
+              const names = r.pcs.map((p) => p.name).join(', ')
+              toast(
+                r.pcs.length
+                  ? `Lange Rast: TP voll für ${names}. Erschöpfung −1, Zauberplätze und Trefferwürfel auf den Bögen anpassen.`
+                  : 'Lange Rast: Keine anwesenden Charaktere in dieser Sitzung.',
+                undefined,
+                10_000,
+              )
+            },
+          })
+        }}
+      >
+        <Moon className="size-4" /> {confirm ? 'Wirklich? TP aller Anwesenden auffüllen' : 'Lange Rast'}
+      </Button>
+    </>
   )
 }
