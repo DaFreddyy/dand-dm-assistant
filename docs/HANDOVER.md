@@ -125,6 +125,8 @@ Mit Fred am 2026-12-02 abgestimmt: zuerst Updates (✅ erledigt), dann Kampfober
 
 ### 4.4 Komfort am Spieltisch (kleinere Punkte, einzeln umsetzbar)
 
+**Stand:** Rast und NPC-Namen ✅ Version 0.13.0 (Fred: öffentlicher Name gilt überall). Weiter mit Zufallstabellen, dann Backup-Ordner.
+
 - **Rast:** Knöpfe „Kurze Rast“ / „Lange Rast“ im Sitzungsmodus für die anwesenden SC (lange Rast: TP voll, temporäre TP weg, Zustände/Erschöpfung −1; kurze Rast: nur Hinweis auf Trefferwürfel – keine Trefferwürfel-Verwaltung ohne Rückfrage bei Fred).
 - **Zufallstabellen:** eigene Tabellen pro Kampagne (Namen, Begegnungen, Beute, Wetter, Gerüchte), Einträge mit Gewicht, Würfeln per Klick, Ergebnis optional als Schnellnotiz. Neue Tabelle + `SPECS`-Registrierung (Suche) + Import/Export läuft automatisch mit.
 - **Backup in eigenen Ordner:** Einstellung „Backup-Ordner“ (z. B. OneDrive, USB); bei „Sitzung abschließen“ und beim Start zusätzlich dorthin kopieren (`backup.py`), rotierend.
@@ -193,8 +195,8 @@ Vorgehen:
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 135 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 293 Tests
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 137 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 295 Tests
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 
