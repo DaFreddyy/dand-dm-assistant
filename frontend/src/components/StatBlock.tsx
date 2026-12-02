@@ -1,4 +1,6 @@
-import type { NPC } from '@/api/entities'
+import type { NPC, NPCAction } from '@/api/entities'
+import { diceInText } from '@/lib/dice'
+import { useDice } from '@/stores/dice'
 import { ABILITIES, ACTION_KINDS, type ActionKind, formatBonus, modifier } from '@/lib/dnd'
 
 const scoreOf = (npc: Pick<NPC, `${(typeof ABILITIES)[number]['key']}_score`>, key: string) =>
@@ -58,8 +60,7 @@ export function StatBlock({ npc }: { npc: NPC }) {
           {g.actions.map((a, i) => (
             <p key={i} className="mb-1">
               <span className="font-semibold italic">{a.name}. </span>
-              {a.to_hit != null && <span>{formatBonus(a.to_hit)} zum Treffen. </span>}
-              {a.damage && <span>Treffer: {a.damage}. </span>}
+              <ActionRolls who={npc.name} action={a} />
               {a.save_dc != null && (
                 <span>
                   SG {a.save_dc}
@@ -72,5 +73,56 @@ export function StatBlock({ npc }: { npc: NPC }) {
         </section>
       ))}
     </article>
+  )
+}
+
+const rollClass = 'rounded px-0.5 font-semibold text-accent underline decoration-dotted underline-offset-2 hover:bg-accent/10'
+
+/** Angriffsbonus und Schaden zum Anklicken: Bonus würfelt Angriff + Schaden (Krit bei 20 doppelt),
+ *  Schaden würfelt nur den Schaden. Ergebnis im Würfelfeld (Alt+W). */
+export function ActionRolls({ who, action: a }: { who: string; action: NPCAction }) {
+  const { attack, roll, setOpen } = useDice()
+  const dice = diceInText(a.damage)
+  const label = `${who} · ${a.name}`
+  return (
+    <>
+      {a.to_hit != null && (
+        <span>
+          <button
+            type="button"
+            className={rollClass}
+            title={dice ? `Angriff und Schaden würfeln (1W20${formatBonus(a.to_hit)}, ${dice})` : `Angriff würfeln (1W20${formatBonus(a.to_hit)})`}
+            onClick={() => {
+              attack(a.to_hit!, dice, label)
+              setOpen(true)
+            }}
+          >
+            {formatBonus(a.to_hit)}
+          </button>{' '}
+          zum Treffen.{' '}
+        </span>
+      )}
+      {a.damage && (
+        <span>
+          Treffer:{' '}
+          {dice ? (
+            <button
+              type="button"
+              className={rollClass}
+              title={`Schaden würfeln (${dice})`}
+              onClick={() => {
+                roll(dice, `${label} – Schaden`, { mode: 'normal', damage: true })
+                setOpen(true)
+              }}
+            >
+              {a.damage}
+            </button>
+          ) : (
+            a.damage
+          )}
+          .{' '}
+        </span>
+      )}
+    </>
   )
 }
