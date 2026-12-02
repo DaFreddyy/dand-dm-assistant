@@ -106,3 +106,30 @@ def test_tags_migration_keeps_data_and_enforces_unique_names(settings: Settings)
     except sqlite3.IntegrityError:
         pass
     con.close()
+
+
+def test_timeline_migration_keeps_sessions(settings: Settings):
+    cfg = alembic_config(settings)
+    settings.data_dir.mkdir(parents=True)
+    command.upgrade(cfg, "c40d900c39ea")  # Stand vor der Zeitleiste
+
+    con = sqlite3.connect(settings.db_path)
+    now = "2026-01-01 00:00:00"
+    con.executescript(
+        f"""
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (1, 'K', '{now}', '{now}');
+        INSERT INTO sessions (id, campaign_id, number, ingame_date, created_at, updated_at)
+            VALUES (1, 1, 1, '1. Mirtul 1492', '{now}', '{now}');
+        """
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(cfg, "head")
+    con = sqlite3.connect(settings.db_path)
+    assert con.execute("SELECT ingame_date FROM sessions").fetchall() == [("1. Mirtul 1492",)]
+    con.execute(
+        f"INSERT INTO timeline_events (campaign_id, title, session_id, created_at, updated_at) "
+        f"VALUES (1, 'Fest', 1, '{now}', '{now}')"
+    )
+    con.close()

@@ -22,6 +22,7 @@ from app.routers import (
     search,
     system,
     tags,
+    timeline,
     world,
 )
 from app.schemas import Health
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(rules.router)
     app.include_router(search.router)
     app.include_router(tags.router)
+    app.include_router(timeline.router)
     app.include_router(system.router)
 
     _mount_frontend(app, settings)
