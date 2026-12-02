@@ -2030,6 +2030,8 @@ export interface components {
             session_id: number | null;
             /** Scene Id */
             scene_id: number | null;
+            /** Map Id */
+            map_id: number | null;
             /**
              * Status
              * @enum {string}
@@ -2052,6 +2054,8 @@ export interface components {
             current_id?: number | null;
             /** Shown To Players */
             shown_to_players?: boolean | null;
+            /** Map Id */
+            map_id?: number | null;
         };
         /** CombatStart */
         CombatStart: {
@@ -2127,6 +2131,17 @@ export interface components {
             note: string | null;
             /** Portrait Media Id */
             portrait_media_id: number | null;
+            /** Col */
+            col: number | null;
+            /** Row */
+            row: number | null;
+            /**
+             * Size
+             * @enum {string}
+             */
+            size: "tiny" | "small" | "medium" | "large" | "huge" | "gargantuan";
+            /** Speed */
+            speed: string | null;
             /** Player Name */
             player_name: string;
             /** Name Visible To Players */
@@ -2154,6 +2169,12 @@ export interface components {
             hidden?: boolean | null;
             /** Note */
             note?: string | null;
+            /** Col */
+            col?: number | null;
+            /** Row */
+            row?: number | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
         };
         /** EntityTagsSet */
         EntityTagsSet: {
@@ -2956,6 +2977,8 @@ export interface components {
             hp_max?: number | null;
             /** Speed */
             speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
             /** Str Score */
             str_score?: number | null;
             /** Dex Score */
@@ -3050,6 +3073,8 @@ export interface components {
             hp_max?: number | null;
             /** Speed */
             speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
             /** Str Score */
             str_score?: number | null;
             /** Dex Score */
@@ -3126,6 +3151,8 @@ export interface components {
             hp_max?: number | null;
             /** Speed */
             speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
             /** Str Score */
             str_score?: number | null;
             /** Dex Score */
@@ -4113,6 +4140,8 @@ export interface components {
             hp_max?: number | null;
             /** Speed */
             speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
             /** Str Score */
             str_score?: number | null;
             /** Dex Score */
@@ -4165,6 +4194,8 @@ export interface components {
             hp_max?: number | null;
             /** Speed */
             speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
             /** Str Score */
             str_score?: number | null;
             /** Dex Score */
@@ -4208,6 +4239,8 @@ export interface components {
             hp_max?: number | null;
             /** Speed */
             speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
             /** Str Score */
             str_score?: number | null;
             /** Dex Score */
