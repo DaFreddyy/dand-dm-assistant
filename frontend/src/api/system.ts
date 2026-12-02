@@ -84,3 +84,18 @@ export function useAppVersion() {
     staleTime: Infinity,
   })
 }
+
+/** Backup jetzt anlegen (lokal und im eigenen Ordner, falls eingestellt). */
+export function useBackupNow() {
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/system/backup')),
+  })
+}
+
+type DesktopApi = { choose_folder?: () => Promise<string | null> }
+
+/** Ordner-Dialog – nur im App-Fenster (pywebview); im Browser null. */
+export function folderPicker(): (() => Promise<string | null>) | null {
+  const desktop = (window as unknown as { pywebview?: { api?: DesktopApi } }).pywebview?.api
+  return desktop?.choose_folder ? () => desktop.choose_folder!() : null
+}

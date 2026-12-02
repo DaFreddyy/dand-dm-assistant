@@ -127,6 +127,17 @@ class DesktopApi:
         self._presentation.events.closed += self._on_presentation_closed
         return True
 
+    def choose_folder(self) -> str | None:
+        """Ordner-Dialog von Windows (z. B. für den Backup-Ordner); None = abgebrochen."""
+        import webview
+
+        if not webview.windows:
+            return None
+        picked = webview.windows[0].create_file_dialog(webview.FOLDER_DIALOG)
+        if not picked:
+            return None
+        return picked[0] if isinstance(picked, (list, tuple)) else str(picked)
+
     def _on_presentation_closed(self) -> None:
         self._presentation = None
 

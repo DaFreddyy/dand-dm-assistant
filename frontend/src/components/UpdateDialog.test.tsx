@@ -11,9 +11,11 @@ const state = vi.hoisted(() => ({
   installCalls: 0,
   installed: false,
   progress: undefined as UpdateProgress | undefined,
-  settings: { check_updates_on_start: false },
+  settings: { check_updates_on_start: false } as { check_updates_on_start: boolean; backup_folder?: string | null; backup_folder_reachable?: boolean | null },
   settingsCalls: [] as unknown[],
   pageOpened: 0,
+  backups: 0,
+  backupResult: undefined as { file: string; external: string | null; external_error: string | null } | undefined,
 }))
 
 vi.mock('@/api/system', () => ({
@@ -38,6 +40,8 @@ vi.mock('@/api/system', () => ({
     state.pageOpened++
   },
   waitForNewVersion: () => new Promise(() => {}),
+  useBackupNow: () => ({ mutate: () => state.backups++, isPending: false, data: state.backupResult }),
+  folderPicker: () => null,
 }))
 
 const base: UpdateInfo = {
@@ -74,6 +78,8 @@ beforeEach(() => {
     settings: { check_updates_on_start: false },
     settingsCalls: [],
     pageOpened: 0,
+    backups: 0,
+    backupResult: undefined,
   })
   useAbout.setState({ open: true })
 })
@@ -148,6 +154,27 @@ describe('UpdateDialog', () => {
     expect(box.checked).toBe(false)
     fireEvent.click(box)
     expect(state.settingsCalls).toEqual([{ check_updates_on_start: true }])
+  })
+})
+
+describe('Backup-Ordner', () => {
+  it('speichert den Pfad und sichert auf Knopfdruck', () => {
+    render(<UpdateDialog />)
+    fireEvent.change(screen.getByLabelText('Backup-Ordner'), { target: { value: 'D:\\Backups' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+    expect(state.settingsCalls).toEqual([{ backup_folder: 'D:\\Backups' }])
+    fireEvent.click(screen.getByRole('button', { name: /Jetzt sichern/ }))
+    expect(state.backups).toBe(1)
+  })
+
+  it('warnt bei nicht erreichbarem Ordner und zeigt das Ergebnis', () => {
+    state.settings = { check_updates_on_start: false, backup_folder: 'E:\\Stick', backup_folder_reachable: false }
+    state.backupResult = { file: 'dm-1-manuell.sqlite', external: null, external_error: 'Backup-Ordner nicht erreichbar: E:\\Stick' }
+    render(<UpdateDialog />)
+    expect(screen.getByText(/gerade nicht erreichbar/)).toBeTruthy()
+    expect(screen.getByText(/Lokal gesichert: dm-1-manuell.sqlite/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Ordner entfernen' }))
+    expect(state.settingsCalls).toEqual([{ backup_folder: '' }])
   })
 })
 

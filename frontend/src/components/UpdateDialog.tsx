@@ -1,7 +1,9 @@
-import { CircleCheck, Download, ExternalLink, Info, Loader2, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CircleCheck, Download, ExternalLink, FolderOpen, HardDriveDownload, Info, Loader2, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
+  folderPicker,
   openReleasePage,
+  useBackupNow,
   useAppSettings,
   useAppVersion,
   useCheckUpdate,
@@ -11,8 +13,9 @@ import {
   waitForNewVersion,
   type UpdateProgress,
 } from '@/api/system'
-import { Button, Modal } from '@/components/ui'
+import { Button, Input, Modal } from '@/components/ui'
 import { formatBytes, formatReleaseDate } from '@/lib/updates'
+import { cn } from '@/lib/utils'
 import { useAbout } from '@/stores/about'
 
 /** Eintrag unten in der Seitenleiste. */
@@ -148,6 +151,7 @@ function UpdatePanel() {
           </span>
         </span>
       </label>
+      <BackupSettings />
     </div>
   )
 }
@@ -189,5 +193,79 @@ function InstallStatus({ progress, oldVersion }: { progress: UpdateProgress; old
           : `Lade herunter… ${formatBytes(progress.received)}${progress.total ? ` von ${formatBytes(progress.total)}` : ''}`}
       </p>
     </div>
+  )
+}
+
+/** Zusätzlicher Backup-Ordner (OneDrive, USB-Stick …) und „Jetzt sichern“. */
+function BackupSettings() {
+  const { data: settings } = useAppSettings()
+  const setSettings = useSetAppSettings()
+  const backup = useBackupNow()
+  const [path, setPath] = useState<string | null>(null)
+  const pick = folderPicker()
+  const value = path ?? settings?.backup_folder ?? ''
+
+  function save(next: string) {
+    setSettings.mutate({ backup_folder: next }, { onSuccess: () => setPath(null) })
+  }
+
+  return (
+    <section aria-label="Backup" className="space-y-2 border-t border-border pt-4">
+      <h3 className="font-semibold">Backup</h3>
+      <p className="text-xs text-muted">
+        Die App sichert die Datenbank beim Start, bei „Sitzung abschließen“ und vor Updates. Mit einem eigenen Ordner landet zusätzlich eine Kopie
+        dort (z. B. OneDrive oder USB-Stick), jeweils die letzten Sicherungen. Bilder sind nicht enthalten – dafür gibt es den Kampagnen-Export.
+      </p>
+      <div className="flex gap-2">
+        <Input
+          aria-label="Backup-Ordner"
+          value={value}
+          placeholder="z. B. C:\Users\…\OneDrive\DM-Backups"
+          onChange={(e) => setPath(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') save(value)
+          }}
+          className="min-w-0 flex-1"
+        />
+        {pick && (
+          <Button
+            size="sm"
+            title="Ordner auswählen"
+            onClick={async () => {
+              const folder = await pick()
+              if (folder) save(folder)
+            }}
+          >
+            <FolderOpen className="size-4" /> Wählen
+          </Button>
+        )}
+        {path !== null && path !== (settings?.backup_folder ?? '') && (
+          <Button size="sm" variant="primary" onClick={() => save(value)} disabled={setSettings.isPending}>
+            Speichern
+          </Button>
+        )}
+      </div>
+      {setSettings.isError && <p className="text-xs text-danger">{setSettings.error.message}</p>}
+      {settings?.backup_folder && settings.backup_folder_reachable === false && (
+        <p className="text-xs text-amber-500">Der Ordner ist gerade nicht erreichbar (Stick abgezogen?). Gesichert wird trotzdem lokal.</p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" onClick={() => backup.mutate()} disabled={backup.isPending}>
+          {backup.isPending ? <Loader2 className="size-4 animate-spin" /> : <HardDriveDownload className="size-4" />}
+          Jetzt sichern
+        </Button>
+        {settings?.backup_folder && (
+          <Button size="sm" variant="ghost" onClick={() => save('')}>
+            Ordner entfernen
+          </Button>
+        )}
+      </div>
+      {backup.data && (
+        <p className={cn('text-xs', backup.data.external_error ? 'text-amber-500' : 'text-success')}>
+          {backup.data.external ? `Gesichert: ${backup.data.external}` : `Lokal gesichert: ${backup.data.file ?? '–'}`}
+          {backup.data.external_error && ` · ${backup.data.external_error}`}
+        </p>
+      )}
+    </section>
   )
 }
