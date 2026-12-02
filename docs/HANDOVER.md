@@ -135,6 +135,8 @@ Mit Fred am 2026-12-02 abgestimmt: zuerst Updates (✅ erledigt), dann Kampfober
 
 ### 4.5 Holz-Design (zum Schluss)
 
+**Stand (2026-12-02):** Branch `design/holz-design` per Merge auf `main` 0.15.0 gebracht (ein Konflikt im Initiative-Tracker gelöst, kein Force-Push), alle Prüfungen grün. Neue Oberflächen geprüft: Kampfkarte, Würfelfeld, Zufallstabellen, „Über & Updates“ mit Backup – feste Farben auf Theme-Tokens bzw. Hell/Dunkel-Paare umgestellt (Krit/Patzer `success`/`danger`, Warnungen `amber-700`/`amber-400`). Screenshots `docs/screenshots/holz-neu-*-{dark,light}.png`. **Wartet auf Freds Abnahme – nicht automatisch mergen.**
+
 Es gibt schon **PR #8 „Holz-Design: Themen Taverne und Pergament“** (Branch `design/holz-design`). Er ist **nicht mergebar** (Konflikte, ca. 30+ Commits hinter `main`) und enthält noch keine Seiten, die danach dazugekommen sind (Handouts, Tags, Zeitleiste, Graph, Musik, Vorlagen, Kampfoberfläche).
 
 > **Stand:** umgesetzt auf Branch `design/holz-design`, PR offen – wartet auf Freds Prüfung (nicht selbst mergen). Screenshots: `docs/screenshots/holz-design/`.

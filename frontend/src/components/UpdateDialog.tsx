@@ -247,7 +247,7 @@ function BackupSettings() {
       </div>
       {setSettings.isError && <p className="text-xs text-danger">{setSettings.error.message}</p>}
       {settings?.backup_folder && settings.backup_folder_reachable === false && (
-        <p className="text-xs text-amber-500">Der Ordner ist gerade nicht erreichbar (Stick abgezogen?). Gesichert wird trotzdem lokal.</p>
+        <p className="text-xs text-amber-700 dark:text-amber-400">Der Ordner ist gerade nicht erreichbar (Stick abgezogen?). Gesichert wird trotzdem lokal.</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => backup.mutate()} disabled={backup.isPending}>
@@ -261,7 +261,7 @@ function BackupSettings() {
         )}
       </div>
       {backup.data && (
-        <p className={cn('text-xs', backup.data.external_error ? 'text-amber-500' : 'text-success')}>
+        <p className={cn('text-xs', backup.data.external_error ? 'text-amber-700 dark:text-amber-400' : 'text-success')}>
           {backup.data.external ? `Gesichert: ${backup.data.external}` : `Lokal gesichert: ${backup.data.file ?? '–'}`}
           {backup.data.external_error && ` · ${backup.data.external_error}`}
         </p>

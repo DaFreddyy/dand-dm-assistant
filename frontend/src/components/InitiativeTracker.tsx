@@ -398,7 +398,7 @@ function CombatantRow({
           aria-label={c.reaction_used ? `Reaktion von ${c.name} verbraucht` : `Reaktion von ${c.name} verfügbar`}
           title={c.reaction_used ? 'Reaktion verbraucht – kommt zu Beginn des eigenen Zugs zurück' : 'Reaktion verfügbar – klicken, wenn genutzt'}
         >
-          <Zap className={cn('size-3.5', c.reaction_used ? 'text-muted opacity-40' : 'text-amber-400')} />
+          <Zap className={cn('size-3.5', c.reaction_used ? 'text-muted opacity-40' : 'text-amber-600 dark:text-amber-400')} />
         </Button>
         <Button
           size="icon"
