@@ -27,6 +27,7 @@ from app.models import (
     Interaction,
     Location,
     Quest,
+    RandomTable,
     Scene,
     StatTemplate,
     Thread,
@@ -50,6 +51,7 @@ ENTITY_TYPES = {
     "handout",
     "timeline_event",
     "stat_template",
+    "random_table",
 }
 SCENE_TYPE_LABELS = {
     "combat": "Kampf",
@@ -203,6 +205,10 @@ SPECS: dict[type, tuple[str, Spec]] = {
     HouseRule: (
         "house_rule",
         Spec(lambda o: o.title, lambda o: "Hausregel", ("summary", "details")),
+    ),
+    RandomTable: (
+        "random_table",
+        Spec(lambda o: o.name, lambda o: "Zufallstabelle", ("entries", "notes")),
     ),
     Handout: (
         "handout",

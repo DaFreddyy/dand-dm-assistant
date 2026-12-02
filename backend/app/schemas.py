@@ -280,6 +280,7 @@ EntityType = Literal[
     "handout",
     "timeline_event",
     "stat_template",
+    "random_table",
 ]
 
 
@@ -821,6 +822,35 @@ class RewardOut(RewardFields, _Meta):
 class SessionCloseIn(BaseModel):
     summary: str | None = None
     played_scene_ids: list[int] = []
+
+
+TableCategory = Literal["names", "encounters", "loot", "weather", "rumors", "other"]
+
+
+class RandomTableCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    category: TableCategory = "other"
+    entries: str | None = None
+    notes: str | None = None
+
+
+class RandomTableUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    category: TableCategory | None = None
+    entries: str | None = None
+    notes: str | None = None
+
+
+class RandomTableOut(RandomTableCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    campaign_id: int
+    updated_at: datetime
+
+
+class QuickNoteIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
 
 
 class SessionCloseOut(BaseModel):

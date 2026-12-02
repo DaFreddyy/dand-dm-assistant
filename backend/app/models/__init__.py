@@ -16,6 +16,7 @@ from app.models.combat import Combat, Combatant, CombatArea
 from app.models.handout import Handout
 from app.models.media import Media
 from app.models.memory import EntityLink, GameSession, Interaction, NPCAttitude, Thread
+from app.models.random_table import RandomTable
 from app.models.rules import HouseRule
 from app.models.tags import EntityTag, Tag
 from app.models.templates import StatTemplate, StatTemplateAction
@@ -43,6 +44,7 @@ __all__ = [
     "GameMap",
     "GameSession",
     "Handout",
+    "RandomTable",
     "HouseRule",
     "Interaction",
     "Location",
