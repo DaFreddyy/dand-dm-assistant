@@ -64,6 +64,7 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (Regeln 2024), Quests, Belohnungen, Sitzungsmodus
 - [x] Phase 5 – Vollausbau: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC, Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste der In-Game-Daten, Beziehungsgraph, Kampagnen-Import/-Export (ZIP/JSON) und Markdown-Export, Stimmungsmusik (Alt+M), Stat-Vorlagen für NPCs/Monster (auf NPCs ziehen, Werte erben und einzeln anpassen) und Zustände wie „Verletzt“ oder „Elite“ je Gegnergruppe in Szenen; offen nur die optionalen KI-Hilfen
 - [x] Updates ohne Neu-Download: automatische Releases nach dem Merge, „Über & Updates“ in der App (Aktualisieren per Knopf mit Prüfsumme und Backup)
+- [x] Kampfregeln im Tracker: Konzentration, Todesrettungswürfe, legendäre Aktionen, Reaktion
 - [x] Würfelfeld (Alt+W) und Würfeln aus dem Stat-Block mit Krit und „Schaden anwenden“
 - [x] Kampfkarte mit Battlemap: Figuren platzieren und ziehen, Raster, Lineal, Spieleransicht der Karte, Wirkungsbereiche und Nebel aufdecken
 
@@ -90,6 +91,12 @@ Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf be
 | Entf | gewählten Wirkungsbereich entfernen |
 | Esc | Ziehen/Lineal/Bereich abbrechen, Auswahl aufheben |
 | Mausrad / Ziehen auf freier Fläche | zoomen / Karte verschieben |
+
+## Kampfregeln im Initiative-Tracker (Regeln 2024)
+- **Konzentration:** Bekommt eine Figur mit dem Zustand „Konzentration“ Schaden, erscheint oben im Tracker „SG … Konstitutions-Rettungswurf“ (10 oder halber Schaden, höchstens 30) mit „gehalten“/„verloren“ – „verloren“ entfernt den Zustand.
+- **Todesrettungswürfe:** Ein SC auf 0 TP bekommt drei Erfolgs- und drei Fehlschlag-Punkte (anklickbar) und einen W20-Knopf (1 = zwei Fehlschläge, ab 10 Erfolg, 20 = wieder 1 TP). Schaden bei 0 TP zählt als Fehlschlag; bleibt nach 0 TP noch Schaden in Höhe des TP-Maximums übrig, ist der Charakter sofort tot. Heilung setzt die Zähler zurück. Spieler sehen nur „bewusstlos“.
+- **Legendäre Aktionen:** NPCs mit Aktionen der Art „Legendär“ bekommen drei Einsätze zum Abhaken; zu Beginn ihres Zugs sind sie wieder voll.
+- **Reaktion:** Blitz-Symbol in jeder Zeile – anklicken, wenn genutzt; kommt zu Beginn des eigenen Zugs zurück.
 
 ## Würfeln
 **Alt+W** (oder Seitenleiste „Würfeln“) öffnet das Würfelfeld unten rechts; es bleibt offen, während du weiterarbeitest.
