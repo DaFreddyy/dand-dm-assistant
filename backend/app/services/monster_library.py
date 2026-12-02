@@ -245,11 +245,40 @@ def normalize(raw: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+# Lesbare Feldnamen in Fehlermeldungen (so, wie sie in der Datei stehen dürfen)
+FIELD_LABELS = {f"{a}_score": a for a in ("str", "dex", "con", "int", "wis", "cha")}
+
+
+def _message(err: Any) -> str:
+    """Pydantic-Fehler auf Deutsch (die häufigen Fälle), sonst die Originalmeldung."""
+    ctx = err.get("ctx") or {}
+    match err["type"]:
+        case "missing":
+            return "fehlt"
+        case "less_than_equal":
+            return f"höchstens {ctx.get('le')}"
+        case "greater_than_equal":
+            return f"mindestens {ctx.get('ge')}"
+        case "int_parsing" | "int_type" | "int_from_float":
+            return "muss eine ganze Zahl sein"
+        case "string_type":
+            return "muss Text sein"
+        case "list_type":
+            return "muss eine Liste sein"
+        case "literal_error":
+            return f"erlaubt: {ctx.get('expected')}"
+        case "string_too_long":
+            return f"zu lang (höchstens {ctx.get('max_length')} Zeichen)"
+        case "string_too_short":
+            return "darf nicht leer sein"
+    return str(err["msg"])
+
+
 def _error_text(exc: ValidationError) -> str:
     parts = []
     for err in exc.errors()[:3]:
-        loc = ".".join(str(p) for p in err["loc"]) or "?"
-        parts.append(f"{loc}: {err['msg']}")
+        loc = ".".join(FIELD_LABELS.get(str(p), str(p)) for p in err["loc"]) or "?"
+        parts.append(f"{loc}: {_message(err)}")
     more = len(exc.errors()) - 3
     return "; ".join(parts) + (f" (+{more} weitere)" if more > 0 else "")
 

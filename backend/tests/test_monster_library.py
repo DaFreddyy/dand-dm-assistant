@@ -114,9 +114,9 @@ def test_errors_are_collected_per_file(client: TestClient, settings: Settings):
     errors = {e["file"]: e["message"] for e in data["errors"]}
     assert errors["kaputt.json"].startswith("Kein gültiges JSON")
     assert "Erwartet" in errors["zahl.json"]
-    assert "name" in errors["liste.json (Eintrag 2)"]
+    assert errors["liste.json (Eintrag 2)"] == "name: fehlt"
     assert errors["liste.json (Eintrag 3)"] == "Eintrag ist kein Objekt"
-    assert "str_score" in errors["liste.json (Eintrag 4)"]
+    assert errors["liste.json (Eintrag 4)"] == "str: höchstens 30"
     assert "doppelt" in errors["doppelt.json (Eintrag 2)"]
 
 
