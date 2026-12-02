@@ -86,11 +86,13 @@ Mögliche Ergänzungen: Tags als Filter in den Listen (NPCs, Orte …), Zeitleis
 Musikordner (Standard `<Datenordner>/musik`, eigener Ordner wählbar), Unterordner = Stimmungen, Zuordnung an Szenen (`scenes.music_mood`, Sitzungsmodus wechselt automatisch), Überblenden (0–10 s), Lautstärke, Kürzel `Alt+M`, `Alt+1…9`, `Alt+0`, `Alt+.`, `Alt+↑/↓`. Details: ARCHITEKTUR §5, README „Stimmungsmusik“.
 **Keine gebündelten Tracks:** aus der Session waren keine Stücke mit eindeutig dokumentierter CC0-Lizenz beschaffbar (Netz nur Paketquellen/GitHub). Fred legt eigene Tracks in die Ordner (README beschreibt, wie und wo CC0-Musik zu finden ist). Mögliche Ergänzungen: kuratiertes CC0-Paket als optionaler Download (ZIP mit `LIZENZEN.txt` je Track, entpacken in den Musikordner), Musikwechsel bei Kampfbeginn (Alt+K), Stimmung auch an Orten, Geräuschkulissen (mehrere Spuren gleichzeitig).
 
-### 4.5 Kleinere Optimierungen
-- Initiative: Im Tracker anzeigen, unter welchem Namen die Spieler einen NPC sehen („Unbekannte Gestalt“), und den NPC dort direkt als bekannt/Gegner-Vorlage markieren können.
-- Initiative: leere Werte bei Charakteren ohne TP/RK verständlicher darstellen (Hinweis „im Charakterbogen eintragen“ statt „0 / –“).
-- Optional, falls Fred es möchte: Seitenverweise aufs Spielerhandbuch („SHB S. x“) an Regelkarten und eigene Notizen als Hausregeln – **ohne Buchtext**.
-- Optional: Code-Signatur der exe (Windows-Warnung), lokale KI-Hilfen.
+### 4.5 Kleinere Optimierungen (Pflichtteil ✅ erledigt, Branch `kleinere-optimierungen`)
+- ✅ Initiative: Im Tracker steht unter dem Namen „Spieler sehen: …“, wenn die Spieler einen anderen Namen sehen (Feld `player_name`/`name_visible_to_players` in `CombatantOut`). Unbekannte NPCs („Unbekannte Gestalt“) lassen sich dort direkt **als bekannt markieren** oder **als Gegner-Vorlage** markieren (PATCH am NPC).
+- ✅ Initiative: ohne TP steht statt „– / –“ ein Link „TP im Charakterbogen eintragen“ (SC, `/spieler/<id>#werte`) bzw. „TP im Stat-Block eintragen“ (NPC, `/npcs/<id>#werte`), bei freien Teilnehmern „Keine TP erfasst“; fehlende RK zeigt den Hinweis als Tooltip.
+- ✅ `CURRENT_PHASE` geprüft: steht bereits auf 5, Phase 5 laut ARCHITEKTUR §5 vollständig – unverändert.
+- Offen/zu klären: `/api/player/state` (Porträt) zeigt einen gesetzten `public_name` auch bei nicht bekannten NPCs, die Initiative dagegen „Unbekannte Gestalt“ (nur bekannte NPCs mit öffentlichem Namen). Fred entscheiden lassen, welche Regel für beide gelten soll.
+- Optional (offen), falls Fred es möchte: Seitenverweise aufs Spielerhandbuch („SHB S. x“) an Regelkarten und eigene Notizen als Hausregeln – **ohne Buchtext**.
+- Optional (offen): Code-Signatur der exe (Windows-Warnung), lokale KI-Hilfen.
 
 **Nicht machen:** Spielerhandbuch (gekauftes Buch) einscannen/einbauen – urheberrechtlich nicht drin, Repo ist öffentlich.
 
@@ -127,8 +129,8 @@ Musikordner (Standard `<Datenordner>/musik`, eigener Ordner wählbar), Unterordn
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 90 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 201 Tests
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 91 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 203 Tests
 cd frontend && pnpm gen:api   # nach API-Änderungen, schema.ts mitcommitten
 ```
 

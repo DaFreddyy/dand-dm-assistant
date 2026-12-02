@@ -58,6 +58,8 @@ def to_out(combat: Combat) -> CombatOut:
                 hidden=c.hidden,
                 note=c.note,
                 portrait_media_id=portrait(c),
+                player_name=player_name(c),
+                name_visible_to_players=name_visible(c),
             )
         )
     return CombatOut(
@@ -107,15 +109,22 @@ def roll_missing(combat: Combat, rng: random.Random | None = None) -> int:
     return n
 
 
-def player_name(c: Combatant) -> str:
+UNKNOWN_NAME = "Unbekannte Gestalt"
+
+
+def name_visible(c: Combatant) -> bool:
     """Spieler sehen NPC-Namen nur, wenn der NPC bekannt oder ein generischer Gegner ist."""
     if c.kind != "npc" or c.npc is None:
-        return c.name
-    if c.npc.known_to_players:
+        return True
+    return c.npc.known_to_players or c.npc.is_generic
+
+
+def player_name(c: Combatant) -> str:
+    if not name_visible(c):
+        return UNKNOWN_NAME
+    if c.kind == "npc" and c.npc is not None and c.npc.known_to_players:
         return c.npc.public_name or c.npc.name
-    if c.npc.is_generic:
-        return c.name
-    return "Unbekannte Gestalt"
+    return c.name
 
 
 def to_player(combat: Combat) -> PlayerInitiative:

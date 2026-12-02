@@ -196,3 +196,24 @@ def test_player_view_without_hp_and_hidden(client, table):
     assert client.get("/api/player/initiative").json() is None
     assert client.get(f"/api/campaigns/{table['cid']}/combat").json() is None
     assert client.post(f"/api/combats/{cid}/next").status_code == 409
+
+
+def test_dm_view_shows_player_name(client, table):
+    combat = start(client, table)
+    by_name = {c["name"]: c for c in combat["combatants"]}
+    boss, goblin, thalia = by_name["Glasstab"], by_name["Goblin 1"], by_name["Thalia"]
+    assert (boss["player_name"], boss["name_visible_to_players"]) == ("Unbekannte Gestalt", False)
+    assert (goblin["player_name"], goblin["name_visible_to_players"]) == ("Goblin 1", True)
+    assert (thalia["player_name"], thalia["name_visible_to_players"]) == ("Thalia", True)
+
+    # Im Tracker als bekannt markieren → Spieler sehen den öffentlichen Namen
+    client.patch(
+        f"/api/npcs/{table['boss']['id']}",
+        json={"known_to_players": True, "public_name": "Der Glasstab"},
+    )
+    combat = client.get(f"/api/campaigns/{table['cid']}/combat").json()
+    boss = next(c for c in combat["combatants"] if c["id"] == boss["id"])
+    assert (boss["player_name"], boss["name_visible_to_players"]) == ("Der Glasstab", True)
+    client.patch(f"/api/combats/{combat['id']}", json={"shown_to_players": True})
+    names = {c["name"] for c in client.get("/api/player/initiative").json()["combatants"]}
+    assert "Der Glasstab" in names and "Unbekannte Gestalt" not in names

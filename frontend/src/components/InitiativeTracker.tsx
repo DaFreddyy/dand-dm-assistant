@@ -14,9 +14,11 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { type KeyboardEvent, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { type Combat, type Combatant, useCombatActions } from '@/api/combat'
-import { useNpcs, usePcs } from '@/api/entities'
+import { useNpcs, usePcs, useUpdateNpc } from '@/api/entities'
 import { Portrait } from '@/components/Portrait'
 import { Button, Kbd } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
@@ -173,6 +175,7 @@ function CombatantRow({
   const temp = c.hp_temp ?? 0
   const ratio = max ? Math.max(0, Math.min(1, cur / max)) : 0
   const defeated = max > 0 && cur <= 0
+  const sheet = sheetLink(c)
 
   function saveIni() {
     const n = ini.trim() === '' ? null : Number.parseInt(ini, 10)
@@ -220,6 +223,7 @@ function CombatantRow({
           {c.name}
           {c.kind === 'pc' && <span className="ml-1.5 text-[10px] font-semibold text-accent">SC</span>}
         </div>
+        <PlayerNameHint c={c} />
         {(c.conditions ?? []).length > 0 && (
           <div className="mt-0.5 flex flex-wrap gap-1">
             {(c.conditions ?? []).map((id) => (
@@ -254,21 +258,36 @@ function CombatantRow({
             </option>
           ))}
       </select>
-      <span className="inline-flex w-10 items-center gap-1 text-xs text-muted tabular-nums" title="Rüstungsklasse">
+      <span
+        className="inline-flex w-10 items-center gap-1 text-xs text-muted tabular-nums"
+        title={c.ac === null && sheet ? `Rüstungsklasse fehlt – ${sheet.label} eintragen` : 'Rüstungsklasse'}
+      >
         <Shield className="size-3" /> {c.ac ?? '–'}
       </span>
       <div className="w-28">
-        <div className="text-sm tabular-nums">
-          <span className="font-semibold">{max ? cur : '–'}</span>
-          <span className="text-xs text-muted"> / {max || '–'}</span>
-          {temp > 0 && <span className="ml-1 text-xs text-sky-400">+{temp}</span>}
-        </div>
-        <div className="h-1 overflow-hidden rounded bg-panel-2">
-          <div
-            className={ratio > 0.5 ? 'h-full bg-success' : ratio > 0.25 ? 'h-full bg-amber-500' : 'h-full bg-danger'}
-            style={{ width: `${ratio * 100}%` }}
-          />
-        </div>
+        {max ? (
+          <>
+            <div className="text-sm tabular-nums">
+              <span className="font-semibold">{cur}</span>
+              <span className="text-xs text-muted"> / {max}</span>
+              {temp > 0 && <span className="ml-1 text-xs text-sky-400">+{temp}</span>}
+            </div>
+            <div className="h-1 overflow-hidden rounded bg-panel-2">
+              <div
+                className={ratio > 0.5 ? 'h-full bg-success' : ratio > 0.25 ? 'h-full bg-amber-500' : 'h-full bg-danger'}
+                style={{ width: `${ratio * 100}%` }}
+              />
+            </div>
+          </>
+        ) : sheet ? (
+          <Link to={sheet.to} className="block text-xs leading-tight text-muted hover:text-fg hover:underline">
+            TP {sheet.label} eintragen
+          </Link>
+        ) : (
+          <span className="text-xs text-muted" title="Für diesen Teilnehmer sind keine Trefferpunkte erfasst">
+            Keine TP erfasst
+          </span>
+        )}
       </div>
       <div className="flex gap-1">
         <input
@@ -303,6 +322,54 @@ function CombatantRow({
         </Button>
       </div>
     </li>
+  )
+}
+
+/** Wo fehlende TP/RK nachgetragen werden: Charakterbogen (SC) bzw. Stat-Block (NPC) */
+function sheetLink(c: Combatant): { to: string; label: string } | null {
+  if (c.kind === 'pc' && c.pc_id) return { to: `/spieler/${c.pc_id}#werte`, label: 'im Charakterbogen' }
+  if (c.kind === 'npc' && c.npc_id) return { to: `/npcs/${c.npc_id}#werte`, label: 'im Stat-Block' }
+  return null
+}
+
+/**
+ * Zeigt, unter welchem Namen die Spieler einen NPC sehen. Ist der Name verborgen
+ * („Unbekannte Gestalt“), lässt sich der NPC hier direkt als bekannt oder Gegner-Vorlage markieren.
+ */
+function PlayerNameHint({ c }: { c: Combatant }) {
+  const qc = useQueryClient()
+  const update = useUpdateNpc(c.npc_id ?? 0)
+  if (c.kind !== 'npc' || !c.npc_id) return null
+  if (c.name_visible_to_players && c.player_name === c.name) return null
+
+  function mark(body: { known_to_players: true } | { is_generic: true }) {
+    update.mutate(body, { onSuccess: () => void qc.invalidateQueries({ queryKey: ['combat'] }) })
+  }
+
+  return (
+    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted">
+      <span title="So erscheint der Teilnehmer in der Spieleransicht (F9)">Spieler sehen: „{c.player_name}“</span>
+      {!c.name_visible_to_players && (
+        <>
+          <button
+            onClick={() => mark({ known_to_players: true })}
+            disabled={update.isPending}
+            className="rounded border border-border px-1 hover:border-accent hover:text-fg"
+            title="Die Gruppe kennt diesen NPC – Spieler sehen seinen (öffentlichen) Namen"
+          >
+            als bekannt markieren
+          </button>
+          <button
+            onClick={() => mark({ is_generic: true })}
+            disabled={update.isPending}
+            className="rounded border border-border px-1 hover:border-accent hover:text-fg"
+            title="Gegner-Vorlage (z. B. Goblin, Wache) – Spieler sehen den Namen im Tracker"
+          >
+            als Gegner-Vorlage
+          </button>
+        </>
+      )}
+    </div>
   )
 }
 

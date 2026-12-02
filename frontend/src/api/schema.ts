@@ -2009,6 +2009,10 @@ export interface components {
             note: string | null;
             /** Portrait Media Id */
             portrait_media_id: number | null;
+            /** Player Name */
+            player_name: string;
+            /** Name Visible To Players */
+            name_visible_to_players: boolean;
         };
         /** CombatantPatch */
         CombatantPatch: {

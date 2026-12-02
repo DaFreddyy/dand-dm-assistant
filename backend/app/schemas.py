@@ -824,6 +824,10 @@ class CombatantOut(BaseModel):
     hidden: bool
     note: str | None
     portrait_media_id: int | None
+    # So erscheint der Teilnehmer in der Spieleransicht (z. B. „Unbekannte Gestalt“)
+    player_name: str
+    # False = NPC ist weder bekannt noch Gegner-Vorlage → Spieler sehen nur den Platzhalter
+    name_visible_to_players: bool
 
 
 class CombatStart(BaseModel):
