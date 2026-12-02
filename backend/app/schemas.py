@@ -595,10 +595,24 @@ class PlayerToken(BaseModel):
     has_portrait: bool
 
 
+class PlayerArea(BaseModel):
+    """Wirkungsbereich für die Spieler (nur nicht verborgene)."""
+
+    shape: str
+    origin_x: float
+    origin_y: float
+    direction: float
+    size_m: float
+    width_m: float
+    color: str | None
+    label: str | None
+
+
 class PlayerBattle(BaseModel):
     round: int
     map: PlayerMap | None  # None = keine Karte oder kein Raster
     tokens: list[PlayerToken]
+    areas: list[PlayerArea] = []
 
 
 class PresentationState(BaseModel):
@@ -921,6 +935,46 @@ class CombatantOut(BaseModel):
     name_visible_to_players: bool
 
 
+AreaShape = Literal["cone", "sphere", "line", "cube", "cylinder"]
+
+
+class CombatAreaFields(BaseModel):
+    shape: AreaShape
+    # Ursprung in Feldeinheiten (0.5 = Mitte des ersten Felds); Richtung in Grad
+    origin_x: float = Field(ge=-1, le=1000)
+    origin_y: float = Field(ge=-1, le=1000)
+    direction: float = 0
+    size_m: float = Field(gt=0, le=300)
+    width_m: float = Field(default=1.5, gt=0, le=60)
+    color: str | None = Field(default=None, max_length=20)
+    label: str | None = Field(default=None, max_length=100)
+    hidden: bool = False
+
+
+class CombatAreaPatch(BaseModel):
+    origin_x: float | None = Field(default=None, ge=-1, le=1000)
+    origin_y: float | None = Field(default=None, ge=-1, le=1000)
+    direction: float | None = None
+    size_m: float | None = Field(default=None, gt=0, le=300)
+    width_m: float | None = Field(default=None, gt=0, le=60)
+    color: str | None = Field(default=None, max_length=20)
+    label: str | None = Field(default=None, max_length=100)
+    hidden: bool | None = None
+
+
+class CombatAreaOut(BaseModel):
+    id: int
+    shape: AreaShape
+    origin_x: float
+    origin_y: float
+    direction: float
+    size_m: float
+    width_m: float
+    color: str | None
+    label: str | None
+    hidden: bool
+
+
 class CombatStart(BaseModel):
     session_id: int | None = None
     scene_id: int | None = None  # Gegner und Verbündete der Szene übernehmen
@@ -945,6 +999,7 @@ class CombatOut(BaseModel):
     current_id: int | None
     shown_to_players: bool
     combatants: list[CombatantOut]  # in Zugreihenfolge
+    areas: list[CombatAreaOut] = []  # Wirkungsbereiche auf der Battlemap
 
 
 class PlayerCombatant(BaseModel):
