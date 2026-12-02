@@ -221,3 +221,38 @@ def test_battlemap_migration_keeps_combats_and_combatants(settings: Settings):
     con.execute("UPDATE combatants SET col = 3, row = 4, size = 'large'")
     con.commit()
     con.close()
+
+
+def test_combat_rules_migration_keeps_combatants(settings: Settings):
+    cfg = alembic_config(settings)
+    settings.data_dir.mkdir(parents=True)
+    command.upgrade(cfg, "fa3614aace5a")  # Stand vor den Kampfregeln
+
+    con = sqlite3.connect(settings.db_path)
+    now = "2026-01-01 00:00:00"
+    con.executescript(
+        f"""
+        PRAGMA foreign_keys=ON;
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (1, 'K', '{now}', '{now}');
+        INSERT INTO combats (id, campaign_id, status, round, shown_to_players,
+                             created_at, updated_at)
+            VALUES (1, 1, 'active', 1, 0, '{now}', '{now}');
+        INSERT INTO combatants (id, combat_id, kind, name, initiative_bonus, hp_temp, conditions,
+                                hidden, col, row, size, created_at, updated_at)
+            VALUES (1, 1, 'other', 'Drache', 0, 0, '[]', 0, 2, 3, 'huge', '{now}', '{now}');
+        INSERT INTO combat_areas (combat_id, shape, origin_x, origin_y, direction, size_m,
+                                  width_m, hidden, created_at, updated_at)
+            VALUES (1, 'cone', 1, 1, 0, 18, 1.5, 0, '{now}', '{now}');
+        """
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(cfg, "head")
+    con = sqlite3.connect(settings.db_path)
+    assert con.execute(
+        "SELECT name, col, row, size, death_successes, death_failures, legendary_max,"
+        " legendary_used, reaction_used FROM combatants"
+    ).fetchall() == [("Drache", 2, 3, "huge", 0, 0, None, 0, 0)]
+    assert con.execute("SELECT COUNT(*) FROM combat_areas").fetchone()[0] == 1
+    con.close()

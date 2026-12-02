@@ -902,6 +902,11 @@ class CombatantPatch(BaseModel):
     conditions: list[str] | None = None
     hidden: bool | None = None
     note: str | None = None
+    death_successes: int | None = Field(default=None, ge=0, le=3)
+    death_failures: int | None = Field(default=None, ge=0, le=3)
+    legendary_max: int | None = Field(default=None, ge=0, le=10)
+    legendary_used: int | None = Field(default=None, ge=0, le=10)
+    reaction_used: bool | None = None
     # Battlemap: beide setzen oder beide null (= von der Karte nehmen)
     col: int | None = Field(default=None, ge=0, le=1000)
     row: int | None = Field(default=None, ge=0, le=1000)
@@ -929,6 +934,11 @@ class CombatantOut(BaseModel):
     row: int | None
     size: CreatureSize
     speed: str | None
+    death_successes: int
+    death_failures: int
+    legendary_max: int | None
+    legendary_used: int
+    reaction_used: bool
     # So erscheint der Teilnehmer in der Spieleransicht (z. B. „Unbekannte Gestalt“)
     player_name: str
     # False = NPC ist weder bekannt noch Gegnertyp → Spieler sehen nur den Platzhalter

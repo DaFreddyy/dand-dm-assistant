@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.models import NPC, PC, Combat, Combatant, CombatArea, GameMap, GameSession, Scene, SceneNPC
-from app.models.templates import stat
+from app.models.templates import effective_actions, stat
 from app.routers.campaigns import get_campaign_or_404
 from app.schemas import (
     CombatantIn,
@@ -61,6 +61,11 @@ def _pc_combatant(pc: PC) -> Combatant:
     )
 
 
+def _kind(action) -> str | None:
+    """Aktion als Modell oder dict (Aktionen aus der Vorlage)."""
+    return action.get("kind") if isinstance(action, dict) else action.kind
+
+
 def _npc_combatants(npc: NPC, count: int, hp_percent: int = 100) -> list[Combatant]:
     """Werte inkl. Stat-Vorlage. hp_percent < 100 (z. B. „Verletzt“) senkt die aktuellen TP,
     > 100 (z. B. „Elite“) erhöht das Maximum."""
@@ -71,6 +76,7 @@ def _npc_combatants(npc: NPC, count: int, hp_percent: int = 100) -> list[Combata
         if hp_percent > 100:
             hp_max = scaled
         hp_current = scaled
+    legendary = any(_kind(a) == "legendary" for a in effective_actions(npc))
     return [
         Combatant(
             kind="npc",
@@ -82,6 +88,8 @@ def _npc_combatants(npc: NPC, count: int, hp_percent: int = 100) -> list[Combata
             hp_max=hp_max,
             ac=stat(npc, "ac"),
             size=stat(npc, "size") or "medium",
+            # Regeln 2024: legendäre Kreaturen haben in der Regel 3 Einsätze pro Runde
+            legendary_max=3 if legendary else None,
         )
         for i in range(count)
     ]
@@ -232,7 +240,19 @@ def update_combatant(
     c = crud.get_or_404(session, Combatant, combatant_id)
     combat = _combat(session, c.combat_id)
     values = crud.patch_values(
-        body, {"name", "initiative_bonus", "hp_temp", "conditions", "hidden", "size"}
+        body,
+        {
+            "name",
+            "initiative_bonus",
+            "hp_temp",
+            "conditions",
+            "hidden",
+            "size",
+            "death_successes",
+            "death_failures",
+            "legendary_used",
+            "reaction_used",
+        },
     )
     if "col" in values or "row" in values:
         col, row = values.get("col", c.col), values.get("row", c.row)
@@ -249,6 +269,10 @@ def update_combatant(
         if maximum is not None:
             values["hp_current"] = min(values["hp_current"], maximum)
     crud.apply(c, values)
+    # wieder über 0 TP (Heilung) → Todesrettungswürfe zurücksetzen
+    current, _, _ = svc.hp(c)
+    if current is not None and current > 0:
+        c.death_successes = c.death_failures = 0
     session.commit()
     session.refresh(combat)
     return svc.to_out(combat)

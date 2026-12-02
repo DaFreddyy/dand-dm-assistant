@@ -295,3 +295,53 @@ def test_player_sees_only_visible_areas(client, table):
     areas = client.get("/api/player/state").json()["battle"]["areas"]
     assert [(a["shape"], a["label"]) for a in areas] == [("sphere", "Feuerball")]
     assert "hidden" not in areas[0] and "id" not in areas[0]
+
+
+# ---------------------------------------------------------------- Kampfregeln (4.3b)
+
+
+def test_death_saves_reset_on_healing(client, table):
+    combat = start(client, table)
+    thalia = by_name(combat, "Thalia")
+    path = f"/api/combatants/{thalia['id']}"
+    client.patch(path, json={"hp_current": 0})
+    c = by_name(
+        client.patch(path, json={"death_successes": 2, "death_failures": 1}).json(), "Thalia"
+    )
+    assert (c["death_successes"], c["death_failures"], c["hp_current"]) == (2, 1, 0)
+    assert client.patch(path, json={"death_failures": 4}).status_code == 422
+    c = by_name(client.patch(path, json={"hp_current": 5}).json(), "Thalia")
+    assert (c["death_successes"], c["death_failures"]) == (0, 0)
+
+
+def test_legendary_and_reaction_reset_at_own_turn(client, table):
+    cid = table["cid"]
+    dragon = client.post(
+        f"/api/campaigns/{cid}/npcs",
+        json={
+            "name": "Drache",
+            "hp_max": 200,
+            "actions": [
+                {"kind": "attack", "name": "Biss", "to_hit": 11},
+                {"kind": "legendary", "name": "Schwanzschlag"},
+            ],
+        },
+    ).json()
+    combat = start(client, table)
+    r = client.post(
+        f"/api/combats/{combat['id']}/combatants",
+        json={"kind": "npc", "npc_id": dragon["id"], "initiative": 30},
+    )
+    drache = by_name(r.json(), "Drache")
+    goblin = by_name(r.json(), "Goblin 1")
+    assert drache["legendary_max"] == 3 and goblin["legendary_max"] is None
+    client.patch(
+        f"/api/combatants/{drache['id']}", json={"legendary_used": 2, "reaction_used": True}
+    )
+    client.patch(f"/api/combatants/{goblin['id']}", json={"reaction_used": True})
+    # Drache ist als Erster dran (Initiative 30) → sein Zug beginnt: alles zurück
+    combat = client.post(f"/api/combats/{combat['id']}/next").json()
+    assert combat["current_id"] == drache["id"]
+    drache, goblin = by_name(combat, "Drache"), by_name(combat, "Goblin 1")
+    assert (drache["legendary_used"], drache["reaction_used"]) == (0, False)
+    assert goblin["reaction_used"] is True  # nicht sein Zug
