@@ -1,12 +1,16 @@
-import { Download } from 'lucide-react'
+import { Download, FileJson, FileText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { useCampaign, useUpdateCampaign } from '@/api/campaigns'
+import { exportUrl, useCampaign, useUpdateCampaign } from '@/api/campaigns'
+import { CampaignImport } from '@/components/CampaignImport'
 import { Input, Label, SaveIndicator, Textarea } from '@/components/ui'
 import { useAutosave } from '@/hooks/useAutosave'
 import { useTab } from '@/hooks/useTab'
 import { MODULES } from '@/modules'
 import { useApp } from '@/stores/app'
+
+const DOWNLOAD_CLASS =
+  'inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-panel-2 px-4 text-sm font-medium hover:bg-border/60'
 
 type Draft = { name: string; description: string; ingame_calendar: string }
 
@@ -106,6 +110,30 @@ function CampaignEditor({
         </div>
       </section>
 
+      <section className="space-y-3 rounded-lg border border-border bg-panel p-4">
+        <div>
+          <h2 className="font-medium">Kampagne exportieren</h2>
+          <p className="text-xs text-muted">
+            Nur diese Kampagne – zum Weitergeben, Übertragen auf einen anderen Rechner oder Wiederherstellen über „Kampagne
+            importieren“. Markdown ist zum Lesen, Drucken oder für Notiz-Apps (enthält DM-Geheimnisse).
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a href={exportUrl(id, 'zip')} download className={DOWNLOAD_CLASS}>
+            <Download className="size-4" /> ZIP mit Bildern
+          </a>
+          <a href={exportUrl(id, 'json')} download className={DOWNLOAD_CLASS}>
+            <FileJson className="size-4" /> JSON (nur Daten)
+          </a>
+          <a href={exportUrl(id, 'markdown')} download className={DOWNLOAD_CLASS}>
+            <FileText className="size-4" /> Markdown
+          </a>
+        </div>
+        <div className="border-t border-border pt-3">
+          <CampaignImport />
+        </div>
+      </section>
+
       <section className="flex items-center justify-between rounded-lg border border-border bg-panel p-4">
         <div>
           <h2 className="font-medium">Datensicherung</h2>
@@ -113,11 +141,7 @@ function CampaignEditor({
             Alle Kampagnen und Bilder als ZIP. Zusätzlich legt die App bei jedem Start automatisch ein Backup an.
           </p>
         </div>
-        <a
-          href="/api/export"
-          download
-          className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-panel-2 px-4 text-sm font-medium hover:bg-border/60"
-        >
+        <a href="/api/export" download className={DOWNLOAD_CLASS}>
           <Download className="size-4" /> Sicherung herunterladen
         </a>
       </section>

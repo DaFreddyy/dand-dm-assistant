@@ -16,9 +16,16 @@ import { MapDetailPage, MapListPage } from '@/pages/maps/MapPages'
 import { PresentationPage } from '@/components/PlayerView'
 import { AdventureDetailPage, AdventureListPage } from '@/pages/adventures/AdventurePages'
 import { QuestDetailPage, QuestListPage } from '@/pages/adventures/QuestPages'
+import { HandoutDetailPage, HandoutListPage } from '@/pages/handouts/HandoutPages'
+import { RandomTableDetailPage, RandomTableListPage } from '@/pages/tables/RandomTablePages'
+import { TemplateDetailPage, TemplateListPage } from '@/pages/templates/TemplatePages'
 import { ScenePage } from '@/pages/adventures/ScenePage'
+import { GraphPage } from '@/pages/GraphPage'
 import { RulesPage } from '@/pages/RulesPage'
+import { BattlePage } from '@/pages/BattlePage'
 import { SessionModePage } from '@/pages/SessionModePage'
+import { TagsPage } from '@/pages/TagsPage'
+import { TimelinePage } from '@/pages/TimelinePage'
 import { SessionDetailPage, SessionListPage } from '@/pages/sessions/SessionPages'
 import '@fontsource-variable/alegreya/wght.css'
 import '@fontsource-variable/alegreya/wght-italic.css'
@@ -48,6 +55,7 @@ const router = createBrowserRouter([
       { path: 'sitzungen', element: <SessionListPage /> },
       { path: 'sitzungen/:id', element: <SessionDetailPage /> },
       { path: 'gedaechtnis', element: <MemoryPage /> },
+      { path: 'beziehungen', element: <GraphPage /> },
       { path: 'orte', element: <LocationListPage /> },
       { path: 'orte/:id', element: <LocationDetailPage /> },
       { path: 'karten', element: <MapListPage /> },
@@ -57,8 +65,17 @@ const router = createBrowserRouter([
       { path: 'szenen/:id', element: <ScenePage /> },
       { path: 'quests', element: <QuestListPage /> },
       { path: 'quests/:id', element: <QuestDetailPage /> },
+      { path: 'handouts', element: <HandoutListPage /> },
+      { path: 'handouts/:id', element: <HandoutDetailPage /> },
+      { path: 'tabellen', element: <RandomTableListPage /> },
+      { path: 'tabellen/:id', element: <RandomTableDetailPage /> },
+      { path: 'vorlagen', element: <TemplateListPage /> },
+      { path: 'vorlagen/:id', element: <TemplateDetailPage /> },
       { path: 'regeln', element: <RulesPage /> },
+      { path: 'tags', element: <TagsPage /> },
+      { path: 'zeitleiste', element: <TimelinePage /> },
       { path: 'spieltisch', element: <SessionModePage /> },
+      { path: 'kampf', element: <BattlePage /> },
       { path: '*', element: <PlaceholderPage /> },
     ],
   },

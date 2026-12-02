@@ -1,5 +1,7 @@
 """Phase 4: Abenteuer, Szenen, Quests, Belohnungen und „Sitzung abschließen“."""
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -29,10 +31,13 @@ from app.schemas import (
     AdventureOut,
     AdventureStatus,
     AdventureUpdate,
+    LongRestOut,
+    LongRestPc,
     QuestCreate,
     QuestOut,
     QuestStatus,
     QuestUpdateIn,
+    QuickNoteIn,
     RewardCreate,
     RewardOut,
     RewardUpdate,
@@ -408,6 +413,46 @@ def update_reward(
 @router.delete("/api/rewards/{reward_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_reward(reward_id: int, session: Session = Depends(get_session)) -> None:
     crud.soft_delete(session, crud.get_or_404(session, Reward, reward_id))
+
+
+# ------------------------------------------------------------------ Schnellnotiz
+
+
+@router.post("/api/sessions/{session_id}/quick-note", response_model=SessionOut)
+def quick_note(
+    session_id: int, body: QuickNoteIn, session: Session = Depends(get_session)
+) -> GameSession:
+    """Hängt „[HH:MM] Text“ an die Sitzungsnotizen an (serverseitig, damit nichts verloren geht)."""
+    game_session = crud.get_or_404(session, GameSession, session_id)
+    line = f"[{datetime.now().strftime('%H:%M')}] {body.text.strip()}"
+    game_session.notes = "\n".join(x for x in (game_session.notes, line) if x)
+    session.commit()
+    return game_session
+
+
+# ------------------------------------------------------------------ Rast
+
+
+@router.post("/api/sessions/{session_id}/long-rest", response_model=LongRestOut)
+def long_rest(session_id: int, session: Session = Depends(get_session)) -> LongRestOut:
+    """Lange Rast (Regeln 2024) für die anwesenden SC: TP voll, temporäre TP weg.
+    Erschöpfung, Zauberplätze und Trefferwürfel verwaltet die App nicht."""
+    game_session = crud.get_or_404(session, GameSession, session_id)
+    out = []
+    for pc in sorted(game_session.pcs, key=lambda p: p.name):
+        if pc.deleted_at is not None:
+            continue
+        before = pc.hp_current if pc.hp_current is not None else pc.hp_max
+        if pc.hp_max is not None:
+            pc.hp_current = pc.hp_max
+        pc.hp_temp = 0
+        out.append(
+            LongRestPc(
+                id=pc.id, name=pc.name, hp_before=before, hp_current=pc.hp_current, hp_max=pc.hp_max
+            )
+        )
+    session.commit()
+    return LongRestOut(pcs=out)
 
 
 # ------------------------------------------------------------------ Sitzung abschließen

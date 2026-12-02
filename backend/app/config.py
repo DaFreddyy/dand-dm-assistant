@@ -3,11 +3,17 @@
 import os
 import sys
 from functools import lru_cache
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 APP_NAME = "DM-Assistent"
+
+try:
+    APP_VERSION = version("dm-assistant")
+except PackageNotFoundError:  # pragma: no cover
+    APP_VERSION = "0.0.0"
 
 # Als PyInstaller-exe gestartet? Dann liegen Frontend und Migrationen im entpackten Bundle.
 FROZEN = bool(getattr(sys, "frozen", False))
@@ -50,6 +56,11 @@ class Settings(BaseSettings):
     @property
     def media_dir(self) -> Path:
         return self.data_dir / "media"
+
+    @property
+    def music_dir(self) -> Path:
+        """Standard-Musikordner (Unterordner = Stimmungen). Abweichend wählbar in der App."""
+        return self.data_dir / "musik"
 
     @property
     def backup_dir(self) -> Path:

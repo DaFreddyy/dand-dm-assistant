@@ -11,9 +11,16 @@ Architektur, Datenbankschema und Roadmap: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR
 2. Doppelklick – die App öffnet sich in einem eigenen Fenster. Kein Python, Node oder Terminal nötig, läuft offline.
 3. Beim ersten Start warnt Windows SmartScreen (die exe ist nicht signiert): **Weitere Informationen → Trotzdem ausführen**.
 
-Deine Daten liegen in `%APPDATA%\DM-Assistent` (Datenbank, Bilder, Backups, Logdatei). Für ein Update nur die exe austauschen – die Daten bleiben.
+Deine Daten liegen in `%APPDATA%\DM-Assistent` (Datenbank, Bilder, Backups, Logdatei) – getrennt von der exe.
 
-Neue Release-Version erzeugen: `git tag v0.2.0 && git push --tags` → GitHub baut die exe und legt ein Release an.
+### Backup in einen eigenen Ordner
+„Über & Updates“ → **Backup**: Ordner eintragen oder im App-Fenster mit „Wählen“ aussuchen (z. B. OneDrive oder USB-Stick). Beim Start, bei „Sitzung abschließen“, vor Updates und mit „Jetzt sichern“ landet dann zusätzlich eine Kopie der Datenbank dort; es bleiben jeweils die letzten Sicherungen. Ist der Ordner nicht erreichbar (Stick abgezogen), sichert die App wie gewohnt nur lokal. Bilder sind nicht enthalten – für alles zusammen gibt es den Kampagnen-Export.
+
+### Updates
+Seitenleiste unten → **„Über & Updates“** → „Nach Updates suchen“. Gibt es eine neuere Version, zeigt die App die Release-Notizen; **„Jetzt aktualisieren“** lädt die neue exe, prüft ihre SHA256-Prüfsumme, legt ein Datenbank-Backup an, tauscht die exe aus und startet neu. Deine Daten bleiben unverändert. Optional: „Beim Start nach Updates suchen“ (Standard aus). Das ist der **einzige Netzzugriff** der App – nur auf Klick bzw. nach deinem Opt-in; ohne Internet läuft alles weiter.
+Liegt die exe in einem schreibgeschützten Ordner (z. B. `C:\Programme`), bietet die App stattdessen „Im Browser herunterladen“ an – dann die exe von Hand austauschen.
+
+Neue Version veröffentlichen: Version in `backend/pyproject.toml` anheben (+ `uv lock`) und mergen. Der Workflow „Windows-exe“ legt nach dem Merge selbst Tag `v<version>` und Release mit `DM-Assistent.exe` + `DM-Assistent.exe.sha256` an (ca. 5 min). Reine Doku-PRs ohne Versionssprung erzeugen kein Release.
 
 ## Aus dem Quellcode starten (Entwicklung)
 
@@ -58,7 +65,89 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Phase 2 – Begegnungsgedächtnis: Sitzungen, Begegnungen (Alt+I), Haltungen, offene Fäden, @-Verweise, Volltextsuche
 - [x] Phase 3 – Orte als Baum mit Hinweisen (SG), Karten mit Pins und Fog of War, Spieleransicht (F9, Präsentationsfenster, Alt+B Schwarzbild)
 - [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (Regeln 2024), Quests, Belohnungen, Sitzungsmodus
-- [ ] Phase 5 – Vollausbau; erledigt: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC
+- [x] Phase 5 – Vollausbau: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC, Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste der In-Game-Daten, Beziehungsgraph, Kampagnen-Import/-Export (ZIP/JSON) und Markdown-Export, Stimmungsmusik (Alt+M), Stat-Vorlagen für NPCs/Monster (auf NPCs ziehen, Werte erben und einzeln anpassen) und Zustände wie „Verletzt“ oder „Elite“ je Gegnergruppe in Szenen; offen nur die optionalen KI-Hilfen
+- [x] Updates ohne Neu-Download: automatische Releases nach dem Merge, „Über & Updates“ in der App (Aktualisieren per Knopf mit Prüfsumme und Backup)
+- [x] Backup zusätzlich in einen eigenen Ordner (OneDrive, USB)
+- [x] Zufallstabellen mit Gewichten, Würfeln per Klick und Schnellnotiz
+- [x] Rast-Knöpfe im Sitzungsmodus; einheitliche Spielernamen für NPCs (öffentlicher Name überall)
+- [x] Kampfregeln im Tracker: Konzentration, Todesrettungswürfe, legendäre Aktionen, Reaktion
+- [x] Würfelfeld (Alt+W) und Würfeln aus dem Stat-Block mit Krit und „Schaden anwenden“
+- [x] Kampfkarte mit Battlemap: Figuren platzieren und ziehen, Raster, Lineal, Spieleransicht der Karte, Wirkungsbereiche und Nebel aufdecken
+
+## Kampfkarte (Battlemap)
+Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf beginnen – die App wechselt auf die **Kampfkarte** (`/kampf`, auch über die Seitenleiste). Die Karte der Szene ist schon eingestellt; oben lässt sie sich wechseln. Die Karte braucht ein Raster (Karten → Karte öffnen → „Feld (px)“).
+
+- Figuren aus der Leiste „Nicht auf der Karte“ auf die Karte ziehen (Doppelklick: in die Mitte, „Alle platzieren“: alle auf einmal). Große Kreaturen belegen 2×2, riesige 3×3, gigantische 4×4 Felder – die Größe kommt aus dem NPC bzw. der Vorlage (SRD-Kreaturen bringen sie mit) und lässt sich an der Figur ändern.
+- Ziehen rastet am Raster ein und zeigt die Strecke und die Bewegungsrate („6 / 9 m“). Regeln 2024: **jedes Feld 1,5 m, auch diagonal**.
+- Die ausgewählte Figur zeigt den Abstand zum Mauszeiger (von Kante zu Kante).
+- Rechts der Initiative-Tracker; ein Klick auf den Namen wählt die Figur auf der Karte. Am Zug ist, wer den farbigen Ring trägt.
+- Der Ring um eine Figur zeigt die TP (nur für dich); blau = Spielercharakter, rot = NPC, gestrichelt = verborgen.
+- **„Spielern zeigen“** schickt die Kampfkarte in die Spieleransicht (F9 / Präsentationsfenster), Bewegungen kommen live an. Die Spieler sehen keine TP-Zahlen und keine verborgenen Figuren; bei Gegnern steht höchstens „schwer verletzt“ (ab der Hälfte der TP). Unbekannte NPCs erscheinen als „Unbekannte Gestalt“ ohne Porträt.
+- **Nebel** (Knopf in der Werkzeugleiste): an = Spieler sehen nur aufgedeckte Bereiche und die Gegner darin, ihre eigenen Charaktere immer. **Aufdecken** (N): Rechteck über die Felder ziehen; für dich ist der verdeckte Teil abgedunkelt. „Alles verdecken“ setzt den Nebel zurück.
+- **Wirkungsbereiche** (B): Form wählen (Kegel, Kugel, Linie, Würfel, Zylinder), Größe in Metern, Farbe, optional Name und „nur für mich“. Klicken setzt den Ursprung (rastet auf Feldecken und -mitten), Ziehen dreht (15°-Schritte). Betroffene Figuren leuchten gelb, die Anzeige nennt ihre Zahl – betroffen ist, wer mit dem Mittelpunkt eines seiner Felder im Bereich steht. Bereiche bleiben liegen, bis du sie anklickst und mit Entf entfernst (mit Rückgängig). Spieler sehen sie mit, außer „nur für mich“.
+
+| Kürzel | Wirkung |
+|---|---|
+| Alt+K | Spieltisch ↔ Kampfkarte (am Spieltisch ohne Kampf: Kampf beginnen) |
+| Pfeiltasten | ausgewählte Figur ein Feld bewegen (Umschalt = 2 Felder) |
+| Strg+Z | letzte Bewegung zurück |
+| M | Lineal an/aus (oder mit der rechten Maustaste ziehen) |
+| B | Wirkungsbereich platzieren |
+| N | Nebel aufdecken (bei aktivem Nebel) |
+| Entf | gewählten Wirkungsbereich entfernen |
+| Esc | Ziehen/Lineal/Bereich abbrechen, Auswahl aufheben |
+| Mausrad / Ziehen auf freier Fläche | zoomen / Karte verschieben |
+
+## Zufallstabellen
+Seitenleiste „Zufallstabellen“: eigene Tabellen pro Kampagne (Begegnungen, Namen, Beute, Wetter, Gerüchte, Sonstiges). Eine Zeile pro Eintrag, Gewicht vorne mit „3×“, „3x“ oder „3:“ (ohne Gewicht zählt ein Eintrag einfach), `#` am Zeilenanfang = Kommentar; Verweise wie `[[npc:…]]` funktionieren. Würfeln per Klick direkt in der Liste oder in der Tabelle; daneben stehen die Chancen in Prozent. „Als Schnellnotiz“ hängt das Ergebnis mit Uhrzeit an die Notizen der neuesten Sitzung. Tabellen sind durchsuchbar und reisen beim Kampagnen-Export mit.
+
+## Rast
+Im Sitzungsmodus oben: **Kurze Rast** zeigt nur den Hinweis auf Trefferwürfel (die App verwaltet keine Trefferwürfel). **Lange Rast** (mit Rückfrage) füllt die TP aller anwesenden Charaktere auf und entfernt temporäre TP; Erschöpfung, Zauberplätze und Trefferwürfel passt du auf den Bögen an.
+
+## Kampfregeln im Initiative-Tracker (Regeln 2024)
+- **Konzentration:** Bekommt eine Figur mit dem Zustand „Konzentration“ Schaden, erscheint oben im Tracker „SG … Konstitutions-Rettungswurf“ (10 oder halber Schaden, höchstens 30) mit „gehalten“/„verloren“ – „verloren“ entfernt den Zustand.
+- **Todesrettungswürfe:** Ein SC auf 0 TP bekommt drei Erfolgs- und drei Fehlschlag-Punkte (anklickbar) und einen W20-Knopf (1 = zwei Fehlschläge, ab 10 Erfolg, 20 = wieder 1 TP). Schaden bei 0 TP zählt als Fehlschlag; bleibt nach 0 TP noch Schaden in Höhe des TP-Maximums übrig, ist der Charakter sofort tot. Heilung setzt die Zähler zurück. Spieler sehen nur „bewusstlos“.
+- **Legendäre Aktionen:** NPCs mit Aktionen der Art „Legendär“ bekommen drei Einsätze zum Abhaken; zu Beginn ihres Zugs sind sie wieder voll.
+- **Reaktion:** Blitz-Symbol in jeder Zeile – anklicken, wenn genutzt; kommt zu Beginn des eigenen Zugs zurück.
+
+## Würfeln
+**Alt+W** (oder Seitenleiste „Würfeln“) öffnet das Würfelfeld unten rechts; es bleibt offen, während du weiterarbeitest.
+- Ausdrücke wie `2W6+3`, `1d20+5`, `4W6kh3` (die höchsten 3 behalten), `2W20kl1`; W und d gehen beide. Schnellknöpfe W4 … W100.
+- Vorteil/Nachteil gilt für den ersten W20 eines Wurfs – auch für Angriffe aus dem Stat-Block.
+- Im **Stat-Block** (NPC, Szene, Spieltisch, Kampfkarte) sind Angriffsbonus und Schaden anklickbar: der Bonus würfelt Angriff und Schaden (natürliche 20 = kritisch, Schadenswürfel doppelt; natürliche 1 = kein Schaden), der Schadenstext nur den Schaden.
+- Auf der Kampfkarte lässt sich ein Schadenswurf im Verlauf direkt auf eine Figur anwenden („Schaden anwenden auf …“).
+- Der Verlauf (letzte 30 Würfe) bleibt im Browser gespeichert. Gewürfelt wird mit dem Zufallsgenerator des Browsers (`crypto.getRandomValues`).
+
+## Stimmungsmusik
+Hintergrundmusik nach Stimmung (Kampf, Taverne, Dungeon, Wildnis …) – komplett offline aus einem Ordner auf deinem Rechner. **Die exe enthält keine Musik** (bleibt klein); du legst deine eigenen Tracks hinein.
+
+**Musik hinzufügen**
+1. Seitenleiste → **Musik** → **Ordner öffnen**. Standardordner: `%APPDATA%\DM-Assistent\musik` mit den Unterordnern `Kampf`, `Bosskampf`, `Taverne`, `Stadt`, `Wildnis`, `Dungeon`, `Spannung`, `Rast`.
+2. Musikdateien (MP3, OGG, Opus, M4A, WAV, FLAC) in den passenden Unterordner kopieren – Unterordner darin sind erlaubt. **Jeder weitere Unterordner wird eine eigene Stimmung** (z. B. `Meer`, `Feywild`).
+3. Im Musik-Feld **Neu einlesen** klicken.
+
+Musik liegt woanders (z. B. `D:\Musik\DnD`)? → **Ordner ändern…** und den Pfad eintragen (leer = wieder Standardordner). Auch dort gilt: Unterordner = Stimmungen.
+
+**Bedienen:** Stimmung anklicken → die Musik blendet weich über (Dauer einstellbar, 0–10 s), Titel einer Stimmung laufen gemischt hintereinander. In einer Szene lässt sich unter **Stimmungsmusik** eine Stimmung hinterlegen; wird die Szene im Sitzungsmodus aktiv, wechselt die Musik automatisch (abschaltbar: „Szenen wechseln die Musik“). Der Sitzungsmodus hat zusätzlich eine kompakte Musikleiste.
+
+| Kürzel | Wirkung |
+|---|---|
+| `Alt+M` | Start / Pause (ohne laufenden Titel: zuletzt gewählte Stimmung) |
+| `Alt+1` … `Alt+9` | Stimmung 1–9 (Reihenfolge wie im Musik-Feld, leere Ordner zählen nicht) |
+| `Alt+0` | Musik ausblenden |
+| `Alt+.` | nächster Titel |
+| `Alt+↑` / `Alt+↓` | lauter / leiser |
+
+Die Kürzel wirken überall, auch in der Spieleransicht (F9). Das Präsentationsfenster spielt keine Musik – sie kommt aus dem DM-Fenster.
+
+**Lizenzen:** Verwende nur Musik, die du nutzen darfst – z. B. CC0/gemeinfreie Stücke (auf OpenGameArt.org oder Freesound.org nach Lizenz „CC0“ filtern) oder Musik, die du gekauft hast. Lege die Lizenz am besten als Textdatei neben die Tracks; CC-BY-Stücke nur mit Namensnennung verwenden. Mitgeliefert wird bewusst nichts, damit Lizenzlage und exe-Größe sauber bleiben.
+
+## Vorlagen für NPCs und Monster
+Unter **Vorlagen** legst du Stat-Blöcke einmal an (z. B. „Wache“, „Banditenhauptmann“) – selbst, aus einer Kreatur im Regelwerk („Als Vorlage“ an der Kreaturenkarte) oder aus einem bestehenden NPC („Als Vorlage speichern“).
+
+- **Anwenden:** In der NPC-Liste eine Vorlage aus der rechten Leiste auf einen NPC ziehen, im Stat-Block eines NPCs eine Vorlage wählen oder in einer Szene auf „Beteiligte & Gegner“ ziehen (legt einen neuen Gegner an).
+- **Anpassen:** Der NPC erbt alle Werte (kursiv dargestellt). Änderst du ein Feld, gilt der Wert nur für diesen NPC; ↺ setzt ihn auf die Vorlage zurück. Änderungen an der Vorlage wirken auf alle verknüpften NPCs. „Lösen“ übernimmt die Werte fest.
+- **Zustand im Encounter:** Je Gegnergruppe einer Szene lässt sich ein Zustand wählen – Angeschlagen (¾ TP), Verletzt (½), Schwer verletzt (¼), Gestärkt (+25 %), Elite (+50 %). Der Kampf startet mit den angepassten TP; die angezeigte Schwierigkeit bleibt die offizielle nach HG.
 
 ## Design & Schriften
 Zwei Themen, umschaltbar unten in der Seitenleiste: **„Taverne“** (dunkel, Standard) und **„Pergament“** (hell). Holzrahmen für Seitenleiste, Tab-Leiste und Dialogköpfe, Messing als Akzentfarbe. Farben stehen als Tokens in `frontend/src/index.css`; `cd frontend && pnpm check:contrast` prüft sie gegen WCAG AA (läuft auch in `pnpm test`). Screenshots: `docs/screenshots/holz-design/`.

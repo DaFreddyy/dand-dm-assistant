@@ -9,6 +9,9 @@ import { usePresent } from '@/api/world'
 import { PlayerModeBanner } from '@/components/PlayerModeBanner'
 import { PlayerView } from '@/components/PlayerView'
 import { useHotkey } from '@/hooks/useHotkey'
+import { useMusicHotkeys } from '@/hooks/useMusicHotkeys'
+import { useStartupUpdateCheck } from '@/hooks/useStartupUpdateCheck'
+import { DicePanel } from '@/components/DicePanel'
 import { HouseRuleEditor } from '@/components/rules/HouseRuleEditor'
 import { HouseRulesSync } from '@/components/rules/HouseRulesSync'
 import { RuleHoverPreview } from '@/components/rules/RuleHoverPreview'
@@ -29,12 +32,14 @@ export function AppShell() {
   const playerMode = usePlayerMode()
   const { pathname } = useLocation()
   // Spieltisch und Kartenansicht brauchen die volle Breite
-  const hideContext = pathname === '/spieltisch' || /^\/karten\/\d+/.test(pathname)
+  const hideContext = pathname === '/spieltisch' || pathname === '/kampf' || /^\/karten\/\d+/.test(pathname)
   const present = usePresent()
   const toast = useToasts((s) => s.show)
   const openRule = useRules((s) => s.openRule)
   useHotkey('f9', playerMode.toggle)
   useHotkey('alt+r', () => openRule())
+  useMusicHotkeys()
+  useStartupUpdateCheck()
   useEffect(() => prepareRuleSearchWhenIdle(), [])
   useHotkey('alt+b', () => present.mutate({ mode: 'blank' }, { onSuccess: () => toast('Schwarzbild für die Spieler') }))
 
@@ -90,6 +95,7 @@ export function AppShell() {
             <Outlet />
           </main>
           {contextPanelOpen && !hideContext && <ContextPanel />}
+          <DicePanel />
         </div>
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

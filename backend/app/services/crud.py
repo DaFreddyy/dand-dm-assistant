@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.models import Media
 from app.models.base import utcnow
 
-MEDIA_FIELDS = ("portrait_media_id", "emblem_media_id")
+MEDIA_FIELDS = ("portrait_media_id", "emblem_media_id", "media_id")
 
 
 def get_or_404[T](session: Session, model: type[T], obj_id: int, *, deleted: bool = False) -> T:
@@ -21,7 +21,7 @@ def get_or_404[T](session: Session, model: type[T], obj_id: int, *, deleted: boo
 
 
 def check_media(session: Session, campaign_id: int, values: dict[str, Any]) -> None:
-    """Porträts/Embleme dürfen nur auf Bilder derselben Kampagne zeigen."""
+    """Porträts/Embleme/Handout-Bilder dürfen nur auf Bilder derselben Kampagne zeigen."""
     for field in MEDIA_FIELDS:
         media_id = values.get(field)
         if media_id is None:

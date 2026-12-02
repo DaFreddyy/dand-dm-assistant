@@ -252,3 +252,16 @@ export function useCloseSession() {
       Promise.all(['sessions', 'session', 'scenes', 'scene', 'quests'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   })
 }
+
+/** Lange Rast für die anwesenden SC: TP voll, temporäre TP weg. */
+export function useLongRest(sessionId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/sessions/{session_id}/long-rest', { params: { path: { session_id: sessionId } } })),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['pcs'] })
+      void qc.invalidateQueries({ queryKey: ['pc'] })
+      void qc.invalidateQueries({ queryKey: ['combat'] })
+    },
+  })
+}

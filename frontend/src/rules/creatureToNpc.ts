@@ -1,4 +1,5 @@
 import type { components } from '@/api/schema'
+import type { Size } from '@/lib/battle'
 import { ABILITIES, type ActionKind } from '@/lib/dnd'
 import { ruleLink } from './rulebook'
 import type { Lang, Rule } from './types'
@@ -108,8 +109,28 @@ export function parseActions(details: string): NPCAction[] {
   return actions
 }
 
+const SIZE_WORDS: [RegExp, Size][] = [
+  [/\b(mittelgro(ß|ss)\w*|medium)/i, 'medium'],
+  [/\b(winzig\w*|tiny)/i, 'tiny'],
+  [/\b(klein\w*|small)/i, 'small'],
+  [/\b(gro(ß|ss)\w*|large)/i, 'large'],
+  [/\b(riesig\w*|huge)/i, 'huge'],
+  [/\b(gigantisch\w*|gargantuan)/i, 'gargantuan'],
+]
+
+/** Größe aus dem SRD-Typ („Großer Riese“, „Medium or Small Humanoid“): das zuerst genannte Wort. */
+export function sizeFromType(type: string | null | undefined): Size | null {
+  if (!type) return null
+  let best: { index: number; size: Size } | null = null
+  for (const [re, size] of SIZE_WORDS) {
+    const m = re.exec(type)
+    if (m && (best === null || m.index < best.index)) best = { index: m.index, size }
+  }
+  return best?.size ?? null
+}
+
 /**
- * Kreatur aus dem SRD als NPC-Vorlage („Gegner-Vorlage“) mit Stat-Block.
+ * Kreatur aus dem SRD als NPC-Gegnertyp mit Stat-Block.
  * Ein Verweis auf die Regelkarte steht in den DM-Notizen (inkl. Lizenzhinweis).
  */
 export function creatureToNpc(rule: Rule, lang: Lang): NPCCreate {
@@ -126,6 +147,7 @@ export function creatureToNpc(rule: Rule, lang: Lang): NPCCreate {
     ac: firstInt(d.ruestungsklasse),
     hp_max: firstInt(d.trefferpunkte),
     speed: typeof d.bewegungsrate === 'string' ? d.bewegungsrate : null,
+    size: sizeFromType(typeof d.typ === 'string' ? d.typ : null),
     str_score: scores[0] ?? null,
     dex_score: scores[1] ?? null,
     con_score: scores[2] ?? null,
@@ -136,5 +158,32 @@ export function creatureToNpc(rule: Rule, lang: Lang): NPCCreate {
     key_bonuses: bonuses.join(' · ') || null,
     dm_notes: `${source}: ${ruleLink(rule.id, rule.titel)}`,
     actions: parseActions(rule.details ?? ''),
+  }
+}
+
+type StatTemplateCreate = components['schemas']['StatTemplateCreate']
+
+/** Kreatur aus dem SRD als Stat-Vorlage (Werte, Boni, Aktionen; Quelle in den Notizen). */
+export function creatureToTemplate(rule: Rule, lang: Lang): StatTemplateCreate {
+  const { name, title, ac, hp_max, speed, size, str_score, dex_score, con_score, int_score, wis_score, cha_score, challenge, key_bonuses, dm_notes, actions } =
+    creatureToNpc(rule, lang)
+  return {
+    name,
+    creature_type: title?.slice(0, 200) ?? null,
+    ac,
+    hp_max,
+    speed,
+    size,
+    str_score,
+    dex_score,
+    con_score,
+    int_score,
+    wis_score,
+    cha_score,
+    challenge,
+    key_bonuses,
+    notes: dm_notes,
+    source_rule_id: rule.id,
+    actions,
   }
 }

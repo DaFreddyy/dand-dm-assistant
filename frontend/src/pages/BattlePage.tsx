@@ -1,0 +1,314 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { CloudFog, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { type Combat, type Combatant, useCombat, useCombatActions } from '@/api/combat'
+import { useNpc } from '@/api/entities'
+import { ActionRolls } from '@/components/StatBlock'
+import { damagePatch } from '@/lib/combatRules'
+import { useCombatNotices } from '@/stores/combatNotices'
+import { useDice } from '@/stores/dice'
+import { useMap, useMapEditing, useMaps, useUpdateMap } from '@/api/world'
+import { PresentButton } from '@/components/PresentButton'
+import { BattleMap } from '@/components/battle/BattleMap'
+import { InitiativeTracker } from '@/components/InitiativeTracker'
+import { Portrait } from '@/components/Portrait'
+import { Button, Kbd } from '@/components/ui'
+import { useHotkey } from '@/hooks/useHotkey'
+import { type Cell, type Size, SIZES, formatMeters, gridOf, parseSpeed } from '@/lib/battle'
+import { areaTitle } from '@/lib/areas'
+import { useApp } from '@/stores/app'
+import { useToasts } from '@/stores/toast'
+
+/** Kampfkarte: Battlemap mit Figuren, daneben der Initiative-Tracker. Alt+K wechselt zum Spieltisch. */
+export function BattlePage() {
+  const cid = useApp((s) => s.campaignId)
+  const navigate = useNavigate()
+  const { data: combat, isLoading } = useCombat(cid)
+  useHotkey('alt+k', () => navigate('/spieltisch'))
+
+  if (cid === null) return <p className="p-6 text-muted">Bitte zuerst eine Kampagne wählen.</p>
+  if (isLoading) return null
+  if (!combat)
+    return (
+      <div className="mx-auto max-w-md space-y-3 p-10 text-center">
+        <Swords className="mx-auto size-8 text-muted" />
+        <h1 className="text-lg font-semibold">Kein laufender Kampf</h1>
+        <p className="text-sm text-muted">
+          Am Spieltisch eine Szene wählen und mit <Kbd>Alt K</Kbd> den Kampf beginnen – die Battlemap der Szene wird übernommen.
+        </p>
+        <Button onClick={() => navigate('/spieltisch')}>
+          <Radio className="size-4" /> Zum Spieltisch
+        </Button>
+      </div>
+    )
+  return <Battle cid={cid} combat={combat} />
+}
+
+function Battle({ cid, combat }: { cid: number; combat: Combat }) {
+  const qc = useQueryClient()
+  const actions = useCombatActions(cid, combat.id)
+  const { data: maps = [] } = useMaps(cid)
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const selected = combat.combatants.find((c) => c.id === selectedId) ?? null
+  const setTargets = useDice((s) => s.setTargets)
+
+  // „Schaden anwenden“ im Würfelfeld: Teilnehmer dieses Kampfes als Ziele
+  useEffect(() => {
+    setTargets(
+      combat.combatants.filter((c) => c.hp_max != null).map((c) => ({ id: c.id, name: c.name })),
+      (id, amount) => {
+        const c = combat.combatants.find((x) => x.id === id)
+        if (!c) return
+        const { patch, concentrationDc } = damagePatch(c, amount)
+        actions.update.mutate({ id, body: patch })
+        if (concentrationDc !== null) useCombatNotices.getState().add({ combatantId: id, name: c.name, dc: concentrationDc })
+      },
+    )
+    return () => setTargets([], null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [combat, setTargets])
+
+  const sortedMaps = [...maps].sort((a, b) => Number(b.kind === 'battlemap') - Number(a.kind === 'battlemap') || a.name.localeCompare(b.name))
+
+  function move(id: number, cell: Cell | null) {
+    const pos = { col: cell?.col ?? null, row: cell?.row ?? null }
+    // sofort anzeigen, der Server bestätigt
+    qc.setQueryData<Combat | null>(['combat', cid], (old) =>
+      old ? { ...old, combatants: old.combatants.map((c) => (c.id === id ? { ...c, ...pos } : c)) } : old,
+    )
+    actions.update.mutate(
+      { id, body: pos },
+      { onError: () => void qc.invalidateQueries({ queryKey: ['combat', cid] }) },
+    )
+  }
+
+  return (
+    <div className="flex h-full min-h-0">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+          <h1 className="mr-2 flex items-center gap-2 font-semibold">
+            <Swords className="size-4 text-accent" /> Kampfkarte · Runde {combat.round}
+          </h1>
+          <select
+            aria-label="Karte"
+            value={combat.map_id ?? ''}
+            onChange={(e) => actions.patch.mutate({ map_id: e.target.value ? Number(e.target.value) : null })}
+            className="h-8 max-w-64 rounded-md border border-border bg-panel px-2 text-sm"
+          >
+            <option value="">Keine Karte</option>
+            {sortedMaps.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+                {m.kind === 'battlemap' ? '' : ' (Übersicht)'}
+              </option>
+            ))}
+          </select>
+          <PresentButton
+            body={{ mode: 'battle', campaign_id: cid }}
+            label="Spielern zeigen"
+            shownLabel="Wird gezeigt – ausblenden"
+            toastText="Kampfkarte wird den Spielern gezeigt"
+            title="Kampfkarte in der Spieleransicht zeigen (F9 / Präsentation) – ohne TP und ohne verborgene Figuren"
+          />
+          <Link to="/spieltisch" className="ml-auto text-sm text-muted hover:text-fg" title="Zurück zum Spieltisch (Alt+K)">
+            Spieltisch <Kbd>Alt K</Kbd>
+          </Link>
+        </header>
+        <div className="min-h-0 flex-1">
+          {combat.map_id ? (
+            <MapArea mapId={combat.map_id} combat={combat} selectedId={selectedId} onSelect={setSelectedId} onMove={move} />
+          ) : (
+            <Hint>
+              <MapIcon className="mx-auto size-8" />
+              <p>Wähle oben eine Karte. Battlemaps lädst du unter „Karten“ hoch und hinterlegst sie an der Szene.</p>
+            </Hint>
+          )}
+        </div>
+      </div>
+      <aside className="w-[26rem] shrink-0 space-y-3 overflow-y-auto border-l border-border p-3">
+        {selected && <Inspector c={selected} onClose={() => setSelectedId(null)} onMove={move} onSize={(size) => actions.update.mutate({ id: selected.id, body: { size } })} />}
+        <InitiativeTracker combat={combat} selectedId={selectedId} onSelect={setSelectedId} />
+      </aside>
+    </div>
+  )
+}
+
+function MapArea({
+  mapId,
+  combat,
+  selectedId,
+  onSelect,
+  onMove,
+}: {
+  mapId: number
+  combat: Combat
+  selectedId: number | null
+  onSelect: (id: number | null) => void
+  onMove: (id: number, cell: Cell | null) => void
+}) {
+  const { data: map, isError } = useMap(mapId)
+  const actions = useCombatActions(combat.campaign_id, combat.id)
+  const editing = useMapEditing(mapId)
+  const toast = useToasts((s) => s.show)
+  if (isError) return <Hint>Die Karte ließ sich nicht laden.</Hint>
+  if (!map) return null
+  const grid = gridOf(map)
+  if (!grid)
+    return (
+      <Hint>
+        <p>Für „{map.name}“ ist noch kein Raster eingestellt.</p>
+        <Link to={`/karten/${map.id}`} className="text-accent hover:underline">
+          Raster in der Karte einstellen
+        </Link>
+      </Hint>
+    )
+  return (
+    <BattleMap
+      combat={combat}
+      map={map}
+      grid={grid}
+      selectedId={selectedId}
+      onSelect={onSelect}
+      onMove={onMove}
+      tools={<FogToggle mapId={map.id} enabled={map.fog_enabled ?? true} revealed={map.reveals.length > 0} />}
+      onAreaCreate={(body) => actions.addArea.mutate(body)}
+      onAreaDelete={(area) =>
+        actions.removeArea.mutate(area.id, {
+          onSuccess: () => toast(`„${areaTitle(area)}“ entfernt`, { label: 'Rückgängig', run: () => actions.restoreArea.mutate(area.id) }),
+        })
+      }
+      onReveal={(rect) => editing.addReveal.mutate(rect)}
+    />
+  )
+}
+
+/** Nebel des Krieges: an = Spieler sehen nur aufgedeckte Bereiche (Gegner darin) und alle SC. */
+function FogToggle({ mapId, enabled, revealed }: { mapId: number; enabled: boolean; revealed: boolean }) {
+  const update = useUpdateMap(mapId)
+  const editing = useMapEditing(mapId)
+  const [confirmReset, setConfirmReset] = useState(false)
+  return (
+    <>
+      <Button
+        size="sm"
+        variant={enabled ? 'primary' : 'secondary'}
+        aria-pressed={enabled}
+        onClick={() => update.mutate({ fog_enabled: !enabled })}
+        title="Nebel des Krieges für die Spieler: nur aufgedeckte Bereiche und Gegner darin sind zu sehen"
+      >
+        <CloudFog className="size-4" /> Nebel
+      </Button>
+      {enabled && !revealed && <span className="text-xs text-muted">Noch nichts aufgedeckt – Spieler sehen nur ihre Charaktere (Aufdecken: N).</span>}
+      {enabled && revealed && (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            if (!confirmReset) {
+              setConfirmReset(true)
+              return
+            }
+            setConfirmReset(false)
+            editing.clearReveals.mutate()
+          }}
+          onBlur={() => setConfirmReset(false)}
+          title="Alle aufgedeckten Bereiche wieder verdecken"
+        >
+          {confirmReset ? 'Wirklich alles verdecken?' : 'Alles verdecken'}
+        </Button>
+      )}
+    </>
+  )
+}
+
+function Hint({ children }: { children: React.ReactNode }) {
+  return <div className="grid h-full place-items-center p-6 text-center text-sm text-muted"><div className="max-w-sm space-y-2">{children}</div></div>
+}
+
+function Inspector({
+  c,
+  onClose,
+  onMove,
+  onSize,
+}: {
+  c: Combatant
+  onClose: () => void
+  onMove: (id: number, cell: Cell | null) => void
+  onSize: (size: Size) => void
+}) {
+  const max = c.hp_max
+  const cur = c.hp_current ?? max
+  const speed = parseSpeed(c.speed)
+  return (
+    <section aria-label="Ausgewählte Figur" className="space-y-2 rounded-lg border border-sky-400/50 bg-panel p-3 text-sm">
+      <header className="flex items-center gap-2">
+        <Portrait mediaId={c.portrait_media_id} name={c.name} className="size-9 rounded-full text-xs" />
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-semibold">{c.name}</div>
+          <div className="text-xs text-muted">{c.kind === 'pc' ? 'Spielercharakter' : c.kind === 'npc' ? 'NPC' : 'Sonstige'}{c.hidden ? ' · verborgen' : ''}</div>
+        </div>
+        <Button size="icon" variant="ghost" onClick={onClose} aria-label="Auswahl aufheben" title="Auswahl aufheben (Esc)">
+          <X className="size-4" />
+        </Button>
+      </header>
+      <dl className="grid grid-cols-3 gap-2 text-center">
+        <div className="rounded bg-panel-2 p-1.5">
+          <dt className="text-[10px] uppercase text-muted">TP</dt>
+          <dd className="font-semibold tabular-nums">{max != null ? `${cur}/${max}` : '–'}{c.hp_temp ? ` +${c.hp_temp}` : ''}</dd>
+        </div>
+        <div className="rounded bg-panel-2 p-1.5">
+          <dt className="text-[10px] uppercase text-muted">RK</dt>
+          <dd className="font-semibold tabular-nums">{c.ac ?? '–'}</dd>
+        </div>
+        <div className="rounded bg-panel-2 p-1.5" title={c.speed ?? undefined}>
+          <dt className="text-[10px] uppercase text-muted">Bewegung</dt>
+          <dd className="font-semibold tabular-nums">{speed !== null ? formatMeters(speed) : '–'}</dd>
+        </div>
+      </dl>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-1.5 text-xs text-muted">
+          Größe
+          <select
+            aria-label="Größe"
+            value={c.size}
+            onChange={(e) => onSize(e.target.value as Size)}
+            className="h-7 rounded-md border border-border bg-panel px-1 text-xs text-fg"
+          >
+            {SIZES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label} ({s.squares}×{s.squares})
+              </option>
+            ))}
+          </select>
+        </label>
+        {c.col !== null && (
+          <Button size="sm" variant="ghost" onClick={() => onMove(c.id, null)}>
+            Von der Karte nehmen
+          </Button>
+        )}
+      </div>
+      {c.npc_id != null && <NpcAttacks npcId={c.npc_id} name={c.name} />}
+      <p className="text-[11px] text-muted">
+        Ziehen oder Pfeiltasten (Umschalt = 2 Felder) · <Kbd>Strg Z</Kbd> zurück · Schaden/Heilung im Tracker
+      </p>
+    </section>
+  )
+}
+
+/** Angriffe des NPCs zum Anklicken (Würfelfeld, Krit bei 20 doppelt). */
+function NpcAttacks({ npcId, name }: { npcId: number; name: string }) {
+  const { data: npc } = useNpc(npcId)
+  const attacks = (npc?.actions ?? []).filter((a) => a.to_hit != null || a.damage)
+  if (!attacks.length) return null
+  return (
+    <ul aria-label="Angriffe" className="space-y-0.5 text-xs">
+      {attacks.map((a, i) => (
+        <li key={i}>
+          <span className="font-semibold italic">{a.name}. </span>
+          <ActionRolls who={name} action={a} />
+        </li>
+      ))}
+    </ul>
+  )
+}

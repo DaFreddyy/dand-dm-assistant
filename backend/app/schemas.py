@@ -1,7 +1,7 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 MediaKind = Literal["portrait", "map", "handout", "other"]
 
@@ -48,8 +48,49 @@ class Health(BaseModel):
     version: str
 
 
+class UpdateInfo(BaseModel):
+    current: str
+    latest: str | None = None
+    newer: bool = False
+    notes: str = ""
+    published_at: str | None = None
+    release_url: str
+    asset_url: str | None = None
+    sha256_url: str | None = None
+    can_install: bool = False
+    install_hint: str | None = None
+    error: str | None = None
+
+
+class UpdateProgress(BaseModel):
+    phase: Literal["idle", "downloading", "verifying", "restarting", "error"]
+    version: str | None = None
+    received: int = 0
+    total: int | None = None
+    message: str | None = None
+
+
+class AppSettings(BaseModel):
+    check_updates_on_start: bool = False
+    # zusätzlicher Backup-Ordner (OneDrive, USB …); None = nur lokal
+    backup_folder: str | None = None
+    backup_folder_reachable: bool | None = None
+
+
+class AppSettingsUpdate(BaseModel):
+    check_updates_on_start: bool | None = None
+    backup_folder: str | None = Field(default=None, max_length=1000)  # "" = keiner
+
+
+class BackupOut(BaseModel):
+    file: str | None
+    external: str | None
+    external_error: str | None
+
+
 # ---------------------------------------------------------------- Phase 1: Charaktere
 
+CreatureSize = Literal["tiny", "small", "medium", "large", "huge", "gargantuan"]
 NpcStatus = Literal["alive", "missing", "dead", "unknown"]
 ActionKind = Literal["attack", "ability", "reaction", "bonus", "legendary"]
 Proficiency = Literal["none", "proficient", "expertise"]
@@ -175,6 +216,7 @@ class NPCFields(BaseModel):
     ac: int | None = None
     hp_max: int | None = None
     speed: str | None = None
+    size: CreatureSize | None = None
     str_score: int | None = Field(default=None, ge=1, le=30)
     dex_score: int | None = Field(default=None, ge=1, le=30)
     con_score: int | None = Field(default=None, ge=1, le=30)
@@ -186,6 +228,8 @@ class NPCFields(BaseModel):
     known_to_players: bool = False
     public_name: str | None = None
     public_description: str | None = None
+    # Stat-Vorlage: leere Stat-Felder und fehlende Aktionen kommen von dort
+    template_id: int | None = None
     actions: list[NPCActionIO] = []
 
 
@@ -202,7 +246,27 @@ class NPCUpdate(NPCFields):
 
 
 class NPCOut(NPCFields, _Meta):
+    """Stat-Felder und Aktionen sind die wirksamen Werte (eigene, sonst aus der Vorlage);
+    `inherited` nennt die Felder, die gerade aus der Vorlage stammen."""
+
     name: str
+    template_name: str | None = None
+    inherited: list[str] = []
+
+    @model_validator(mode="before")
+    @classmethod
+    def _apply_template(cls, data: Any) -> Any:
+        from app.models import NPC
+        from app.models.templates import STAT_FIELDS, effective_actions, inherited_fields, stat
+
+        if not isinstance(data, NPC) or data.template is None:
+            return data
+        values = {k: getattr(data, k) for k in cls.model_fields if hasattr(data, k)}
+        values.update({f: stat(data, f) for f in STAT_FIELDS})
+        values["actions"] = effective_actions(data)
+        values["template_name"] = data.template.name
+        values["inherited"] = inherited_fields(data)
+        return values
 
 
 # ---------------------------------------------------------------- Phase 2: Begegnungsgedächtnis
@@ -223,6 +287,10 @@ EntityType = Literal[
     "scene",
     "quest",
     "house_rule",
+    "handout",
+    "timeline_event",
+    "stat_template",
+    "random_table",
 ]
 
 
@@ -455,6 +523,15 @@ class MapOut(MapFields, _Meta):
     reveals: list[RevealIO] = []
 
 
+# Phase-4-Werte (auch von der Spieleransicht genutzt)
+AdventureStatus = Literal["planned", "running", "finished", "abandoned"]
+SceneType = Literal["combat", "social", "exploration", "mixed"]
+SceneStatus = Literal["planned", "played", "skipped"]
+SceneRole = Literal["enemy", "ally", "neutral", "quest_giver"]
+QuestType = Literal["main", "side", "personal"]
+QuestStatus = Literal["open", "active", "completed", "failed"]
+
+
 # ---------------------------------------------------------------- Spieleransicht
 # Eigene, bewusst schmale Schemas: Hier darf nie ein DM-Feld auftauchen.
 
@@ -479,25 +556,135 @@ class PlayerMap(BaseModel):
     grid_offset_y: int
 
 
+class PlayerPortrait(BaseModel):
+    """Porträt eines PCs oder NPCs – nur Name und öffentliche Beschreibung."""
+
+    name: str
+    description: str | None
+    has_image: bool
+
+
+class PlayerText(BaseModel):
+    """Vorlesetext (Ort oder frei vom DM eingegeben) – Verweise sind bereits zu Text aufgelöst."""
+
+    title: str | None
+    text: str
+
+
+class PlayerHandout(BaseModel):
+    title: str
+    text: str | None
+    has_image: bool
+
+
+class PlayerQuest(BaseModel):
+    """Quest in Spielerformulierung: nie DM-Beschreibung oder -Notizen."""
+
+    title: str
+    type: QuestType
+    status: QuestStatus
+    text: str | None
+
+
+PresentationMode = Literal["blank", "map", "portrait", "read_aloud", "handout", "quests", "battle"]
+
+
+class PlayerToken(BaseModel):
+    """Figur auf der Spieler-Battlemap: keine TP-Zahlen, keine Notizen, verdeckte fehlen ganz."""
+
+    id: int
+    name: str
+    is_pc: bool
+    col: int
+    row: int
+    size: CreatureSize
+    current: bool
+    defeated: bool
+    # Gegner mit höchstens der Hälfte ihrer TP (grober Hinweis, nie Zahlen)
+    badly_hurt: bool
+    conditions: list[str]
+    has_portrait: bool
+
+
+class PlayerArea(BaseModel):
+    """Wirkungsbereich für die Spieler (nur nicht verborgene)."""
+
+    shape: str
+    origin_x: float
+    origin_y: float
+    direction: float
+    size_m: float
+    width_m: float
+    color: str | None
+    label: str | None
+
+
+class PlayerBattle(BaseModel):
+    round: int
+    map: PlayerMap | None  # None = keine Karte oder kein Raster
+    tokens: list[PlayerToken]
+    areas: list[PlayerArea] = []
+
+
 class PresentationState(BaseModel):
-    mode: Literal["blank", "map"]
+    mode: PresentationMode
     map: PlayerMap | None = None
+    portrait: PlayerPortrait | None = None
+    read_aloud: PlayerText | None = None
+    handout: PlayerHandout | None = None
+    quests: list[PlayerQuest] | None = None
+    battle: PlayerBattle | None = None
     version: int
 
 
 class PresentIn(BaseModel):
-    mode: Literal["blank", "map"]
+    """Was der DM zeigen will. Je Modus genügt eine Angabe:
+    map → map_id · portrait → npc_id oder pc_id · read_aloud → location_id oder text (+ title)
+    · handout → handout_id · quests → quest_id (eine Quest) oder campaign_id (alle aktiven)
+    · battle → campaign_id (Kampfkarte des laufenden Kampfes).
+    """
+
+    mode: PresentationMode
     map_id: int | None = None
+    npc_id: int | None = None
+    pc_id: int | None = None
+    location_id: int | None = None
+    handout_id: int | None = None
+    quest_id: int | None = None
+    campaign_id: int | None = None
+    title: str | None = Field(default=None, max_length=200)
+    text: str | None = None
+
+
+class PresentationTarget(PresentIn):
+    """Für den DM: was gerade gezeigt wird (zum Hervorheben der Knöpfe)."""
+
+    version: int
+
+
+# ---------------------------------------------------------------- Spieleransicht v2: Handouts
+
+
+class HandoutFields(BaseModel):
+    media_id: int | None = None
+    text: str | None = None
+    dm_notes: str | None = None
+    shown_session_id: int | None = None
+
+
+class HandoutCreate(HandoutFields):
+    title: str = Name()
+
+
+class HandoutUpdate(HandoutFields):
+    title: str | None = Name(required=False)
+
+
+class HandoutOut(HandoutFields, _Meta):
+    title: str
 
 
 # ---------------------------------------------------------------- Phase 4: Abenteuer & Quests
-
-AdventureStatus = Literal["planned", "running", "finished", "abandoned"]
-SceneType = Literal["combat", "social", "exploration", "mixed"]
-SceneStatus = Literal["planned", "played", "skipped"]
-SceneRole = Literal["enemy", "ally", "neutral", "quest_giver"]
-QuestType = Literal["main", "side", "personal"]
-QuestStatus = Literal["open", "active", "completed", "failed"]
 
 
 class AdventureHookIO(_Orm):
@@ -540,6 +727,8 @@ class SceneParticipantIO(_Orm):
     npc_id: int
     role: SceneRole = "enemy"
     count: int = Field(default=1, ge=1, le=100)
+    # TP zu Kampfbeginn in Prozent: 50 = „Verletzt“, 150 = „Elite“
+    hp_percent: int = Field(default=100, ge=10, le=300)
 
 
 class SceneBranchIO(_Orm):
@@ -553,6 +742,7 @@ class SceneFields(BaseModel):
     map_id: int | None = None
     description: str | None = None
     tactics: str | None = None
+    music_mood: str | None = Field(default=None, max_length=100)
     status: SceneStatus = "planned"
     played_session_id: int | None = None
     sort_order: int = 0
@@ -644,9 +834,52 @@ class SessionCloseIn(BaseModel):
     played_scene_ids: list[int] = []
 
 
+TableCategory = Literal["names", "encounters", "loot", "weather", "rumors", "other"]
+
+
+class RandomTableCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    category: TableCategory = "other"
+    entries: str | None = None
+    notes: str | None = None
+
+
+class RandomTableUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    category: TableCategory | None = None
+    entries: str | None = None
+    notes: str | None = None
+
+
+class RandomTableOut(RandomTableCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    campaign_id: int
+    updated_at: datetime
+
+
+class QuickNoteIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
 class SessionCloseOut(BaseModel):
     session: SessionOut
     backup_file: str | None
+
+
+class LongRestPc(BaseModel):
+    id: int
+    name: str
+    hp_before: int | None
+    hp_current: int | None
+    hp_max: int | None
+
+
+class LongRestOut(BaseModel):
+    """Ergebnis einer langen Rast: anwesende SC mit TP vorher/nachher."""
+
+    pcs: list[LongRestPc]
 
 
 # ---------------------------------------------------------------- Phase 5: Regeln
@@ -723,6 +956,15 @@ class CombatantPatch(BaseModel):
     conditions: list[str] | None = None
     hidden: bool | None = None
     note: str | None = None
+    death_successes: int | None = Field(default=None, ge=0, le=3)
+    death_failures: int | None = Field(default=None, ge=0, le=3)
+    legendary_max: int | None = Field(default=None, ge=0, le=10)
+    legendary_used: int | None = Field(default=None, ge=0, le=10)
+    reaction_used: bool | None = None
+    # Battlemap: beide setzen oder beide null (= von der Karte nehmen)
+    col: int | None = Field(default=None, ge=0, le=1000)
+    row: int | None = Field(default=None, ge=0, le=1000)
+    size: CreatureSize | None = None
 
 
 class CombatantOut(BaseModel):
@@ -741,6 +983,60 @@ class CombatantOut(BaseModel):
     hidden: bool
     note: str | None
     portrait_media_id: int | None
+    # Battlemap: Position in Feldern (None = nicht platziert), Größe, Bewegungsrate als Text
+    col: int | None
+    row: int | None
+    size: CreatureSize
+    speed: str | None
+    death_successes: int
+    death_failures: int
+    legendary_max: int | None
+    legendary_used: int
+    reaction_used: bool
+    # So erscheint der Teilnehmer in der Spieleransicht (z. B. „Unbekannte Gestalt“)
+    player_name: str
+    # False = NPC ist weder bekannt noch Gegnertyp → Spieler sehen nur den Platzhalter
+    name_visible_to_players: bool
+
+
+AreaShape = Literal["cone", "sphere", "line", "cube", "cylinder"]
+
+
+class CombatAreaFields(BaseModel):
+    shape: AreaShape
+    # Ursprung in Feldeinheiten (0.5 = Mitte des ersten Felds); Richtung in Grad
+    origin_x: float = Field(ge=-1, le=1000)
+    origin_y: float = Field(ge=-1, le=1000)
+    direction: float = 0
+    size_m: float = Field(gt=0, le=300)
+    width_m: float = Field(default=1.5, gt=0, le=60)
+    color: str | None = Field(default=None, max_length=20)
+    label: str | None = Field(default=None, max_length=100)
+    hidden: bool = False
+
+
+class CombatAreaPatch(BaseModel):
+    origin_x: float | None = Field(default=None, ge=-1, le=1000)
+    origin_y: float | None = Field(default=None, ge=-1, le=1000)
+    direction: float | None = None
+    size_m: float | None = Field(default=None, gt=0, le=300)
+    width_m: float | None = Field(default=None, gt=0, le=60)
+    color: str | None = Field(default=None, max_length=20)
+    label: str | None = Field(default=None, max_length=100)
+    hidden: bool | None = None
+
+
+class CombatAreaOut(BaseModel):
+    id: int
+    shape: AreaShape
+    origin_x: float
+    origin_y: float
+    direction: float
+    size_m: float
+    width_m: float
+    color: str | None
+    label: str | None
+    hidden: bool
 
 
 class CombatStart(BaseModel):
@@ -753,6 +1049,7 @@ class CombatPatch(BaseModel):
     round: int | None = Field(default=None, ge=1)
     current_id: int | None = None
     shown_to_players: bool | None = None
+    map_id: int | None = None  # Battlemap; null = keine Karte
 
 
 class CombatOut(BaseModel):
@@ -760,11 +1057,13 @@ class CombatOut(BaseModel):
     campaign_id: int
     session_id: int | None
     scene_id: int | None
+    map_id: int | None
     status: Literal["active", "ended"]
     round: int
     current_id: int | None
     shown_to_players: bool
     combatants: list[CombatantOut]  # in Zugreihenfolge
+    areas: list[CombatAreaOut] = []  # Wirkungsbereiche auf der Battlemap
 
 
 class PlayerCombatant(BaseModel):
@@ -782,3 +1081,169 @@ class PlayerCombatant(BaseModel):
 class PlayerInitiative(BaseModel):
     round: int
     combatants: list[PlayerCombatant]
+
+
+# ---------------------------------------------------------------- Phase 5: Tags
+
+TagColor = Literal["gray", "red", "orange", "amber", "green", "teal", "blue", "violet", "pink"]
+
+
+class TagCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    color: TagColor | None = None
+
+
+class TagUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=60)
+    color: TagColor | None = None
+
+
+class TagOut(_Orm):
+    id: int
+    campaign_id: int
+    name: str
+    color: TagColor | None
+    count: int = 0  # Anzahl getaggter (nicht gelöschter) Einträge
+
+
+class EntityTagsSet(BaseModel):
+    tag_ids: list[int]
+
+
+# ---------------------------------------------------------------- Phase 5: Zeitleiste
+
+
+class TimelineEventCreate(BaseModel):
+    title: str = Name()
+    ingame_date: str | None = Field(default=None, max_length=200)
+    description: str | None = None
+    session_id: int | None = None
+
+
+class TimelineEventUpdate(BaseModel):
+    title: str | None = Name(required=False)
+    ingame_date: str | None = Field(default=None, max_length=200)
+    description: str | None = None
+    session_id: int | None = None
+
+
+class TimelineEventOut(_Meta):
+    title: str
+    ingame_date: str | None
+    description: str | None
+    session_id: int | None
+
+
+TimelineKind = Literal["session", "interaction", "event"]
+
+
+class TimelineEntry(BaseModel):
+    kind: TimelineKind
+    id: int
+    title: str
+    subtitle: str | None = None
+    text: str | None = None  # Klartext-Auszug
+    ingame_date: str | None  # angezeigtes Datum (bei Begegnungen ggf. das der Sitzung)
+    date_inherited: bool = False  # Datum stammt von der Sitzung
+    sort_key: int | None  # None = Datum nicht erkennbar
+    session_id: int | None = None
+    session_number: int | None = None
+
+
+# ---------------------------------------------------------------- Phase 5: Beziehungsgraph
+
+GraphNodeType = Literal["pc", "npc", "faction"]
+GraphEdgeKind = Literal["attitude", "member", "met", "mention"]
+
+
+class GraphNode(BaseModel):
+    key: str  # „npc:12“
+    type: GraphNodeType
+    id: int
+    label: str
+    subtitle: str | None = None
+    portrait_media_id: int | None = None
+    inactive: bool = False  # NPC tot/verschwunden, PC ausgeschieden
+    group_attitude: Attitude | None = None  # NPC: aktuelle Haltung zur ganzen Gruppe
+
+
+class GraphEdge(BaseModel):
+    source: str
+    target: str
+    kind: GraphEdgeKind
+    attitude: Attitude | None = None  # bei kind = attitude
+    count: int = 1  # Begegnungen bzw. Erwähnungen
+    label: str | None = None
+
+
+class RelationGraph(BaseModel):
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
+
+
+# ------------------------------------------------------------------ Stimmungsmusik
+
+
+class MusicTrackOut(BaseModel):
+    path: str
+    title: str
+
+
+class MusicMoodOut(BaseModel):
+    name: str
+    tracks: list[MusicTrackOut]
+
+
+class MusicLibrary(BaseModel):
+    folder: str
+    default_folder: str
+    is_default: bool
+    exists: bool
+    moods: list[MusicMoodOut]
+
+
+class MusicSettingsIn(BaseModel):
+    folder: str | None = Field(default=None, max_length=1000)
+
+
+# ---------------------------------------------------------------- Stat-Vorlagen
+
+
+class StatTemplateFields(BaseModel):
+    creature_type: str | None = Field(default=None, max_length=200)
+    ac: int | None = Field(default=None, ge=0, le=40)
+    hp_max: int | None = Field(default=None, ge=0)
+    speed: str | None = Field(default=None, max_length=100)
+    size: CreatureSize | None = None
+    str_score: int | None = Field(default=None, ge=1, le=30)
+    dex_score: int | None = Field(default=None, ge=1, le=30)
+    con_score: int | None = Field(default=None, ge=1, le=30)
+    int_score: int | None = Field(default=None, ge=1, le=30)
+    wis_score: int | None = Field(default=None, ge=1, le=30)
+    cha_score: int | None = Field(default=None, ge=1, le=30)
+    challenge: str | None = Field(default=None, max_length=20)
+    key_bonuses: str | None = None
+    notes: str | None = None
+    source_rule_id: str | None = Field(default=None, max_length=200)
+    actions: list[NPCActionIO] = []
+
+
+class StatTemplateCreate(StatTemplateFields):
+    name: str = Name()
+
+
+class StatTemplateUpdate(StatTemplateFields):
+    name: str | None = Name(required=False)
+    actions: list[NPCActionIO] | None = None  # type: ignore[assignment]
+
+
+class StatTemplateOut(StatTemplateFields, _Meta):
+    name: str
+    npc_count: int = 0  # verknüpfte NPCs (ohne Papierkorb)
+
+
+class NpcFromTemplate(BaseModel):
+    """Aus einer Vorlage einen neuen NPC anlegen."""
+
+    name: str | None = Name(required=False)
+    is_generic: bool = True

@@ -22,12 +22,16 @@ from app.models import (
     Faction,
     GameMap,
     GameSession,
+    Handout,
     HouseRule,
     Interaction,
     Location,
     Quest,
+    RandomTable,
     Scene,
+    StatTemplate,
     Thread,
+    TimelineEvent,
 )
 
 LINK_RE = re.compile(r"\[\[([a-z]+):([^\]|]+)(?:\|([^\]]*))?\]\]")
@@ -44,6 +48,10 @@ ENTITY_TYPES = {
     "scene",
     "quest",
     "house_rule",
+    "handout",
+    "timeline_event",
+    "stat_template",
+    "random_table",
 }
 SCENE_TYPE_LABELS = {
     "combat": "Kampf",
@@ -198,6 +206,30 @@ SPECS: dict[type, tuple[str, Spec]] = {
         "house_rule",
         Spec(lambda o: o.title, lambda o: "Hausregel", ("summary", "details")),
     ),
+    RandomTable: (
+        "random_table",
+        Spec(lambda o: o.name, lambda o: "Zufallstabelle", ("entries", "notes")),
+    ),
+    Handout: (
+        "handout",
+        Spec(lambda o: o.title, lambda o: "Handout", ("text", "dm_notes")),
+    ),
+    StatTemplate: (
+        "stat_template",
+        Spec(
+            lambda o: o.name,
+            lambda o: "Vorlage" + (f" · HG {o.challenge}" if o.challenge else ""),
+            ("notes", "key_bonuses"),
+        ),
+    ),
+    TimelineEvent: (
+        "timeline_event",
+        Spec(
+            lambda o: o.title,
+            lambda o: "Ereignis" + (f" · {o.ingame_date}" if o.ingame_date else ""),
+            ("description",),
+        ),
+    ),
     Thread: (
         "thread",
         Spec(
@@ -241,7 +273,18 @@ def _write(conn, kind: str, spec: Spec, obj) -> None:
     if rows:
         conn.execute(insert(EntityLink), rows)
     subtitle = spec.subtitle(obj)
-    texts = [subtitle or "", *(plain_text(getattr(obj, f)) for f in spec.fields if getattr(obj, f))]
+    tags = conn.execute(
+        text(
+            "SELECT t.name FROM entity_tags et JOIN tags t ON t.id = et.tag_id "
+            "WHERE et.entity_type = :t AND et.entity_id = :i AND t.deleted_at IS NULL"
+        ),
+        {"t": kind, "i": obj.id},
+    ).scalars()
+    texts = [
+        subtitle or "",
+        *(plain_text(getattr(obj, f)) for f in spec.fields if getattr(obj, f)),
+        " ".join(tags),  # Tags sind mit durchsuchbar
+    ]
     body = "\n".join(t for t in texts if t)
     conn.execute(
         text(
@@ -295,6 +338,18 @@ def rebuild_all(session: Session) -> int:
             count += 1
     session.commit()
     return count
+
+
+def reindex(session: Session, kind: str, ids: set[int] | list[int]) -> None:
+    """Einzelne Einträge neu indizieren, z. B. nachdem sich ihre Tags geändert haben."""
+    entry = model_for(kind)
+    if entry is None:
+        return
+    conn = session.connection()
+    for obj_id in ids:
+        obj = session.get(entry[0], obj_id)
+        if obj is not None:
+            index_object(conn, obj)
 
 
 def model_for(kind: str) -> tuple[type, Spec] | None:

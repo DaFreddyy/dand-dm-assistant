@@ -1,10 +1,13 @@
-import { Moon, MonitorPlay, MonitorUp, Plus, Radio, Search, Sun } from 'lucide-react'
+import { Moon, MonitorPlay, MonitorUp, Plus, Radio, Search, Sun, Swords } from 'lucide-react'
 import { openPresentationWindow, usePlayerState } from '@/api/world'
 import { useState } from 'react'
 import { NavLink } from 'react-router'
 import { useCampaigns } from '@/api/campaigns'
 import { Button, Kbd } from '@/components/ui'
 import { NewCampaignDialog } from '@/components/NewCampaignDialog'
+import { MusicButton } from '@/components/music/MusicButton'
+import { DiceButton } from '@/components/DicePanel'
+import { AboutButton, UpdateDialog } from '@/components/UpdateDialog'
 import { cn } from '@/lib/utils'
 import { CURRENT_PHASE, MODULES } from '@/modules'
 import { useApp, usePlayerMode } from '@/stores/app'
@@ -79,7 +82,9 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
         >
           <MonitorPlay className="size-4" />
           <span className="flex-1 text-left">Spieleransicht</span>
-          {player?.mode === 'map' && <span className="size-2 rounded-full bg-success" title={`Gezeigt: ${player.map?.name}`} />}
+          {player && player.mode !== 'blank' && (
+            <span className="size-2 rounded-full bg-success" title={player.map ? `Gezeigt: ${player.map.name}` : 'Spieler sehen gerade etwas'} />
+          )}
           <Kbd>F9</Kbd>
         </button>
         <button
@@ -89,6 +94,8 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
           <MonitorUp className="size-4" />
           Präsentationsfenster
         </button>
+        <MusicButton />
+        <DiceButton />
         <NavLink
           to="/spieltisch"
           className={({ isActive }) =>
@@ -101,6 +108,15 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
           <Radio className="size-4" />
           Sitzungsmodus
         </NavLink>
+        <NavLink
+          to="/kampf"
+          className={({ isActive }) =>
+            cn('flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg', isActive && 'bg-panel-2 text-fg')
+          }
+        >
+          <Swords className="size-4" />
+          Kampfkarte
+        </NavLink>
         <button
           onClick={toggleTheme}
           className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg"
@@ -108,9 +124,11 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
           {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
           {theme === 'dark' ? 'Pergament (hell)' : 'Taverne (dunkel)'}
         </button>
+        <AboutButton />
       </div>
 
       <NewCampaignDialog open={newOpen} onClose={() => setNewOpen(false)} />
+      <UpdateDialog />
     </aside>
   )
 }

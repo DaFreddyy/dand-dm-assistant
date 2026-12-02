@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { creatureToNpc } from './creatureToNpc'
+import { creatureToNpc, sizeFromType } from './creatureToNpc'
 import { getRulebooks } from './useRulebooks'
 
 const creature = (lang: 'de' | 'en', id: string) => getRulebooks()[lang].rules.get(id)!
@@ -64,5 +64,21 @@ describe('Kreatur → NPC', () => {
         }
       }
     }
+  })
+})
+
+describe('sizeFromType', () => {
+  it('liest die Größe aus dem Kreaturtyp (de/en)', () => {
+    expect(sizeFromType('Mittelgroßer Humanoide')).toBe('medium')
+    expect(sizeFromType('Mittelgroß Humanoide')).toBe('medium')
+    expect(sizeFromType('Großer Riese')).toBe('large')
+    expect(sizeFromType('Riesiger Drache (Chromatisch)')).toBe('huge')
+    expect(sizeFromType('Winziges Tier')).toBe('tiny')
+    expect(sizeFromType('Gigantische Monstrosität')).toBe('gargantuan')
+    expect(sizeFromType('Kleiner Humanoide (Goblinoide)')).toBe('small')
+    expect(sizeFromType('Medium or Small Humanoid')).toBe('medium')
+    expect(sizeFromType('Large Giant')).toBe('large')
+    expect(sizeFromType('Schwarm')).toBeNull()
+    expect(sizeFromType(null)).toBeNull()
   })
 })

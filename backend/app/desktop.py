@@ -15,10 +15,12 @@ import threading
 import time
 import urllib.request
 import webbrowser
+from pathlib import Path
 
 import uvicorn
 
-from app.config import APP_NAME, Settings, get_settings
+from app.config import APP_NAME, FROZEN, Settings, get_settings
+from app.services import updates
 
 log = logging.getLogger("dm.desktop")
 
@@ -76,6 +78,7 @@ def start_server(settings: Settings) -> tuple[uvicorn.Server | None, str]:
         create_app(settings), host=host, port=port, log_config=None, access_log=False
     )
     server = uvicorn.Server(config)
+    updates.set_exit_handler(lambda: _shutdown(server))
     threading.Thread(target=server.run, name="uvicorn", daemon=True).start()
 
     deadline = time.monotonic() + 30
@@ -86,6 +89,18 @@ def start_server(settings: Settings) -> tuple[uvicorn.Server | None, str]:
     url = f"http://{host}:{port}"
     log.info("Server läuft auf %s, Daten in %s", url, settings.data_dir)
     return server, url
+
+
+def _shutdown(server: uvicorn.Server) -> None:
+    """Wie das normale Schließen: Fenster zu → `main` beendet den Server (für das Update)."""
+    try:
+        import webview
+
+        for window in list(webview.windows):
+            window.destroy()
+    except Exception:
+        log.debug("Keine Fenster zu schließen", exc_info=True)
+    server.should_exit = True
 
 
 class DesktopApi:
@@ -111,6 +126,17 @@ class DesktopApi:
         )
         self._presentation.events.closed += self._on_presentation_closed
         return True
+
+    def choose_folder(self) -> str | None:
+        """Ordner-Dialog von Windows (z. B. für den Backup-Ordner); None = abgebrochen."""
+        import webview
+
+        if not webview.windows:
+            return None
+        picked = webview.windows[0].create_file_dialog(webview.FOLDER_DIALOG)
+        if not picked:
+            return None
+        return picked[0] if isinstance(picked, (list, tuple)) else str(picked)
 
     def _on_presentation_closed(self) -> None:
         self._presentation = None
@@ -144,6 +170,8 @@ def main() -> None:
 
     settings = get_settings()
     _setup_logging(settings)
+    if FROZEN:
+        updates.cleanup_leftovers(updates.exe_path() or Path(sys.executable))
     try:
         server, url = start_server(settings)
     except Exception:

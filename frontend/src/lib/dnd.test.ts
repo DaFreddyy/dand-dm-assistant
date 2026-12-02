@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyHp, formatBonus, modifier, proficiencyBonus } from './dnd'
+import { applyHp, formatBonus, hpConditionLabel, modifier, proficiencyBonus, scaledHp } from './dnd'
 
 describe('dnd helpers', () => {
   it('berechnet Attributsmodifikatoren', () => {
@@ -29,5 +29,18 @@ describe('applyHp', () => {
   it('Heilung bis zum Maximum', () => {
     expect(applyHp({ current: 18, max: 20, temp: 2 }, 5, 'heal')).toEqual({ hp_current: 20, hp_temp: 2 })
     expect(applyHp({ current: 5, max: null, temp: 0 }, 5, 'heal')).toEqual({ hp_current: 10, hp_temp: 0 })
+  })
+})
+
+describe('scaledHp', () => {
+  it('senkt bei Verletzung die aktuellen TP, bei Elite auch das Maximum', () => {
+    expect(scaledHp(11, 100)).toEqual({ current: 11, max: 11 })
+    expect(scaledHp(11, 50)).toEqual({ current: 6, max: 11 })
+    expect(scaledHp(5, 50)).toEqual({ current: 3, max: 5 }) // 2,5 → 3 wie im Backend
+    expect(scaledHp(11, 150)).toEqual({ current: 17, max: 17 })
+    expect(scaledHp(1, 25)).toEqual({ current: 1, max: 1 })
+    expect(scaledHp(null, 50)).toBeNull()
+    expect(hpConditionLabel(50)).toBe('Verletzt')
+    expect(hpConditionLabel(60)).toBe('60 % TP')
   })
 })

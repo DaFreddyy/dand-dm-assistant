@@ -18,6 +18,10 @@ export type EntityType =
   | 'scene'
   | 'quest'
   | 'house_rule'
+  | 'handout'
+  | 'timeline_event'
+  | 'stat_template'
+  | 'random_table'
 
 export interface Segment {
   text?: string
@@ -109,8 +113,16 @@ export function entityPath(type: string, id: string | number): string | null {
       return `/quests/${id}`
     case 'house_rule':
       return `/regeln?id=${encodeURIComponent(`custom:house/${id}`)}`
+    case 'handout':
+      return `/handouts/${id}`
     case 'interaction':
       return `/gedaechtnis?eintrag=${id}`
+    case 'timeline_event':
+      return `/zeitleiste?ereignis=${id}`
+    case 'stat_template':
+      return `/vorlagen/${id}`
+    case 'random_table':
+      return `/tabellen/${id}`
     case 'thread':
       return `/gedaechtnis#faeden`
     default:
@@ -131,4 +143,8 @@ export const ENTITY_LABEL: Record<EntityType, string> = {
   scene: 'Szene',
   quest: 'Quest',
   house_rule: 'Hausregel',
+  handout: 'Handout',
+  timeline_event: 'Ereignis',
+  stat_template: 'Vorlage',
+  random_table: 'Zufallstabelle',
 }

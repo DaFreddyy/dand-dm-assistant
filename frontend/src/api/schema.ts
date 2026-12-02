@@ -61,6 +61,47 @@ export interface paths {
         patch: operations["update_campaign_api_campaigns__campaign_id__patch"];
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Campaign
+         * @description zip = JSON + Bilder (zum Wiederherstellen/Übertragen), json = nur Daten,
+         *     markdown = lesbare Dateien je Eintrag (ZIP).
+         */
+        get: operations["export_campaign_api_campaigns__campaign_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaign-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Campaign
+         * @description Legt aus einer Exportdatei (ZIP oder JSON) eine neue Kampagne an.
+         */
+        post: operations["import_campaign_api_campaign_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/media": {
         parameters: {
             query?: never;
@@ -885,6 +926,47 @@ export interface paths {
         patch: operations["update_reward_api_rewards__reward_id__patch"];
         trace?: never;
     };
+    "/api/sessions/{session_id}/quick-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quick Note
+         * @description Hängt „[HH:MM] Text“ an die Sitzungsnotizen an (serverseitig, damit nichts verloren geht).
+         */
+        post: operations["quick_note_api_sessions__session_id__quick_note_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/long-rest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Long Rest
+         * @description Lange Rast (Regeln 2024) für die anwesenden SC: TP voll, temporäre TP weg.
+         *     Erschöpfung, Zauberplätze und Trefferwürfel verwaltet die App nicht.
+         */
+        post: operations["long_rest_api_sessions__session_id__long_rest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{session_id}/close": {
         parameters: {
             query?: never;
@@ -912,11 +994,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Presentation Target
+         * @description DM: was gerade gesendet ist (IDs) – zum Hervorheben der „An Spieler senden“-Knöpfe.
+         */
+        get: operations["presentation_target_api_presentation_get"];
         put?: never;
         /**
          * Present
-         * @description DM: Karte an die Spieler senden oder Schwarzbild.
+         * @description DM: Karte, Porträt, Vorlesetext, Handout oder Quests senden – oder Schwarzbild.
          */
         post: operations["present_api_presentation_post"];
         delete?: never;
@@ -942,6 +1028,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/player/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Player Presented Image
+         * @description Bild des gerade gezeigten Porträts oder Handouts – andere Bilder sind hier nicht abrufbar.
+         */
+        get: operations["player_presented_image_api_player_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/player/map-image": {
         parameters: {
             query?: never;
@@ -954,6 +1060,26 @@ export interface paths {
          * @description Bild der gerade gezeigten Karte – andere Karten sind hier nicht abrufbar.
          */
         get: operations["player_map_image_api_player_map_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/player/token-image/{combatant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Player Token Image
+         * @description Porträt einer Figur der gezeigten Kampfkarte – nur sichtbare SC und bekannte NPCs.
+         */
+        get: operations["player_token_image_api_player_token_image__combatant_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1140,6 +1266,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/combats/{combat_id}/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Area */
+        post: operations["add_area_api_combats__combat_id__areas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/combat-areas/{area_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Area */
+        delete: operations["remove_area_api_combat_areas__area_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Area */
+        patch: operations["update_area_api_combat_areas__area_id__patch"];
+        trace?: never;
+    };
+    "/api/combat-areas/{area_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Area */
+        post: operations["restore_area_api_combat_areas__area_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/handouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Handouts */
+        get: operations["list_handouts_api_campaigns__campaign_id__handouts_get"];
+        put?: never;
+        /** Create Handout */
+        post: operations["create_handout_api_campaigns__campaign_id__handouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/handouts/{handout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Handout */
+        get: operations["get_handout_api_handouts__handout_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Handout */
+        delete: operations["delete_handout_api_handouts__handout_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Handout */
+        patch: operations["update_handout_api_handouts__handout_id__patch"];
+        trace?: never;
+    };
+    "/api/handouts/{handout_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Handout */
+        post: operations["restore_handout_api_handouts__handout_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/random-tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tables */
+        get: operations["list_tables_api_campaigns__campaign_id__random_tables_get"];
+        put?: never;
+        /** Create Table */
+        post: operations["create_table_api_campaigns__campaign_id__random_tables_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/random-tables/{table_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Table */
+        get: operations["get_table_api_random_tables__table_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Table */
+        delete: operations["delete_table_api_random_tables__table_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Table */
+        patch: operations["update_table_api_random_tables__table_id__patch"];
+        trace?: never;
+    };
+    "/api/random-tables/{table_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Table */
+        post: operations["restore_table_api_random_tables__table_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/house-rules": {
         parameters: {
             query?: never;
@@ -1251,6 +1537,396 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/stat-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_campaigns__campaign_id__stat_templates_get"];
+        put?: never;
+        /** Create Template */
+        post: operations["create_template_api_campaigns__campaign_id__stat_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stat-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Template */
+        get: operations["get_template_api_stat_templates__template_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Template
+         * @description Papierkorb. Verknüpfte NPCs behalten ihre Werte, bis die Vorlage endgültig weg ist.
+         */
+        delete: operations["delete_template_api_stat_templates__template_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Template */
+        patch: operations["update_template_api_stat_templates__template_id__patch"];
+        trace?: never;
+    };
+    "/api/stat-templates/{template_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Template */
+        post: operations["restore_template_api_stat_templates__template_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stat-templates/{template_id}/npcs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Npc From Template
+         * @description Neuer NPC, der alle Werte von der Vorlage erbt.
+         */
+        post: operations["create_npc_from_template_api_stat_templates__template_id__npcs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/npcs/{npc_id}/detach-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detach Template
+         * @description Von der Vorlage lösen: die geerbten Werte werden fest in den NPC übernommen.
+         */
+        post: operations["detach_template_api_npcs__npc_id__detach_template_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/npcs/{npc_id}/to-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Npc To Template
+         * @description Die Werte eines NPCs als neue Vorlage speichern und den NPC damit verknüpfen.
+         *     Seine eigenen Stat-Felder werden geleert – er erbt sie ab jetzt von der Vorlage.
+         */
+        post: operations["npc_to_template_api_npcs__npc_id__to_template_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tags */
+        get: operations["list_tags_api_campaigns__campaign_id__tags_get"];
+        put?: never;
+        /** Create Tag */
+        post: operations["create_tag_api_campaigns__campaign_id__tags_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags/{tag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Tag */
+        delete: operations["delete_tag_api_tags__tag_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Tag */
+        patch: operations["update_tag_api_tags__tag_id__patch"];
+        trace?: never;
+    };
+    "/api/tags/{tag_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Tag */
+        post: operations["restore_tag_api_tags__tag_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/entity-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Entity Tags */
+        get: operations["entity_tags_api_campaigns__campaign_id__entity_tags_get"];
+        /**
+         * Set Entity Tags
+         * @description Setzt die Tags eines Eintrags (komplette Liste).
+         */
+        put: operations["set_entity_tags_api_campaigns__campaign_id__entity_tags_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/tags/{tag_id}/entities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tagged Entities
+         * @description Alle (nicht gelöschten) Einträge mit diesem Tag, nach Typ und Titel sortiert.
+         */
+        get: operations["tagged_entities_api_campaigns__campaign_id__tags__tag_id__entities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Timeline
+         * @description Alles mit In-Game-Bezug, chronologisch nach In-Game-Datum.
+         *
+         *     Begegnungen ohne eigenes Datum übernehmen das der Sitzung. Einträge ohne erkennbares
+         *     Datum stehen am Ende, nach Sitzung geordnet.
+         */
+        get: operations["timeline_api_campaigns__campaign_id__timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/timeline-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Events */
+        get: operations["list_events_api_campaigns__campaign_id__timeline_events_get"];
+        put?: never;
+        /** Create Event */
+        post: operations["create_event_api_campaigns__campaign_id__timeline_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/timeline-events/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Event */
+        get: operations["get_event_api_timeline_events__event_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Event */
+        delete: operations["delete_event_api_timeline_events__event_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Event */
+        patch: operations["update_event_api_timeline_events__event_id__patch"];
+        trace?: never;
+    };
+    "/api/timeline-events/{event_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Event */
+        post: operations["restore_event_api_timeline_events__event_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Relation Graph
+         * @description Knoten: Spielercharaktere, NPCs, Fraktionen. Kanten: Haltung (NPC → SC),
+         *     Mitgliedschaft (NPC → Fraktion), Begegnungen (gemeinsam erlebt) und Erwähnungen im Text.
+         */
+        get: operations["relation_graph_api_campaigns__campaign_id__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Library
+         * @description Stimmungen (Unterordner des Musikordners) mit ihren Tracks.
+         */
+        get: operations["get_library_api_music_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Music Settings
+         * @description Eigenen Musikordner wählen (leer = Standardordner im Datenordner).
+         */
+        put: operations["update_music_settings_api_music_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/open-folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Music Folder
+         * @description Öffnet den Musikordner im Datei-Explorer (Backend läuft auf demselben Rechner).
+         */
+        post: operations["open_music_folder_api_music_open_folder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/file/{path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Track
+         * @description Liefert eine Musikdatei (mit Range-Unterstützung zum Spulen).
+         */
+        get: operations["get_track_api_music_file__path__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -1265,6 +1941,124 @@ export interface paths {
         get: operations["export_all_api_export_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get App Settings
+         * @description App-weite Einstellungen (`<Datenordner>/einstellungen.json`).
+         */
+        get: operations["get_app_settings_api_system_settings_get"];
+        /** Update App Settings */
+        put: operations["update_app_settings_api_system_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backup Now
+         * @description Backup jetzt anlegen (lokal und – falls eingestellt – im eigenen Ordner).
+         */
+        post: operations["backup_now_api_system_backup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check Update
+         * @description Fragt GitHub nach der neuesten Version. Offline/Fehler → `error`, nie ein Absturz.
+         */
+        get: operations["check_update_api_system_update_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/update/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install Update
+         * @description Lädt die neue exe, prüft SHA256, legt ein Backup an und startet die App neu.
+         */
+        post: operations["install_update_api_system_update_install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/update/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Update Progress */
+        get: operations["update_progress_api_system_update_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/update/open-page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Release Page
+         * @description Öffnet die Release-Seite im Standardbrowser (aus dem App-Fenster heraus).
+         */
+        post: operations["open_release_page_api_system_update_open_page_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1385,6 +2179,25 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /** AppSettings */
+        AppSettings: {
+            /**
+             * Check Updates On Start
+             * @default false
+             */
+            check_updates_on_start?: boolean;
+            /** Backup Folder */
+            backup_folder?: string | null;
+            /** Backup Folder Reachable */
+            backup_folder_reachable?: boolean | null;
+        };
+        /** AppSettingsUpdate */
+        AppSettingsUpdate: {
+            /** Check Updates On Start */
+            check_updates_on_start?: boolean | null;
+            /** Backup Folder */
+            backup_folder?: string | null;
+        };
         /** AttitudeCreate */
         AttitudeCreate: {
             /** Pc Id */
@@ -1446,7 +2259,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table";
             /** Id */
             id: number;
             /** Title */
@@ -1455,6 +2268,20 @@ export interface components {
             subtitle: string | null;
             /** Field */
             field: string;
+        };
+        /** BackupOut */
+        BackupOut: {
+            /** File */
+            file: string | null;
+            /** External */
+            external: string | null;
+            /** External Error */
+            external_error: string | null;
+        };
+        /** Body_import_campaign_api_campaign_import_post */
+        Body_import_campaign_api_campaign_import_post: {
+            /** File */
+            file: string;
         };
         /** Body_upload_media_api_campaigns__campaign_id__media_post */
         Body_upload_media_api_campaigns__campaign_id__media_post: {
@@ -1506,6 +2333,84 @@ export interface components {
             /** Ingame Calendar */
             ingame_calendar?: string | null;
         };
+        /** CombatAreaFields */
+        CombatAreaFields: {
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "cone" | "sphere" | "line" | "cube" | "cylinder";
+            /** Origin X */
+            origin_x: number;
+            /** Origin Y */
+            origin_y: number;
+            /**
+             * Direction
+             * @default 0
+             */
+            direction?: number;
+            /** Size M */
+            size_m: number;
+            /**
+             * Width M
+             * @default 1.5
+             */
+            width_m?: number;
+            /** Color */
+            color?: string | null;
+            /** Label */
+            label?: string | null;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden?: boolean;
+        };
+        /** CombatAreaOut */
+        CombatAreaOut: {
+            /** Id */
+            id: number;
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "cone" | "sphere" | "line" | "cube" | "cylinder";
+            /** Origin X */
+            origin_x: number;
+            /** Origin Y */
+            origin_y: number;
+            /** Direction */
+            direction: number;
+            /** Size M */
+            size_m: number;
+            /** Width M */
+            width_m: number;
+            /** Color */
+            color: string | null;
+            /** Label */
+            label: string | null;
+            /** Hidden */
+            hidden: boolean;
+        };
+        /** CombatAreaPatch */
+        CombatAreaPatch: {
+            /** Origin X */
+            origin_x?: number | null;
+            /** Origin Y */
+            origin_y?: number | null;
+            /** Direction */
+            direction?: number | null;
+            /** Size M */
+            size_m?: number | null;
+            /** Width M */
+            width_m?: number | null;
+            /** Color */
+            color?: string | null;
+            /** Label */
+            label?: string | null;
+            /** Hidden */
+            hidden?: boolean | null;
+        };
         /** CombatOut */
         CombatOut: {
             /** Id */
@@ -1516,6 +2421,8 @@ export interface components {
             session_id: number | null;
             /** Scene Id */
             scene_id: number | null;
+            /** Map Id */
+            map_id: number | null;
             /**
              * Status
              * @enum {string}
@@ -1529,6 +2436,11 @@ export interface components {
             shown_to_players: boolean;
             /** Combatants */
             combatants: components["schemas"]["CombatantOut"][];
+            /**
+             * Areas
+             * @default []
+             */
+            areas?: components["schemas"]["CombatAreaOut"][];
         };
         /** CombatPatch */
         CombatPatch: {
@@ -1538,6 +2450,8 @@ export interface components {
             current_id?: number | null;
             /** Shown To Players */
             shown_to_players?: boolean | null;
+            /** Map Id */
+            map_id?: number | null;
         };
         /** CombatStart */
         CombatStart: {
@@ -1613,6 +2527,31 @@ export interface components {
             note: string | null;
             /** Portrait Media Id */
             portrait_media_id: number | null;
+            /** Col */
+            col: number | null;
+            /** Row */
+            row: number | null;
+            /**
+             * Size
+             * @enum {string}
+             */
+            size: "tiny" | "small" | "medium" | "large" | "huge" | "gargantuan";
+            /** Speed */
+            speed: string | null;
+            /** Death Successes */
+            death_successes: number;
+            /** Death Failures */
+            death_failures: number;
+            /** Legendary Max */
+            legendary_max: number | null;
+            /** Legendary Used */
+            legendary_used: number;
+            /** Reaction Used */
+            reaction_used: boolean;
+            /** Player Name */
+            player_name: string;
+            /** Name Visible To Players */
+            name_visible_to_players: boolean;
         };
         /** CombatantPatch */
         CombatantPatch: {
@@ -1636,6 +2575,27 @@ export interface components {
             hidden?: boolean | null;
             /** Note */
             note?: string | null;
+            /** Death Successes */
+            death_successes?: number | null;
+            /** Death Failures */
+            death_failures?: number | null;
+            /** Legendary Max */
+            legendary_max?: number | null;
+            /** Legendary Used */
+            legendary_used?: number | null;
+            /** Reaction Used */
+            reaction_used?: boolean | null;
+            /** Col */
+            col?: number | null;
+            /** Row */
+            row?: number | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
+        };
+        /** EntityTagsSet */
+        EntityTagsSet: {
+            /** Tag Ids */
+            tag_ids: number[];
         };
         /** FactionCreate */
         FactionCreate: {
@@ -1702,10 +2662,109 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** GraphEdge */
+        GraphEdge: {
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "attitude" | "member" | "met" | "mention";
+            /** Attitude */
+            attitude?: ("allied" | "friendly" | "neutral" | "suspicious" | "hostile") | null;
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+            /** Label */
+            label?: string | null;
+        };
+        /** GraphNode */
+        GraphNode: {
+            /** Key */
+            key: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "pc" | "npc" | "faction";
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Portrait Media Id */
+            portrait_media_id?: number | null;
+            /**
+             * Inactive
+             * @default false
+             */
+            inactive?: boolean;
+            /** Group Attitude */
+            group_attitude?: ("allied" | "friendly" | "neutral" | "suspicious" | "hostile") | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HandoutCreate */
+        HandoutCreate: {
+            /** Media Id */
+            media_id?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Shown Session Id */
+            shown_session_id?: number | null;
+            /** Title */
+            title: string;
+        };
+        /** HandoutOut */
+        HandoutOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Media Id */
+            media_id?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Shown Session Id */
+            shown_session_id?: number | null;
+            /** Title */
+            title: string;
+        };
+        /** HandoutUpdate */
+        HandoutUpdate: {
+            /** Media Id */
+            media_id?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Dm Notes */
+            dm_notes?: string | null;
+            /** Shown Session Id */
+            shown_session_id?: number | null;
+            /** Title */
+            title?: string | null;
         };
         /** Health */
         Health: {
@@ -2054,6 +3113,27 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /**
+         * LongRestOut
+         * @description Ergebnis einer langen Rast: anwesende SC mit TP vorher/nachher.
+         */
+        LongRestOut: {
+            /** Pcs */
+            pcs: components["schemas"]["LongRestPc"][];
+        };
+        /** LongRestPc */
+        LongRestPc: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Hp Before */
+            hp_before: number | null;
+            /** Hp Current */
+            hp_current: number | null;
+            /** Hp Max */
+            hp_max: number | null;
+        };
         /** MapCreate */
         MapCreate: {
             /** Location Id */
@@ -2240,6 +3320,38 @@ export interface components {
              */
             created_at: string;
         };
+        /** MusicLibrary */
+        MusicLibrary: {
+            /** Folder */
+            folder: string;
+            /** Default Folder */
+            default_folder: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Exists */
+            exists: boolean;
+            /** Moods */
+            moods: components["schemas"]["MusicMoodOut"][];
+        };
+        /** MusicMoodOut */
+        MusicMoodOut: {
+            /** Name */
+            name: string;
+            /** Tracks */
+            tracks: components["schemas"]["MusicTrackOut"][];
+        };
+        /** MusicSettingsIn */
+        MusicSettingsIn: {
+            /** Folder */
+            folder?: string | null;
+        };
+        /** MusicTrackOut */
+        MusicTrackOut: {
+            /** Path */
+            path: string;
+            /** Title */
+            title: string;
+        };
         /** NPCActionIO */
         NPCActionIO: {
             /**
@@ -2302,6 +3414,8 @@ export interface components {
             hp_max?: number | null;
             /** Speed */
             speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
             /** Str Score */
             str_score?: number | null;
             /** Dex Score */
@@ -2327,6 +3441,8 @@ export interface components {
             public_name?: string | null;
             /** Public Description */
             public_description?: string | null;
+            /** Template Id */
+            template_id?: number | null;
             /**
              * Actions
              * @default []
@@ -2335,7 +3451,11 @@ export interface components {
             /** Name */
             name: string;
         };
-        /** NPCOut */
+        /**
+         * NPCOut
+         * @description Stat-Felder und Aktionen sind die wirksamen Werte (eigene, sonst aus der Vorlage);
+         *     `inherited` nennt die Felder, die gerade aus der Vorlage stammen.
+         */
         NPCOut: {
             /** Id */
             id: number;
@@ -2390,6 +3510,8 @@ export interface components {
             hp_max?: number | null;
             /** Speed */
             speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
             /** Str Score */
             str_score?: number | null;
             /** Dex Score */
@@ -2415,6 +3537,8 @@ export interface components {
             public_name?: string | null;
             /** Public Description */
             public_description?: string | null;
+            /** Template Id */
+            template_id?: number | null;
             /**
              * Actions
              * @default []
@@ -2422,6 +3546,13 @@ export interface components {
             actions?: components["schemas"]["NPCActionIO"][];
             /** Name */
             name: string;
+            /** Template Name */
+            template_name?: string | null;
+            /**
+             * Inherited
+             * @default []
+             */
+            inherited?: string[];
         };
         /** NPCUpdate */
         NPCUpdate: {
@@ -2457,6 +3588,8 @@ export interface components {
             hp_max?: number | null;
             /** Speed */
             speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
             /** Str Score */
             str_score?: number | null;
             /** Dex Score */
@@ -2479,6 +3612,8 @@ export interface components {
             public_name?: string | null;
             /** Public Description */
             public_description?: string | null;
+            /** Template Id */
+            template_id?: number | null;
             /** Actions */
             actions?: components["schemas"]["NPCActionIO"][] | null;
             /** Name */
@@ -2500,6 +3635,19 @@ export interface components {
             pc_id?: number | null;
             /** Due Note */
             due_note?: string | null;
+        };
+        /**
+         * NpcFromTemplate
+         * @description Aus einer Vorlage einen neuen NPC anlegen.
+         */
+        NpcFromTemplate: {
+            /** Name */
+            name?: string | null;
+            /**
+             * Is Generic
+             * @default true
+             */
+            is_generic?: boolean;
         };
         /** PCCreate */
         PCCreate: {
@@ -2742,6 +3890,41 @@ export interface components {
             name?: string | null;
         };
         /**
+         * PlayerArea
+         * @description Wirkungsbereich für die Spieler (nur nicht verborgene).
+         */
+        PlayerArea: {
+            /** Shape */
+            shape: string;
+            /** Origin X */
+            origin_x: number;
+            /** Origin Y */
+            origin_y: number;
+            /** Direction */
+            direction: number;
+            /** Size M */
+            size_m: number;
+            /** Width M */
+            width_m: number;
+            /** Color */
+            color: string | null;
+            /** Label */
+            label: string | null;
+        };
+        /** PlayerBattle */
+        PlayerBattle: {
+            /** Round */
+            round: number;
+            map: components["schemas"]["PlayerMap"] | null;
+            /** Tokens */
+            tokens: components["schemas"]["PlayerToken"][];
+            /**
+             * Areas
+             * @default []
+             */
+            areas?: components["schemas"]["PlayerArea"][];
+        };
+        /**
          * PlayerCombatant
          * @description Für die Spieler: keine TP, keine Notizen, verdeckte Teilnehmer fehlen ganz.
          */
@@ -2760,6 +3943,15 @@ export interface components {
             conditions: string[];
             /** Portrait Media Id */
             portrait_media_id: number | null;
+        };
+        /** PlayerHandout */
+        PlayerHandout: {
+            /** Title */
+            title: string;
+            /** Text */
+            text: string | null;
+            /** Has Image */
+            has_image: boolean;
         };
         /** PlayerInitiative */
         PlayerInitiative: {
@@ -2802,15 +3994,110 @@ export interface components {
             /** Color */
             color: string | null;
         };
-        /** PresentIn */
+        /**
+         * PlayerPortrait
+         * @description Porträt eines PCs oder NPCs – nur Name und öffentliche Beschreibung.
+         */
+        PlayerPortrait: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Has Image */
+            has_image: boolean;
+        };
+        /**
+         * PlayerQuest
+         * @description Quest in Spielerformulierung: nie DM-Beschreibung oder -Notizen.
+         */
+        PlayerQuest: {
+            /** Title */
+            title: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "main" | "side" | "personal";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "active" | "completed" | "failed";
+            /** Text */
+            text: string | null;
+        };
+        /**
+         * PlayerText
+         * @description Vorlesetext (Ort oder frei vom DM eingegeben) – Verweise sind bereits zu Text aufgelöst.
+         */
+        PlayerText: {
+            /** Title */
+            title: string | null;
+            /** Text */
+            text: string;
+        };
+        /**
+         * PlayerToken
+         * @description Figur auf der Spieler-Battlemap: keine TP-Zahlen, keine Notizen, verdeckte fehlen ganz.
+         */
+        PlayerToken: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Is Pc */
+            is_pc: boolean;
+            /** Col */
+            col: number;
+            /** Row */
+            row: number;
+            /**
+             * Size
+             * @enum {string}
+             */
+            size: "tiny" | "small" | "medium" | "large" | "huge" | "gargantuan";
+            /** Current */
+            current: boolean;
+            /** Defeated */
+            defeated: boolean;
+            /** Badly Hurt */
+            badly_hurt: boolean;
+            /** Conditions */
+            conditions: string[];
+            /** Has Portrait */
+            has_portrait: boolean;
+        };
+        /**
+         * PresentIn
+         * @description Was der DM zeigen will. Je Modus genügt eine Angabe:
+         *     map → map_id · portrait → npc_id oder pc_id · read_aloud → location_id oder text (+ title)
+         *     · handout → handout_id · quests → quest_id (eine Quest) oder campaign_id (alle aktiven)
+         *     · battle → campaign_id (Kampfkarte des laufenden Kampfes).
+         */
         PresentIn: {
             /**
              * Mode
              * @enum {string}
              */
-            mode: "blank" | "map";
+            mode: "blank" | "map" | "portrait" | "read_aloud" | "handout" | "quests" | "battle";
             /** Map Id */
             map_id?: number | null;
+            /** Npc Id */
+            npc_id?: number | null;
+            /** Pc Id */
+            pc_id?: number | null;
+            /** Location Id */
+            location_id?: number | null;
+            /** Handout Id */
+            handout_id?: number | null;
+            /** Quest Id */
+            quest_id?: number | null;
+            /** Campaign Id */
+            campaign_id?: number | null;
+            /** Title */
+            title?: string | null;
+            /** Text */
+            text?: string | null;
         };
         /** PresentationState */
         PresentationState: {
@@ -2818,8 +4105,45 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "blank" | "map";
+            mode: "blank" | "map" | "portrait" | "read_aloud" | "handout" | "quests" | "battle";
             map?: components["schemas"]["PlayerMap"] | null;
+            portrait?: components["schemas"]["PlayerPortrait"] | null;
+            read_aloud?: components["schemas"]["PlayerText"] | null;
+            handout?: components["schemas"]["PlayerHandout"] | null;
+            /** Quests */
+            quests?: components["schemas"]["PlayerQuest"][] | null;
+            battle?: components["schemas"]["PlayerBattle"] | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * PresentationTarget
+         * @description Für den DM: was gerade gezeigt wird (zum Hervorheben der Knöpfe).
+         */
+        PresentationTarget: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "blank" | "map" | "portrait" | "read_aloud" | "handout" | "quests" | "battle";
+            /** Map Id */
+            map_id?: number | null;
+            /** Npc Id */
+            npc_id?: number | null;
+            /** Pc Id */
+            pc_id?: number | null;
+            /** Location Id */
+            location_id?: number | null;
+            /** Handout Id */
+            handout_id?: number | null;
+            /** Quest Id */
+            quest_id?: number | null;
+            /** Campaign Id */
+            campaign_id?: number | null;
+            /** Title */
+            title?: string | null;
+            /** Text */
+            text?: string | null;
             /** Version */
             version: number;
         };
@@ -2954,6 +4278,68 @@ export interface components {
              */
             created_at: string;
         };
+        /** QuickNoteIn */
+        QuickNoteIn: {
+            /** Text */
+            text: string;
+        };
+        /** RandomTableCreate */
+        RandomTableCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category?: "names" | "encounters" | "loot" | "weather" | "rumors" | "other";
+            /** Entries */
+            entries?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** RandomTableOut */
+        RandomTableOut: {
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category?: "names" | "encounters" | "loot" | "weather" | "rumors" | "other";
+            /** Entries */
+            entries?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** RandomTableUpdate */
+        RandomTableUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Category */
+            category?: ("names" | "encounters" | "loot" | "weather" | "rumors" | "other") | null;
+            /** Entries */
+            entries?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** RelationGraph */
+        RelationGraph: {
+            /** Nodes */
+            nodes: components["schemas"]["GraphNode"][];
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
+        };
         /** RevealIO */
         RevealIO: {
             /** Id */
@@ -3067,6 +4453,8 @@ export interface components {
             description?: string | null;
             /** Tactics */
             tactics?: string | null;
+            /** Music Mood */
+            music_mood?: string | null;
             /**
              * Status
              * @default planned
@@ -3123,6 +4511,8 @@ export interface components {
             description?: string | null;
             /** Tactics */
             tactics?: string | null;
+            /** Music Mood */
+            music_mood?: string | null;
             /**
              * Status
              * @default planned
@@ -3166,6 +4556,11 @@ export interface components {
              * @default 1
              */
             count?: number;
+            /**
+             * Hp Percent
+             * @default 100
+             */
+            hp_percent?: number;
         };
         /** SceneUpdate */
         SceneUpdate: {
@@ -3179,6 +4574,8 @@ export interface components {
             description?: string | null;
             /** Tactics */
             tactics?: string | null;
+            /** Music Mood */
+            music_mood?: string | null;
             /** Status */
             status?: ("planned" | "played" | "skipped") | null;
             /** Played Session Id */
@@ -3198,7 +4595,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table";
             /** Id */
             id: number;
             /** Title */
@@ -3293,6 +4690,172 @@ export interface components {
             /** Number */
             number?: number | null;
         };
+        /** StatTemplateCreate */
+        StatTemplateCreate: {
+            /** Creature Type */
+            creature_type?: string | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Speed */
+            speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
+            /** Str Score */
+            str_score?: number | null;
+            /** Dex Score */
+            dex_score?: number | null;
+            /** Con Score */
+            con_score?: number | null;
+            /** Int Score */
+            int_score?: number | null;
+            /** Wis Score */
+            wis_score?: number | null;
+            /** Cha Score */
+            cha_score?: number | null;
+            /** Challenge */
+            challenge?: string | null;
+            /** Key Bonuses */
+            key_bonuses?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Source Rule Id */
+            source_rule_id?: string | null;
+            /**
+             * Actions
+             * @default []
+             */
+            actions?: components["schemas"]["NPCActionIO"][];
+            /** Name */
+            name: string;
+        };
+        /** StatTemplateOut */
+        StatTemplateOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Creature Type */
+            creature_type?: string | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Speed */
+            speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
+            /** Str Score */
+            str_score?: number | null;
+            /** Dex Score */
+            dex_score?: number | null;
+            /** Con Score */
+            con_score?: number | null;
+            /** Int Score */
+            int_score?: number | null;
+            /** Wis Score */
+            wis_score?: number | null;
+            /** Cha Score */
+            cha_score?: number | null;
+            /** Challenge */
+            challenge?: string | null;
+            /** Key Bonuses */
+            key_bonuses?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Source Rule Id */
+            source_rule_id?: string | null;
+            /**
+             * Actions
+             * @default []
+             */
+            actions?: components["schemas"]["NPCActionIO"][];
+            /** Name */
+            name: string;
+            /**
+             * Npc Count
+             * @default 0
+             */
+            npc_count?: number;
+        };
+        /** StatTemplateUpdate */
+        StatTemplateUpdate: {
+            /** Creature Type */
+            creature_type?: string | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Speed */
+            speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
+            /** Str Score */
+            str_score?: number | null;
+            /** Dex Score */
+            dex_score?: number | null;
+            /** Con Score */
+            con_score?: number | null;
+            /** Int Score */
+            int_score?: number | null;
+            /** Wis Score */
+            wis_score?: number | null;
+            /** Cha Score */
+            cha_score?: number | null;
+            /** Challenge */
+            challenge?: string | null;
+            /** Key Bonuses */
+            key_bonuses?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Source Rule Id */
+            source_rule_id?: string | null;
+            /** Actions */
+            actions?: components["schemas"]["NPCActionIO"][] | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** TagCreate */
+        TagCreate: {
+            /** Name */
+            name: string;
+            /** Color */
+            color?: ("gray" | "red" | "orange" | "amber" | "green" | "teal" | "blue" | "violet" | "pink") | null;
+        };
+        /** TagOut */
+        TagOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /** Name */
+            name: string;
+            /** Color */
+            color: ("gray" | "red" | "orange" | "amber" | "green" | "teal" | "blue" | "violet" | "pink") | null;
+            /**
+             * Count
+             * @default 0
+             */
+            count?: number;
+        };
+        /** TagUpdate */
+        TagUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Color */
+            color?: ("gray" | "red" | "orange" | "amber" | "green" | "teal" | "blue" | "violet" | "pink") | null;
+        };
         /** ThreadCreate */
         ThreadCreate: {
             /**
@@ -3379,6 +4942,135 @@ export interface components {
             origin_interaction_id?: number | null;
             /** Resolved Session Id */
             resolved_session_id?: number | null;
+        };
+        /** TimelineEntry */
+        TimelineEntry: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "session" | "interaction" | "event";
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Text */
+            text?: string | null;
+            /** Ingame Date */
+            ingame_date: string | null;
+            /**
+             * Date Inherited
+             * @default false
+             */
+            date_inherited?: boolean;
+            /** Sort Key */
+            sort_key: number | null;
+            /** Session Id */
+            session_id?: number | null;
+            /** Session Number */
+            session_number?: number | null;
+        };
+        /** TimelineEventCreate */
+        TimelineEventCreate: {
+            /** Title */
+            title: string;
+            /** Ingame Date */
+            ingame_date?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Session Id */
+            session_id?: number | null;
+        };
+        /** TimelineEventOut */
+        TimelineEventOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Title */
+            title: string;
+            /** Ingame Date */
+            ingame_date: string | null;
+            /** Description */
+            description: string | null;
+            /** Session Id */
+            session_id: number | null;
+        };
+        /** TimelineEventUpdate */
+        TimelineEventUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Ingame Date */
+            ingame_date?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Session Id */
+            session_id?: number | null;
+        };
+        /** UpdateInfo */
+        UpdateInfo: {
+            /** Current */
+            current: string;
+            /** Latest */
+            latest?: string | null;
+            /**
+             * Newer
+             * @default false
+             */
+            newer?: boolean;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+            /** Published At */
+            published_at?: string | null;
+            /** Release Url */
+            release_url: string;
+            /** Asset Url */
+            asset_url?: string | null;
+            /** Sha256 Url */
+            sha256_url?: string | null;
+            /**
+             * Can Install
+             * @default false
+             */
+            can_install?: boolean;
+            /** Install Hint */
+            install_hint?: string | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** UpdateProgress */
+        UpdateProgress: {
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "idle" | "downloading" | "verifying" | "restarting" | "error";
+            /** Version */
+            version?: string | null;
+            /**
+             * Received
+             * @default 0
+             */
+            received?: number;
+            /** Total */
+            total?: number | null;
+            /** Message */
+            message?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -3552,6 +5244,73 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_campaign_api_campaigns__campaign_id__export_get: {
+        parameters: {
+            query?: {
+                format?: "zip" | "json" | "markdown";
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_campaign_api_campaign_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_campaign_api_campaign_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6268,6 +8027,72 @@ export interface operations {
             };
         };
     };
+    quick_note_api_sessions__session_id__quick_note_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuickNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    long_rest_api_sessions__session_id__long_rest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LongRestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     close_session_api_sessions__session_id__close_post: {
         parameters: {
             query?: never;
@@ -6299,6 +8124,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    presentation_target_api_presentation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresentationTarget"];
                 };
             };
         };
@@ -6356,6 +8201,24 @@ export interface operations {
             };
         };
     };
+    player_presented_image_api_player_image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     player_map_image_api_player_map_image_get: {
         parameters: {
             query?: never;
@@ -6371,6 +8234,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    player_token_image_api_player_token_image__combatant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combatant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -6751,6 +8643,526 @@ export interface operations {
             };
         };
     };
+    add_area_api_combats__combat_id__areas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                combat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombatAreaFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_area_api_combat_areas__area_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                area_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_area_api_combat_areas__area_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                area_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombatAreaPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_area_api_combat_areas__area_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                area_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CombatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_handouts_api_campaigns__campaign_id__handouts_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoutOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_handout_api_campaigns__campaign_id__handouts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoutCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_handout_api_handouts__handout_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_handout_api_handouts__handout_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_handout_api_handouts__handout_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoutUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_handout_api_handouts__handout_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tables_api_campaigns__campaign_id__random_tables_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RandomTableOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_table_api_campaigns__campaign_id__random_tables_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RandomTableCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RandomTableOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_table_api_random_tables__table_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RandomTableOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_table_api_random_tables__table_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_table_api_random_tables__table_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RandomTableUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RandomTableOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_table_api_random_tables__table_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RandomTableOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_house_rules_api_campaigns__campaign_id__house_rules_get: {
         parameters: {
             query?: never;
@@ -6947,7 +9359,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
-                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule")[];
+                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table")[];
                 limit?: number;
             };
             header?: never;
@@ -6981,7 +9393,7 @@ export interface operations {
     backlinks_api_campaigns__campaign_id__backlinks_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table";
                 id: number;
             };
             header?: never;
@@ -7015,7 +9427,7 @@ export interface operations {
     rule_refs_api_campaigns__campaign_id__rule_refs_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table";
                 id: number;
             };
             header?: never;
@@ -7046,6 +9458,918 @@ export interface operations {
             };
         };
     };
+    list_templates_api_campaigns__campaign_id__stat_templates_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_template_api_campaigns__campaign_id__stat_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatTemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_api_stat_templates__template_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_template_api_stat_templates__template_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_template_api_stat_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatTemplateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_template_api_stat_templates__template_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_npc_from_template_api_stat_templates__template_id__npcs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NpcFromTemplate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NPCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detach_template_api_npcs__npc_id__detach_template_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                npc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NPCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    npc_to_template_api_npcs__npc_id__to_template_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                npc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tags_api_campaigns__campaign_id__tags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_tag_api_campaigns__campaign_id__tags_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tag_api_tags__tag_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_tag_api_tags__tag_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_tag_api_tags__tag_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entity_tags_api_campaigns__campaign_id__entity_tags_get: {
+        parameters: {
+            query: {
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table";
+                id: number;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_entity_tags_api_campaigns__campaign_id__entity_tags_put: {
+        parameters: {
+            query: {
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template" | "random_table";
+                id: number;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityTagsSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tagged_entities_api_campaigns__campaign_id__tags__tag_id__entities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+                tag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    timeline_api_campaigns__campaign_id__timeline_get: {
+        parameters: {
+            query?: {
+                tag_id?: number | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_events_api_campaigns__campaign_id__timeline_events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineEventOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_event_api_campaigns__campaign_id__timeline_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimelineEventCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_event_api_timeline_events__event_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_event_api_timeline_events__event_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_event_api_timeline_events__event_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimelineEventUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_event_api_timeline_events__event_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    relation_graph_api_campaigns__campaign_id__graph_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationGraph"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_library_api_music_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicLibrary"];
+                };
+            };
+        };
+    };
+    update_music_settings_api_music_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MusicSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicLibrary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_music_folder_api_music_open_folder_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_track_api_music_file__path__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_all_api_export_get: {
         parameters: {
             query?: never;
@@ -7057,6 +10381,157 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_app_settings_api_system_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppSettings"];
+                };
+            };
+        };
+    };
+    update_app_settings_api_system_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    backup_now_api_system_backup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupOut"];
+                };
+            };
+        };
+    };
+    check_update_api_system_update_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateInfo"];
+                };
+            };
+        };
+    };
+    install_update_api_system_update_install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateProgress"];
+                };
+            };
+        };
+    };
+    update_progress_api_system_update_progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateProgress"];
+                };
+            };
+        };
+    };
+    open_release_page_api_system_update_open_page_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -19,6 +19,7 @@ import { useNpcs } from '@/api/entities'
 import { useSessions } from '@/api/memory'
 import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { Badge, EntityHeader } from '@/components/EntityHeader'
+import { PresentButton } from '@/components/PresentButton'
 import { LocationSelect } from '@/components/LocationSelect'
 import { EmptyState, ListLayout } from '@/components/ListLayout'
 import { RewardsEditor } from '@/components/RewardsEditor'
@@ -66,15 +67,24 @@ export function QuestListPage() {
       onCreate={onCreate}
       createLabel="Quest"
       filters={
-        <select aria-label="Status-Filter" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="h-9 rounded-md border border-border bg-panel px-2 text-sm">
-          <option value="current">Offen & aktiv</option>
-          <option value="all">Alle</option>
-          {Object.entries(QUEST_STATUS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v.label}
-            </option>
-          ))}
-        </select>
+        <>
+          <PresentButton
+            body={{ mode: 'quests', campaign_id: cid }}
+            label="Aktive Quests zeigen"
+            shownLabel="Quests ausblenden"
+            toastText="Aktive Quests werden gezeigt"
+            title="Spieler sehen alle aktiven Quests mit Titel und Spielerformulierung"
+          />
+          <select aria-label="Status-Filter" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="h-9 rounded-md border border-border bg-panel px-2 text-sm">
+            <option value="current">Offen & aktiv</option>
+            <option value="all">Alle</option>
+            {Object.entries(QUEST_STATUS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+        </>
       }
       empty={
         <EmptyState icon={<BookMarked />} text="Noch keine Quests." action={<Button onClick={onCreate}>Erste Quest anlegen</Button>} />
@@ -154,6 +164,13 @@ function QuestEditor({ quest }: { quest: Quest }) {
         name={draft.title}
         onName={(v) => set('title', v)}
         saveState={state}
+        actions={
+          <PresentButton
+            body={{ mode: 'quests', quest_id: quest.id }}
+            label="Quest zeigen"
+            toastText="Quest wird gezeigt (nur Titel und Spielerformulierung)"
+          />
+        }
         subtitle={QUEST_TYPE[draft.type ?? 'side']}
         badges={<Badge className={st.className}>{st.label}</Badge>}
       />

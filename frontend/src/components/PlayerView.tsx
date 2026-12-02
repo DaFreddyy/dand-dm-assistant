@@ -1,6 +1,8 @@
 import { usePlayerInitiative } from '@/api/combat'
 import { mediaUrl } from '@/api/client'
 import { usePlayerState } from '@/api/world'
+import { PlayerBattleView } from '@/components/battle/PlayerBattleView'
+import { PlayerContent } from '@/components/PlayerContent'
 import { cn } from '@/lib/utils'
 import { otherLang } from '@/rules/rulebook'
 import { useRulebooks } from '@/rules/useRulebooks'
@@ -14,6 +16,9 @@ export function PlayerView({ banner }: { banner?: React.ReactNode }) {
   const { data: state } = usePlayerState(1000)
   const { data: initiative } = usePlayerInitiative(1000)
   const m = state?.mode === 'map' ? state.map : null
+  const battle = state?.mode === 'battle' ? state.battle : null
+  // Porträt, Vorlesetext, Handout oder Quests (alles außer Karte, Kampfkarte und Schwarzbild)
+  const other = state && !['map', 'battle', 'blank'].includes(state.mode) ? state : null
 
   return (
     <div className="player-stage fixed inset-0 z-[100] grid place-items-center overflow-hidden select-none">
@@ -57,7 +62,9 @@ export function PlayerView({ banner }: { banner?: React.ReactNode }) {
           ))}
         </div>
       )}
-      {initiative && <InitiativeBoard initiative={initiative} fullscreen={!m} />}
+      {battle && <PlayerBattleView battle={battle} />}
+      {other && <PlayerContent state={other} />}
+      {initiative && <InitiativeBoard initiative={initiative} fullscreen={!m && !other && !battle} />}
       {banner}
     </div>
   )
@@ -101,7 +108,8 @@ function InitiativeBoard({
             <div className={cn('size-8 rounded-full', c.is_pc ? 'bg-sky-700' : 'bg-red-900')} />
           )}
           <div className="min-w-0 flex-1">
-            <div className={cn('truncate font-semibold', c.defeated && 'line-through')}>{c.name}</div>
+            <div className={cn('truncate font-semibold', c.defeated && !c.is_pc && 'line-through')}>{c.name}</div>
+            {c.defeated && c.is_pc && <div className="text-xs text-red-300">bewusstlos</div>}
             {c.conditions.length > 0 && (
               <div className="truncate text-xs text-amber-200">{c.conditions.map(title).filter(Boolean).join(' · ')}</div>
             )}

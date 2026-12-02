@@ -1,9 +1,14 @@
 """Phase 1: Fraktionen, Spielercharaktere (PCs) und Nicht-Spieler-Charaktere (NPCs)."""
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
+
+if TYPE_CHECKING:
+    from app.models.templates import StatTemplate
 
 NPC_STATUSES = ("alive", "missing", "dead", "unknown")
 ACTION_KINDS = ("attack", "ability", "reaction", "bonus", "legendary")
@@ -117,6 +122,7 @@ class NPC(TimestampMixin, Base):
     ac: Mapped[int | None] = mapped_column(Integer)
     hp_max: Mapped[int | None] = mapped_column(Integer)
     speed: Mapped[str | None] = mapped_column(String(100))
+    size: Mapped[str | None] = mapped_column(String(12))  # tiny … gargantuan
     str_score: Mapped[int | None] = mapped_column("str", Integer)
     dex_score: Mapped[int | None] = mapped_column("dex", Integer)
     con_score: Mapped[int | None] = mapped_column("con", Integer)
@@ -130,6 +136,12 @@ class NPC(TimestampMixin, Base):
     known_to_players: Mapped[bool] = mapped_column(default=False)
     public_name: Mapped[str | None] = mapped_column(String(200))
     public_description: Mapped[str | None] = mapped_column(Text)
+
+    # Stat-Vorlage: leere Stat-Felder und fehlende Aktionen kommen von dort (app.models.templates)
+    template_id: Mapped[int | None] = mapped_column(
+        ForeignKey("stat_templates.id", ondelete="SET NULL"), index=True
+    )
+    template: Mapped["StatTemplate | None"] = relationship(lazy="selectin")
 
     actions: Mapped[list["NPCAction"]] = relationship(
         cascade="all, delete-orphan", order_by="NPCAction.sort_order", lazy="selectin"

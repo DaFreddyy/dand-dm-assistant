@@ -1,6 +1,6 @@
-import { CheckCircle2, Clock, EyeOff, Heart, Minus, MonitorUp, NotebookPen, Plus, Shield, Eye, Swords } from 'lucide-react'
+import { CheckCircle2, Clock, EyeOff, Heart, Minus, MonitorUp, Moon, Music, NotebookPen, Plus, Shield, Eye, Sunrise, Swords } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import {
   QUEST_STATUS,
   type QuestStatus,
@@ -16,11 +16,15 @@ import {
 } from '@/api/adventures'
 import { type NPC, type PC, useNpcs, usePcs, useUpdatePc } from '@/api/entities'
 import { type GameSession, useCreateSession, useSessions, useUpdateSession } from '@/api/memory'
-import { openPresentationWindow, usePresent } from '@/api/world'
+import { openPresentationWindow, useLocations, usePresent } from '@/api/world'
 import { useCombat, useCombatActions } from '@/api/combat'
+import { useMusicLibrary } from '@/api/music'
+import { useLongRest } from '@/api/adventures'
 import { EncounterPanel } from '@/components/EncounterPanel'
 import { InitiativeTracker } from '@/components/InitiativeTracker'
+import { MusicQuickBar } from '@/components/music/MusicControls'
 import { Portrait } from '@/components/Portrait'
+import { PresentButton } from '@/components/PresentButton'
 import { RulePins } from '@/components/rules/RulePins'
 import { RichTextEditor, RichTextView } from '@/components/RichText'
 import { StatBlock } from '@/components/StatBlock'
@@ -28,8 +32,10 @@ import { ThreadList } from '@/components/ThreadList'
 import { Timeline } from '@/components/Timeline'
 import { Button, Input, Kbd, Label, Modal } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
+import { useSceneMusic } from '@/hooks/useSceneMusic'
 import { useTab } from '@/hooks/useTab'
-import { applyHp, formatBonus } from '@/lib/dnd'
+import { applyHp, formatBonus, hpConditionLabel, scaledHp } from '@/lib/dnd'
+import { music, useMusic } from '@/lib/music'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
 import { useCapture } from '@/stores/capture'
@@ -80,13 +86,21 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
   const [closeOpen, setCloseOpen] = useState(false)
   const { data: combat } = useCombat(cid)
   const combatActions = useCombatActions(cid, combat?.id ?? null)
+  const navigate = useNavigate()
   const startCombat = () =>
     combatActions.start.mutate(
       { session_id: session.id, scene_id: activeSceneId },
-      { onSuccess: () => toast(activeSceneId ? 'Kampf mit den Gegnern der Szene begonnen' : 'Kampf begonnen') },
+      {
+        onSuccess: (c) => {
+          toast(activeSceneId ? 'Kampf mit den Gegnern der Szene begonnen' : 'Kampf begonnen')
+          if (c?.map_id) navigate('/kampf') // Szene hat eine Battlemap → gleich auf die Kampfkarte
+        },
+      },
     )
+  // Alt+K: Kampf beginnen bzw. zur Kampfkarte
   useHotkey('alt+k', () => {
     if (!combat) startCombat()
+    else navigate('/kampf')
   })
   const party = pcs.filter((p) => (session.pc_ids ?? []).includes(p.id))
 
@@ -120,14 +134,26 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
           <Plus className="size-4" /> Neue Sitzung
         </Button>
         <div className="ml-auto flex flex-wrap gap-2">
-          {!combat && (
+          <RestButtons sessionId={session.id} />
+          {!combat ? (
             <Button onClick={startCombat} title="Anwesende Charaktere und Gegner der aktiven Szene in die Initiative">
               <Swords className="size-4" /> Kampf <Kbd>Alt K</Kbd>
+            </Button>
+          ) : (
+            <Button onClick={() => navigate('/kampf')} title="Battlemap mit Figuren">
+              <Swords className="size-4" /> Kampfkarte <Kbd>Alt K</Kbd>
             </Button>
           )}
           <Button onClick={() => openCapture({ session_id: session.id })}>
             <NotebookPen className="size-4" /> Begegnung <Kbd>Alt I</Kbd>
           </Button>
+          <PresentButton
+            size="md"
+            body={{ mode: 'quests', campaign_id: cid }}
+            label="Quests zeigen"
+            shownLabel="Quests ausblenden"
+            toastText="Aktive Quests werden gezeigt"
+          />
           <Button onClick={() => present.mutate({ mode: 'blank' }, { onSuccess: () => toast('Schwarzbild') })} title="Alt+B">
             <EyeOff className="size-4" /> Schwarzbild
           </Button>
@@ -160,6 +186,7 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
       <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
         <ActiveScene sceneId={activeSceneId} onSelect={setActiveSceneId} />
         <div className="space-y-4">
+          <MusicQuickBar />
           <RulePins sceneId={activeSceneId} />
           <QuickNotes session={session} />
           <section>
@@ -254,6 +281,7 @@ function ActiveScene({ sceneId, onSelect }: { sceneId: number | null; onSelect: 
   const cid = useApp((s) => s.campaignId)!
   const { data: planned = [] } = useCampaignScenes(cid, 'planned')
   const { data: scene } = useScene(sceneId)
+  useSceneMusic(sceneId === null ? undefined : scene)
   const options = scene && !planned.some((s) => s.id === scene.id) ? [scene, ...planned] : planned
 
   return (
@@ -283,16 +311,39 @@ function ActiveScene({ sceneId, onSelect }: { sceneId: number | null; onSelect: 
   )
 }
 
+function SceneMusicButton({ mood: name }: { mood: string }) {
+  const { data: lib } = useMusicLibrary()
+  const toast = useToasts((s) => s.show)
+  const { mood, playing } = useMusic()
+  const entry = lib?.moods.find((m) => m.name === name)
+  const active = mood === name && playing
+  return (
+    <Button
+      size="sm"
+      disabled={!entry?.tracks.length}
+      title={entry?.tracks.length ? 'Stimmungsmusik der Szene' : `Ordner „${name}“ fehlt oder ist leer`}
+      onClick={() => {
+        if (active) music.pause()
+        else if (entry && music.playMood(entry)) toast(`Musik: ${name}`, undefined, 2500)
+      }}
+    >
+      <Music className="size-4" /> {active ? `${name} pausieren` : name}
+    </Button>
+  )
+}
+
 function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
   const cid = useApp((s) => s.campaignId)!
   const { data: npcs = [] } = useNpcs(cid)
+  const { data: locations = [] } = useLocations(cid)
+  const sceneLocation = locations.find((l) => l.id === scene.location_id)
   const update = useUpdateScene(scene.id)
   const present = usePresent()
   const toast = useToasts((s) => s.show)
   const npcById = new Map(npcs.map((n) => [n.id, n]))
   const parts = (scene.participants ?? []).flatMap((p) => {
     const npc = npcById.get(p.npc_id)
-    return npc ? [{ npc, count: p.count ?? 1, role: p.role ?? 'enemy' }] : []
+    return npc ? [{ npc, count: p.count ?? 1, role: p.role ?? 'enemy', hp_percent: p.hp_percent ?? 100 }] : []
   })
   const enemies = parts.filter((p) => p.role === 'enemy')
 
@@ -302,10 +353,18 @@ function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
         <Link to={`/szenen/${scene.id}`} className="inline-flex h-8 items-center px-2 text-sm text-accent hover:underline">
           Szene öffnen
         </Link>
+        {scene.music_mood && <SceneMusicButton mood={scene.music_mood} />}
         {scene.map_id && (
           <Button size="sm" onClick={() => present.mutate({ mode: 'map', map_id: scene.map_id! }, { onSuccess: () => toast('Karte wird gezeigt') })}>
             <MonitorUp className="size-4" /> Karte zeigen
           </Button>
+        )}
+        {sceneLocation?.read_aloud?.trim() && (
+          <PresentButton
+            body={{ mode: 'read_aloud', location_id: sceneLocation.id }}
+            label="Vorlesetext zeigen"
+            toastText={`Vorlesetext „${sceneLocation.name}“ wird gezeigt`}
+          />
         )}
         <Button
           size="sm"
@@ -323,15 +382,16 @@ function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
       )}
       {enemies.length > 0 && <EncounterPanel enemies={enemies} />}
       <div className="grid gap-3 2xl:grid-cols-2">
-        {parts.map(({ npc, count, role }) => (
-          <NpcQuick key={npc.id} npc={npc} count={count} role={role} />
+        {parts.map(({ npc, count, role, hp_percent }) => (
+          <NpcQuick key={npc.id} npc={npc} count={count} role={role} hpPercent={hp_percent} />
         ))}
       </div>
     </div>
   )
 }
 
-function NpcQuick({ npc, count, role }: { npc: NPC; count: number; role: string }) {
+function NpcQuick({ npc, count, role, hpPercent }: { npc: NPC; count: number; role: string; hpPercent: number }) {
+  const hp = scaledHp(npc.hp_max, hpPercent)
   return (
     <details className="rounded-md border border-border p-2" open={role === 'enemy'}>
       <summary className="flex cursor-pointer items-center gap-2 text-sm">
@@ -339,11 +399,15 @@ function NpcQuick({ npc, count, role }: { npc: NPC; count: number; role: string 
         <span className="flex-1 truncate font-medium">
           {npc.name} {count > 1 && <span className="text-muted">×{count}</span>}
         </span>
+        {hpPercent !== 100 && (
+          <span className={hpPercent < 100 ? 'text-xs text-amber-500' : 'text-xs text-accent'}>{hpConditionLabel(hpPercent)}</span>
+        )}
         <span className="text-xs text-muted tabular-nums">
-          RK {npc.ac ?? '–'} · TP {npc.hp_max ?? '–'}
+          RK {npc.ac ?? '–'} · TP {hp && hpPercent !== 100 ? `${hp.current}/${hp.max}` : (npc.hp_max ?? '–')}
         </span>
       </summary>
-      <div className="mt-2">
+      <div className="mt-2 space-y-2">
+        <PresentButton body={{ mode: 'portrait', npc_id: npc.id }} label="Porträt zeigen" toastText="Porträt wird gezeigt" />
         {role === 'enemy' ? (
           <StatBlock npc={npc} />
         ) : (
@@ -510,5 +574,52 @@ function CloseSessionForm({ session, activeSceneId, onDone }: { session: GameSes
         </Button>
       </div>
     </div>
+  )
+}
+
+/** Rast für die anwesenden SC. Lange Rast schreibt TP (mit Rückfrage), kurze Rast ist nur ein Hinweis. */
+export function RestButtons({ sessionId }: { sessionId: number }) {
+  const longRest = useLongRest(sessionId)
+  const toast = useToasts((s) => s.show)
+  const [confirm, setConfirm] = useState(false)
+  return (
+    <>
+      <Button
+        variant="ghost"
+        title="Kurze Rast (1 Stunde): Hinweis auf Trefferwürfel"
+        onClick={() =>
+          toast('Kurze Rast: Jeder SC kann Trefferwürfel ausgeben – je Würfel W + KO-Modifikator TP. Trefferwürfel auf den Charakterbögen abhaken.', undefined, 10_000)
+        }
+      >
+        <Sunrise className="size-4" /> Kurze Rast
+      </Button>
+      <Button
+        variant={confirm ? 'primary' : 'ghost'}
+        disabled={longRest.isPending}
+        onBlur={() => setConfirm(false)}
+        title="Lange Rast (8 Stunden): TP der anwesenden SC voll, temporäre TP weg"
+        onClick={() => {
+          if (!confirm) {
+            setConfirm(true)
+            return
+          }
+          setConfirm(false)
+          longRest.mutate(undefined, {
+            onSuccess: (r) => {
+              const names = r.pcs.map((p) => p.name).join(', ')
+              toast(
+                r.pcs.length
+                  ? `Lange Rast: TP voll für ${names}. Erschöpfung −1, Zauberplätze und Trefferwürfel auf den Bögen anpassen.`
+                  : 'Lange Rast: Keine anwesenden Charaktere in dieser Sitzung.',
+                undefined,
+                10_000,
+              )
+            },
+          })
+        }}
+      >
+        <Moon className="size-4" /> {confirm ? 'Wirklich? TP aller Anwesenden auffüllen' : 'Lange Rast'}
+      </Button>
+    </>
   )
 }

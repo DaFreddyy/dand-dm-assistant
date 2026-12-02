@@ -13,22 +13,27 @@ import {
   Swords,
   Trash2,
   X,
+  Zap,
 } from 'lucide-react'
-import { type KeyboardEvent, useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { type Combat, type Combatant, useCombatActions } from '@/api/combat'
-import { useNpcs, usePcs } from '@/api/entities'
+import { useNpcs, usePcs, useUpdateNpc } from '@/api/entities'
 import { Portrait } from '@/components/Portrait'
 import { Button, Kbd } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
+import { CONCENTRATION, DEATH_SAVE_RULE, damagePatch, deathSaveResult, deathState, isDying } from '@/lib/combatRules'
 import { applyHp, formatBonus } from '@/lib/dnd'
 import { cn } from '@/lib/utils'
 import { otherLang } from '@/rules/rulebook'
 import { useRulebooks } from '@/rules/useRulebooks'
 import { useApp } from '@/stores/app'
 import { useRules } from '@/stores/rules'
+import { useCombatNotices } from '@/stores/combatNotices'
+import { useDice } from '@/stores/dice'
 import { useToasts } from '@/stores/toast'
 
-const CONCENTRATION = 'srd521:rule/concentration'
 
 /** Zustände (aus dem Regelwerk) + Konzentration, in der aktuellen Regelsprache */
 function useConditionOptions() {
@@ -55,7 +60,16 @@ function useRuleTitle() {
  * Initiative-Tracker im Sitzungsmodus. Tastatur: Alt+→ nächster Zug, Alt+← zurück;
  * im Initiativefeld springt Enter zum nächsten Teilnehmer.
  */
-export function InitiativeTracker({ combat }: { combat: Combat }) {
+export function InitiativeTracker({
+  combat,
+  selectedId,
+  onSelect,
+}: {
+  combat: Combat
+  /** Kampfkarte: ausgewählte Figur hervorheben, Klick auf den Namen wählt aus */
+  selectedId?: number | null
+  onSelect?: (id: number) => void
+}) {
   const cid = useApp((s) => s.campaignId)
   const actions = useCombatActions(cid, combat.id)
   const toast = useToasts((s) => s.show)
@@ -64,6 +78,11 @@ export function InitiativeTracker({ combat }: { combat: Combat }) {
   const started = combat.current_id !== null
   const missing = combat.combatants.filter((c) => c.initiative === null && c.kind !== 'pc').length
 
+  useEffect(() => {
+    if (selectedId == null) return
+    document.querySelector(`[data-combatant-id="${selectedId}"]`)?.scrollIntoView?.({ block: 'nearest' })
+  }, [selectedId])
+
   useHotkey('alt+arrowright', () => actions.next.mutate(undefined))
   useHotkey('alt+arrowleft', () => actions.prev.mutate(undefined))
 
@@ -71,6 +90,18 @@ export function InitiativeTracker({ combat }: { combat: Combat }) {
     const ids = combat.combatants.map((c) => c.id)
     const next = ids[ids.indexOf(afterId) + 1]
     if (next) iniRefs.current.get(next)?.focus()
+  }
+
+  const allNotices = useCombatNotices((s) => s.notices)
+  const notices = allNotices.filter((n) => combat.combatants.some((c) => c.id === n.combatantId))
+  const addNotice = useCombatNotices((s) => s.add)
+  const dismissNotice = useCombatNotices((s) => s.dismiss)
+  const openRule = useRules((s) => s.openRule)
+
+  function damage(c: Combatant, amount: number) {
+    const { patch, concentrationDc } = damagePatch(c, amount)
+    actions.update.mutate({ id: c.id, body: patch })
+    if (concentrationDc !== null) addNotice({ combatantId: c.id, name: c.name, dc: concentrationDc })
   }
 
   function remove(c: Combatant) {
@@ -122,18 +153,55 @@ export function InitiativeTracker({ combat }: { combat: Combat }) {
         </div>
       </header>
 
+      {notices.length > 0 && (
+        <ul aria-label="Konzentration" className="space-y-1">
+          {notices.map((n) => {
+            const c = combat.combatants.find((x) => x.id === n.combatantId)
+            return (
+              <li key={n.id} className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/60 bg-amber-500/10 px-2 py-1 text-xs">
+                <span>
+                  <strong>{n.name}</strong>:{' '}
+                  <button className="underline decoration-dotted" onClick={() => openRule(CONCENTRATION)}>
+                    Konzentration
+                  </button>{' '}
+                  – SG {n.dc} Konstitutions-Rettungswurf
+                </span>
+                <span className="ml-auto flex gap-1">
+                  <Button size="sm" variant="ghost" onClick={() => dismissNotice(n.id)}>
+                    gehalten
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      if (c) actions.update.mutate({ id: c.id, body: { conditions: (c.conditions ?? []).filter((x) => x !== CONCENTRATION) } })
+                      dismissNotice(n.id)
+                    }}
+                  >
+                    verloren
+                  </Button>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
       <ol className="space-y-1.5">
         {combat.combatants.map((c) => (
           <CombatantRow
             key={c.id}
             c={c}
             current={c.id === combat.current_id}
+            selected={c.id === selectedId}
+            onSelect={onSelect ? () => onSelect(c.id) : undefined}
             iniRef={(el) => {
               if (el) iniRefs.current.set(c.id, el)
               else iniRefs.current.delete(c.id)
             }}
             onIniDone={() => focusNextIni(c.id)}
             onChange={(body) => actions.update.mutate({ id: c.id, body })}
+            onDamage={(n) => damage(c, n)}
             onRemove={() => remove(c)}
           />
         ))}
@@ -146,16 +214,22 @@ export function InitiativeTracker({ combat }: { combat: Combat }) {
 function CombatantRow({
   c,
   current,
+  selected = false,
+  onSelect,
   iniRef,
   onIniDone,
   onChange,
+  onDamage,
   onRemove,
 }: {
   c: Combatant
   current: boolean
+  selected?: boolean
+  onSelect?: () => void
   iniRef: (el: HTMLInputElement | null) => void
   onIniDone: () => void
   onChange: (body: Parameters<ReturnType<typeof useCombatActions>['update']['mutate']>[0]['body']) => void
+  onDamage: (amount: number) => void
   onRemove: () => void
 }) {
   const [ini, setIni] = useState(c.initiative?.toString() ?? '')
@@ -173,6 +247,7 @@ function CombatantRow({
   const temp = c.hp_temp ?? 0
   const ratio = max ? Math.max(0, Math.min(1, cur / max)) : 0
   const defeated = max > 0 && cur <= 0
+  const sheet = sheetLink(c)
 
   function saveIni() {
     const n = ini.trim() === '' ? null : Number.parseInt(ini, 10)
@@ -182,7 +257,8 @@ function CombatantRow({
   function hp(kind: 'damage' | 'heal') {
     const n = Number.parseInt(amount, 10)
     if (!n || n < 0) return
-    onChange(applyHp({ current: cur, max, temp }, n, kind))
+    if (kind === 'damage') onDamage(n)
+    else onChange(applyHp({ current: cur, max, temp }, n, kind))
     setAmount('')
   }
 
@@ -196,9 +272,12 @@ function CombatantRow({
   return (
     <li
       aria-current={current ? 'true' : undefined}
+      aria-selected={onSelect ? selected : undefined}
+      data-combatant-id={c.id}
       className={cn(
         'flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border px-2 py-1.5',
         current ? 'border-accent bg-accent/10 shadow-[inset_4px_0_0_var(--accent)]' : 'border-border',
+        selected && 'ring-2 ring-sky-400',
         defeated && 'opacity-50',
       )}
     >
@@ -217,9 +296,16 @@ function CombatantRow({
       <Portrait mediaId={c.portrait_media_id} name={c.name} className="size-7 rounded-full text-[10px]" />
       <div className="min-w-32 flex-1">
         <div className={cn('truncate text-sm font-medium', defeated && 'line-through')}>
-          {c.name}
+          {onSelect ? (
+            <button onClick={onSelect} className="hover:underline" title="Auf der Karte zeigen">
+              {c.name}
+            </button>
+          ) : (
+            c.name
+          )}
           {c.kind === 'pc' && <span className="ml-1.5 text-[10px] font-semibold text-accent">SC</span>}
         </div>
+        <PlayerNameHint c={c} />
         {(c.conditions ?? []).length > 0 && (
           <div className="mt-0.5 flex flex-wrap gap-1">
             {(c.conditions ?? []).map((id) => (
@@ -254,21 +340,36 @@ function CombatantRow({
             </option>
           ))}
       </select>
-      <span className="inline-flex w-10 items-center gap-1 text-xs text-muted tabular-nums" title="Rüstungsklasse">
+      <span
+        className="inline-flex w-10 items-center gap-1 text-xs text-muted tabular-nums"
+        title={c.ac === null && sheet ? `Rüstungsklasse fehlt – ${sheet.label} eintragen` : 'Rüstungsklasse'}
+      >
         <Shield className="size-3" /> {c.ac ?? '–'}
       </span>
       <div className="w-28">
-        <div className="text-sm tabular-nums">
-          <span className="font-semibold">{max ? cur : '–'}</span>
-          <span className="text-xs text-muted"> / {max || '–'}</span>
-          {temp > 0 && <span className="ml-1 text-xs text-sky-700 dark:text-sky-300">+{temp}</span>}
-        </div>
-        <div className="h-1 overflow-hidden rounded bg-panel-2">
-          <div
-            className={ratio > 0.5 ? 'h-full bg-success' : ratio > 0.25 ? 'h-full bg-amber-500' : 'h-full bg-danger'}
-            style={{ width: `${ratio * 100}%` }}
-          />
-        </div>
+        {max ? (
+          <>
+            <div className="text-sm tabular-nums">
+              <span className="font-semibold">{cur}</span>
+              <span className="text-xs text-muted"> / {max}</span>
+              {temp > 0 && <span className="ml-1 text-xs text-sky-700 dark:text-sky-300">+{temp}</span>}
+            </div>
+            <div className="h-1 overflow-hidden rounded bg-panel-2">
+              <div
+                className={ratio > 0.5 ? 'h-full bg-success' : ratio > 0.25 ? 'h-full bg-amber-500' : 'h-full bg-danger'}
+                style={{ width: `${ratio * 100}%` }}
+              />
+            </div>
+          </>
+        ) : sheet ? (
+          <Link to={sheet.to} className="block text-xs leading-tight text-muted hover:text-fg hover:underline">
+            TP {sheet.label} eintragen
+          </Link>
+        ) : (
+          <span className="text-xs text-muted" title="Für diesen Teilnehmer sind keine Trefferpunkte erfasst">
+            Keine TP erfasst
+          </span>
+        )}
       </div>
       <div className="flex gap-1">
         <input
@@ -292,6 +393,16 @@ function CombatantRow({
         <Button
           size="icon"
           variant="ghost"
+          onClick={() => onChange({ reaction_used: !c.reaction_used })}
+          aria-pressed={c.reaction_used}
+          aria-label={c.reaction_used ? `Reaktion von ${c.name} verbraucht` : `Reaktion von ${c.name} verfügbar`}
+          title={c.reaction_used ? 'Reaktion verbraucht – kommt zu Beginn des eigenen Zugs zurück' : 'Reaktion verfügbar – klicken, wenn genutzt'}
+        >
+          <Zap className={cn('size-3.5', c.reaction_used ? 'text-muted opacity-40' : 'text-amber-400')} />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
           onClick={() => onChange({ hidden: !c.hidden })}
           aria-label={c.hidden ? `${c.name} den Spielern zeigen` : `${c.name} vor den Spielern verbergen`}
           title={c.hidden ? 'Für Spieler verborgen' : 'Für Spieler sichtbar'}
@@ -302,7 +413,57 @@ function CombatantRow({
           <Trash2 className="size-3.5" />
         </Button>
       </div>
+      {isDying(c) && <DeathSaves c={c} onChange={onChange} />}
+      {c.legendary_max ? <Legendary c={c} onChange={onChange} /> : null}
     </li>
+  )
+}
+
+/** Wo fehlende TP/RK nachgetragen werden: Charakterbogen (SC) bzw. Stat-Block (NPC) */
+function sheetLink(c: Combatant): { to: string; label: string } | null {
+  if (c.kind === 'pc' && c.pc_id) return { to: `/spieler/${c.pc_id}#werte`, label: 'im Charakterbogen' }
+  if (c.kind === 'npc' && c.npc_id) return { to: `/npcs/${c.npc_id}#werte`, label: 'im Stat-Block' }
+  return null
+}
+
+/**
+ * Zeigt, unter welchem Namen die Spieler einen NPC sehen. Ist der Name verborgen
+ * („Unbekannte Gestalt“), lässt sich der NPC hier direkt als bekannt oder Gegnertyp markieren.
+ */
+function PlayerNameHint({ c }: { c: Combatant }) {
+  const qc = useQueryClient()
+  const update = useUpdateNpc(c.npc_id ?? 0)
+  if (c.kind !== 'npc' || !c.npc_id) return null
+  if (c.name_visible_to_players && c.player_name === c.name) return null
+
+  function mark(body: { known_to_players: true } | { is_generic: true }) {
+    update.mutate(body, { onSuccess: () => void qc.invalidateQueries({ queryKey: ['combat'] }) })
+  }
+
+  return (
+    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted">
+      <span title="So erscheint der Teilnehmer in der Spieleransicht (F9)">Spieler sehen: „{c.player_name}“</span>
+      {!c.name_visible_to_players && (
+        <>
+          <button
+            onClick={() => mark({ known_to_players: true })}
+            disabled={update.isPending}
+            className="rounded border border-border px-1 hover:border-accent hover:text-fg"
+            title="Die Gruppe kennt diesen NPC – Spieler sehen seinen (öffentlichen) Namen"
+          >
+            als bekannt markieren
+          </button>
+          <button
+            onClick={() => mark({ is_generic: true })}
+            disabled={update.isPending}
+            className="rounded border border-border px-1 hover:border-accent hover:text-fg"
+            title="Gegnertyp (z. B. Goblin, Wache) – Spieler sehen den Namen im Tracker"
+          >
+            als Gegnertyp
+          </button>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -370,6 +531,75 @@ function AddCombatant({
           ))}
         </ul>
       )}
+    </div>
+  )
+}
+
+type RowChange = (body: Parameters<ReturnType<typeof useCombatActions>['update']['mutate']>[0]['body']) => void
+
+function Pips({ count, filled, label, color, onSet }: { count: number; filled: number; label: string; color: string; onSet: (n: number) => void }) {
+  return (
+    <span className="inline-flex gap-0.5" role="group" aria-label={label}>
+      {Array.from({ length: count }, (_, i) => (
+        <button
+          key={i}
+          aria-label={`${label} ${i + 1}`}
+          aria-pressed={i < filled}
+          onClick={() => onSet(i < filled && i === filled - 1 ? i : i + 1)}
+          className={cn('size-3.5 rounded-full border', i < filled ? color : 'border-border bg-transparent')}
+        />
+      ))}
+    </span>
+  )
+}
+
+/** SC auf 0 TP: Erfolge/Fehlschläge (je 3), W20-Wurf mit Auswertung nach Regeln 2024. */
+function DeathSaves({ c, onChange }: { c: Combatant; onChange: RowChange }) {
+  const rollDice = useDice((s) => s.roll)
+  const toast = useToasts((s) => s.show)
+  const openRule = useRules((s) => s.openRule)
+  const state = deathState(c)
+  return (
+    <div className="flex w-full flex-wrap items-center gap-3 pl-14 text-xs" aria-label={`Todesrettungswürfe ${c.name}`}>
+      <button className="font-semibold underline decoration-dotted" onClick={() => openRule(DEATH_SAVE_RULE)}>
+        Todesrettung
+      </button>
+      <span className="flex items-center gap-1 text-success">
+        ✓ <Pips count={3} filled={c.death_successes} label="Erfolg" color="border-success bg-success" onSet={(n) => onChange({ death_successes: n })} />
+      </span>
+      <span className="flex items-center gap-1 text-danger">
+        ✗ <Pips count={3} filled={c.death_failures} label="Fehlschlag" color="border-danger bg-danger" onSet={(n) => onChange({ death_failures: n })} />
+      </span>
+      {state === 'dying' ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            const r = rollDice('1W20', `${c.name} – Todesrettungswurf`, { mode: 'normal' })
+            const result = deathSaveResult(c, r.total)
+            onChange(result.patch)
+            toast(`${c.name}: ${r.total} – ${result.text}`)
+          }}
+        >
+          <Dices className="size-3.5" /> W20
+        </Button>
+      ) : (
+        <span className={cn('font-semibold', state === 'dead' ? 'text-danger' : 'text-success')}>{state === 'dead' ? 'tot' : 'stabil'}</span>
+      )}
+    </div>
+  )
+}
+
+/** Legendäre Aktionen: Einsätze abhaken; zu Beginn des eigenen Zugs wieder voll. */
+function Legendary({ c, onChange }: { c: Combatant; onChange: RowChange }) {
+  const max = c.legendary_max ?? 0
+  return (
+    <div className="flex w-full items-center gap-2 pl-14 text-xs">
+      <span className="font-semibold">Legendär</span>
+      <Pips count={max} filled={c.legendary_used} label="Legendäre Aktion" color="border-accent bg-accent" onSet={(n) => onChange({ legendary_used: n })} />
+      <span className="text-muted">
+        {max - c.legendary_used} von {max} übrig
+      </span>
     </div>
   )
 }

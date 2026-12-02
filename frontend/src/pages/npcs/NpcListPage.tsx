@@ -1,10 +1,13 @@
-import { Users } from 'lucide-react'
+import { LayoutTemplate, Users } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { type NPC, useCreateNpc, useFactions, useNpcs } from '@/api/entities'
 import { Badge } from '@/components/EntityHeader'
 import { EmptyState, ListLayout } from '@/components/ListLayout'
 import { Portrait } from '@/components/Portrait'
+import { TemplatePalette } from '@/components/TemplateDnD'
+import { useApplyTemplate, useTemplateDrop } from '@/hooks/useTemplateDrop'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
 import { useTab } from '@/hooks/useTab'
@@ -43,6 +46,7 @@ export function NpcListPage() {
   useHotkey('alt+n', onCreate)
 
   const hasFilter = Boolean(q || status || factionId !== '')
+  const [palette, setPalette] = useState(true)
 
   return (
     <ListLayout
@@ -77,6 +81,14 @@ export function NpcListPage() {
               ))}
             </select>
           )}
+          <Button
+            variant={palette ? 'secondary' : 'ghost'}
+            onClick={() => setPalette((p) => !p)}
+            title="Vorlagen einblenden und auf NPCs ziehen"
+            aria-pressed={palette}
+          >
+            <LayoutTemplate className="size-4" /> Vorlagen
+          </Button>
         </>
       }
       empty={
@@ -89,33 +101,44 @@ export function NpcListPage() {
         )
       }
     >
-      {npcs.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted">Keine NPCs für diesen Filter.</p>
-      ) : (
-        <div className="overflow-hidden rounded-lg border border-border">
-          {npcs.map((npc) => (
-            <NpcRow key={npc.id} npc={npc} faction={npc.faction_id ? factionName.get(npc.faction_id) : undefined} />
-          ))}
-        </div>
-      )}
+      <div className={cn('grid gap-6', palette && 'lg:grid-cols-[1fr_240px]')}>
+        {npcs.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted">Keine NPCs für diesen Filter.</p>
+        ) : (
+          <div className="self-start overflow-hidden rounded-lg border border-border">
+            {npcs.map((npc) => (
+              <NpcRow key={npc.id} npc={npc} faction={npc.faction_id ? factionName.get(npc.faction_id) : undefined} />
+            ))}
+          </div>
+        )}
+        {palette && <TemplatePalette className="lg:sticky lg:top-4 lg:self-start" />}
+      </div>
     </ListLayout>
   )
 }
 
 function NpcRow({ npc, faction }: { npc: NPC; faction?: string }) {
   const status = NPC_STATUS[npc.status ?? 'alive']
+  const apply = useApplyTemplate()
+  const drop = useTemplateDrop((id) => void apply(npc, id))
   return (
     <Link
       to={`/npcs/${npc.id}`}
-      className="flex items-center gap-4 border-b border-border bg-panel px-4 py-3 last:border-b-0 hover:bg-panel-2"
+      {...drop.props}
+      className={cn(
+        'flex items-center gap-4 border-b border-border bg-panel px-4 py-3 last:border-b-0 hover:bg-panel-2',
+        drop.over && 'bg-accent/10 outline-2 -outline-offset-2 outline-accent outline-dashed',
+      )}
     >
       <Portrait mediaId={npc.portrait_media_id} name={npc.name} className="size-11 rounded-full text-sm" />
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">
           {npc.name}
-          {npc.is_generic && <span className="ml-2 text-xs text-muted">(Vorlage)</span>}
+          {npc.is_generic && <span className="ml-2 text-xs text-muted">(Gegnertyp)</span>}
         </div>
-        <div className="truncate text-xs text-muted">{[npc.title, faction].filter(Boolean).join(' · ') || '—'}</div>
+        <div className="truncate text-xs text-muted">
+          {[npc.title, faction, npc.template_name && `Vorlage: ${npc.template_name}`].filter(Boolean).join(' · ') || '—'}
+        </div>
       </div>
       <div className="hidden text-xs text-muted tabular-nums sm:block">
         {npc.ac != null && <>RK {npc.ac}</>}

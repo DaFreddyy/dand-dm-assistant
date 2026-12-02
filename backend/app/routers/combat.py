@@ -2,13 +2,16 @@
 
 GET    /api/campaigns/{cid}/combat          laufender Kampf (oder null)
 POST   /api/campaigns/{cid}/combat          Kampf beginnen (SC + Gegner der Szene)
-PATCH  /api/combats/{id}                    Runde, Zug, Spieleransicht
+PATCH  /api/combats/{id}                    Runde, Zug, Spieleransicht, Battlemap
 POST   /api/combats/{id}/next | prev        Zugwechsel
 POST   /api/combats/{id}/roll               fehlende Initiative der NPCs würfeln
 POST   /api/combats/{id}/end                Kampf beenden
 POST   /api/combats/{id}/combatants         Teilnehmer hinzufügen
-PATCH  /api/combatants/{id}                 Initiative, TP, Zustände …
+PATCH  /api/combatants/{id}                 Initiative, TP, Zustände, Position/Größe …
 DELETE /api/combatants/{id}  (+ /restore)   entfernen (Papierkorb)
+POST   /api/combats/{id}/areas              Wirkungsbereich anlegen
+PATCH  /api/combat-areas/{id}               verschieben, drehen, Größe …
+DELETE /api/combat-areas/{id}  (+ /restore) entfernen (Papierkorb)
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -16,9 +19,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.models import NPC, PC, Combat, Combatant, GameSession, Scene, SceneNPC
+from app.models import NPC, PC, Combat, Combatant, CombatArea, GameMap, GameSession, Scene, SceneNPC
+from app.models.templates import effective_actions, stat
 from app.routers.campaigns import get_campaign_or_404
-from app.schemas import CombatantIn, CombatantPatch, CombatOut, CombatPatch, CombatStart
+from app.schemas import (
+    CombatantIn,
+    CombatantPatch,
+    CombatAreaFields,
+    CombatAreaPatch,
+    CombatOut,
+    CombatPatch,
+    CombatStart,
+)
 from app.services import combat as svc
 from app.services import crud
 
@@ -49,17 +61,35 @@ def _pc_combatant(pc: PC) -> Combatant:
     )
 
 
-def _npc_combatants(npc: NPC, count: int) -> list[Combatant]:
+def _kind(action) -> str | None:
+    """Aktion als Modell oder dict (Aktionen aus der Vorlage)."""
+    return action.get("kind") if isinstance(action, dict) else action.kind
+
+
+def _npc_combatants(npc: NPC, count: int, hp_percent: int = 100) -> list[Combatant]:
+    """Werte inkl. Stat-Vorlage. hp_percent < 100 (z. B. „Verletzt“) senkt die aktuellen TP,
+    > 100 (z. B. „Elite“) erhöht das Maximum."""
+    hp_max = stat(npc, "hp_max")
+    hp_current = hp_max
+    if hp_max is not None and hp_percent != 100:
+        scaled = max(1, (hp_max * hp_percent + 50) // 100)  # kaufmännisch gerundet wie im Frontend
+        if hp_percent > 100:
+            hp_max = scaled
+        hp_current = scaled
+    legendary = any(_kind(a) == "legendary" for a in effective_actions(npc))
     return [
         Combatant(
             kind="npc",
             npc_id=npc.id,
             npc=npc,
             name=f"{npc.name} {i + 1}" if count > 1 else npc.name,
-            initiative_bonus=svc.modifier(npc.dex_score),
-            hp_current=npc.hp_max,
-            hp_max=npc.hp_max,
-            ac=npc.ac,
+            initiative_bonus=svc.modifier(stat(npc, "dex_score")),
+            hp_current=hp_current,
+            hp_max=hp_max,
+            ac=stat(npc, "ac"),
+            size=stat(npc, "size") or "medium",
+            # Regeln 2024: legendäre Kreaturen haben in der Regel 3 Einsätze pro Runde
+            legendary_max=3 if legendary else None,
         )
         for i in range(count)
     ]
@@ -100,12 +130,16 @@ def start_combat(
     if body.scene_id is not None:
         scene = session.get(Scene, body.scene_id)
         _same_campaign(scene, campaign_id, "Szene")
+        if scene.map_id is not None:
+            scene_map = session.get(GameMap, scene.map_id)
+            if scene_map is not None and scene_map.deleted_at is None:
+                combat.map_id = scene_map.id
         parts = session.scalars(select(SceneNPC).where(SceneNPC.scene_id == scene.id))
         for part in parts:
             npc = session.get(NPC, part.npc_id)
             if npc is None or npc.deleted_at is not None or part.role not in ("enemy", "ally"):
                 continue
-            combat.combatants.extend(_npc_combatants(npc, part.count))
+            combat.combatants.extend(_npc_combatants(npc, part.count, part.hp_percent))
     session.add(combat)
     session.commit()
     return svc.to_out(combat)
@@ -132,6 +166,8 @@ def update_combat(
         del values["round"]
     if "shown_to_players" in values and values["shown_to_players"] is None:
         del values["shown_to_players"]
+    if values.get("map_id") is not None:
+        _same_campaign(session.get(GameMap, values["map_id"]), combat.campaign_id, "Karte")
     crud.apply(combat, values)
     session.commit()
     return svc.to_out(combat)
@@ -204,8 +240,25 @@ def update_combatant(
     c = crud.get_or_404(session, Combatant, combatant_id)
     combat = _combat(session, c.combat_id)
     values = crud.patch_values(
-        body, {"name", "initiative_bonus", "hp_temp", "conditions", "hidden"}
+        body,
+        {
+            "name",
+            "initiative_bonus",
+            "hp_temp",
+            "conditions",
+            "hidden",
+            "size",
+            "death_successes",
+            "death_failures",
+            "legendary_used",
+            "reaction_used",
+        },
     )
+    if "col" in values or "row" in values:
+        col, row = values.get("col", c.col), values.get("row", c.row)
+        if col is None or row is None:  # halb gesetzt = von der Karte nehmen
+            col = row = None
+        values["col"], values["row"] = col, row
     if c.kind == "pc" and c.pc is not None:
         # TP und RK eines Spielercharakters gehören zum Charakter (eine Quelle für alle Ansichten)
         for field in ("hp_current", "hp_max", "hp_temp", "ac"):
@@ -216,6 +269,10 @@ def update_combatant(
         if maximum is not None:
             values["hp_current"] = min(values["hp_current"], maximum)
     crud.apply(c, values)
+    # wieder über 0 TP (Heilung) → Todesrettungswürfe zurücksetzen
+    current, _, _ = svc.hp(c)
+    if current is not None and current > 0:
+        c.death_successes = c.death_failures = 0
     session.commit()
     session.refresh(combat)
     return svc.to_out(combat)
@@ -239,5 +296,53 @@ def restore_combatant(combatant_id: int, session: Session = Depends(get_session)
     c = crud.get_or_404(session, Combatant, combatant_id, deleted=True)
     combat = _combat(session, c.combat_id)
     crud.restore(session, c)
+    session.refresh(combat)
+    return svc.to_out(combat)
+
+
+# ---------------------------------------------------------------- Wirkungsbereiche
+
+
+@router.post("/api/combats/{combat_id}/areas", response_model=CombatOut)
+def add_area(
+    combat_id: int, body: CombatAreaFields, session: Session = Depends(get_session)
+) -> CombatOut:
+    combat = _combat(session, combat_id)
+    combat.areas.append(CombatArea(**body.model_dump()))
+    session.commit()
+    return svc.to_out(combat)
+
+
+@router.patch("/api/combat-areas/{area_id}", response_model=CombatOut)
+def update_area(
+    area_id: int, body: CombatAreaPatch, session: Session = Depends(get_session)
+) -> CombatOut:
+    area = crud.get_or_404(session, CombatArea, area_id)
+    combat = _combat(session, area.combat_id)
+    crud.apply(
+        area,
+        crud.patch_values(
+            body, {"origin_x", "origin_y", "direction", "size_m", "width_m", "hidden"}
+        ),
+    )
+    session.commit()
+    session.refresh(combat)
+    return svc.to_out(combat)
+
+
+@router.delete("/api/combat-areas/{area_id}", response_model=CombatOut)
+def remove_area(area_id: int, session: Session = Depends(get_session)) -> CombatOut:
+    area = crud.get_or_404(session, CombatArea, area_id)
+    combat = _combat(session, area.combat_id)
+    crud.soft_delete(session, area)
+    session.refresh(combat)
+    return svc.to_out(combat)
+
+
+@router.post("/api/combat-areas/{area_id}/restore", response_model=CombatOut)
+def restore_area(area_id: int, session: Session = Depends(get_session)) -> CombatOut:
+    area = crud.get_or_404(session, CombatArea, area_id, deleted=True)
+    combat = _combat(session, area.combat_id)
+    crud.restore(session, area)
     session.refresh(combat)
     return svc.to_out(combat)

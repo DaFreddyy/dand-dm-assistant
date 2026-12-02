@@ -1,9 +1,10 @@
-import { Link2, NotebookPen, Scale, ScrollText } from 'lucide-react'
+import { Link2, NotebookPen, Scale, ScrollText, Tags } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { usePcs } from '@/api/entities'
 import { ATTITUDES, THREAD_KINDS, useBacklinks, useCurrentAttitudes, useRuleRefs, useThreads, type SearchHit } from '@/api/memory'
 import { RuleChip } from '@/components/rules/RuleChip'
+import { TagEditor } from '@/components/TagEditor'
 import { ENTITY_ICON } from '@/lib/entityIcons'
 import { RichTextView } from '@/components/RichText'
 import { entityPath } from '@/lib/richtext'
@@ -19,6 +20,9 @@ const ROUTES: [RegExp, SearchHit['type']][] = [
   [/^\/abenteuer\/(\d+)/, 'adventure'],
   [/^\/szenen\/(\d+)/, 'scene'],
   [/^\/quests\/(\d+)/, 'quest'],
+  [/^\/handouts\/(\d+)/, 'handout'],
+  [/^\/vorlagen\/(\d+)/, 'stat_template'],
+  [/^\/tabellen\/(\d+)/, 'random_table'],
 ]
 
 function currentEntity(pathname: string): { type: SearchHit['type']; id: number } | null {
@@ -39,9 +43,14 @@ export function ContextPanel() {
     <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-border bg-panel p-4 lg:block">
       <h2 className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">Kontext</h2>
       {!entity ? (
-        <p className="text-xs text-muted">Öffne einen Charakter, NPC, eine Fraktion oder Sitzung, um hier Verweise, Haltungen und offene Fäden zu sehen.</p>
+        <p className="text-xs text-muted">Öffne einen Charakter, NPC, eine Fraktion oder Sitzung, um hier Tags, Verweise, Haltungen und offene Fäden zu sehen.</p>
       ) : (
         <div className="space-y-5">
+          {cid !== null && (
+            <Section icon={Tags} title="Tags">
+              <TagEditor key={`${entity.type}:${entity.id}`} cid={cid} target={entity} />
+            </Section>
+          )}
           {entity.type === 'npc' && <NpcAttitudes cid={cid} npcId={entity.id} />}
           {(entity.type === 'npc' || entity.type === 'pc') && (
             <OpenThreads cid={cid} filter={entity.type === 'npc' ? { npc_id: entity.id } : { pc_id: entity.id }} />

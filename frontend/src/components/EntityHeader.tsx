@@ -19,6 +19,7 @@ export function EntityHeader({
   saveState,
   subtitle,
   badges,
+  actions,
 }: {
   kind: EntityKind
   id: number
@@ -30,6 +31,8 @@ export function EntityHeader({
   saveState: SaveState
   subtitle?: ReactNode
   badges?: ReactNode
+  /** zusätzliche Knöpfe neben dem Speicherstatus, z. B. „An Spieler senden“ */
+  actions?: ReactNode
 }) {
   const campaignId = useApp((s) => s.campaignId)!
   const closeTab = useApp((s) => s.closeTab)
@@ -73,6 +76,7 @@ export function EntityHeader({
         {badges && <div className="mt-2 flex flex-wrap gap-1.5">{badges}</div>}
       </div>
       <div className="flex items-center gap-2 pt-2">
+        {actions}
         <SaveIndicator state={saveState} />
         <Button variant="ghost" size="icon" onClick={onDelete} title="In den Papierkorb" aria-label="Löschen">
           <Trash2 className="size-4" />

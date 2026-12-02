@@ -49,3 +49,25 @@ export function useUpdateCampaign(id: number) {
     },
   })
 }
+
+/** Kampagne aus Exportdatei (ZIP mit Bildern oder JSON) als neue Kampagne anlegen. */
+export function useImportCampaign() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File): Promise<Campaign> => {
+      const form = new FormData()
+      form.append('file', file)
+      const res = await fetch('/api/campaign-import', { method: 'POST', body: form })
+      const body = (await res.json().catch(() => ({}))) as { detail?: unknown } & Partial<Campaign>
+      if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Import fehlgeschlagen')
+      return body as Campaign
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: campaignKeys.all }),
+  })
+}
+
+export type ExportFormat = 'zip' | 'json' | 'markdown'
+
+export function exportUrl(campaignId: number, format: ExportFormat) {
+  return `/api/campaigns/${campaignId}/export?format=${format}`
+}
