@@ -1562,6 +1562,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Library
+         * @description Stimmungen (Unterordner des Musikordners) mit ihren Tracks.
+         */
+        get: operations["get_library_api_music_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Music Settings
+         * @description Eigenen Musikordner wählen (leer = Standardordner im Datenordner).
+         */
+        put: operations["update_music_settings_api_music_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/open-folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Music Folder
+         * @description Öffnet den Musikordner im Datei-Explorer (Backend läuft auf demselben Rechner).
+         */
+        post: operations["open_music_folder_api_music_open_folder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/file/{path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Track
+         * @description Liefert eine Musikdatei (mit Range-Unterstützung zum Spulen).
+         */
+        get: operations["get_track_api_music_file__path__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -2660,6 +2740,38 @@ export interface components {
              */
             created_at: string;
         };
+        /** MusicLibrary */
+        MusicLibrary: {
+            /** Folder */
+            folder: string;
+            /** Default Folder */
+            default_folder: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Exists */
+            exists: boolean;
+            /** Moods */
+            moods: components["schemas"]["MusicMoodOut"][];
+        };
+        /** MusicMoodOut */
+        MusicMoodOut: {
+            /** Name */
+            name: string;
+            /** Tracks */
+            tracks: components["schemas"]["MusicTrackOut"][];
+        };
+        /** MusicSettingsIn */
+        MusicSettingsIn: {
+            /** Folder */
+            folder?: string | null;
+        };
+        /** MusicTrackOut */
+        MusicTrackOut: {
+            /** Path */
+            path: string;
+            /** Title */
+            title: string;
+        };
         /** NPCActionIO */
         NPCActionIO: {
             /**
@@ -3602,6 +3714,8 @@ export interface components {
             description?: string | null;
             /** Tactics */
             tactics?: string | null;
+            /** Music Mood */
+            music_mood?: string | null;
             /**
              * Status
              * @default planned
@@ -3658,6 +3772,8 @@ export interface components {
             description?: string | null;
             /** Tactics */
             tactics?: string | null;
+            /** Music Mood */
+            music_mood?: string | null;
             /**
              * Status
              * @default planned
@@ -3714,6 +3830,8 @@ export interface components {
             description?: string | null;
             /** Tactics */
             tactics?: string | null;
+            /** Music Mood */
+            music_mood?: string | null;
             /** Status */
             status?: ("planned" | "played" | "skipped") | null;
             /** Played Session Id */
@@ -8495,6 +8613,106 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RelationGraph"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_library_api_music_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicLibrary"];
+                };
+            };
+        };
+    };
+    update_music_settings_api_music_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MusicSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicLibrary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_music_folder_api_music_open_folder_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_track_api_music_file__path__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

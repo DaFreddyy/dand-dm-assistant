@@ -635,6 +635,7 @@ class SceneFields(BaseModel):
     map_id: int | None = None
     description: str | None = None
     tactics: str | None = None
+    music_mood: str | None = Field(default=None, max_length=100)
     status: SceneStatus = "planned"
     played_session_id: int | None = None
     sort_order: int = 0
@@ -962,3 +963,28 @@ class GraphEdge(BaseModel):
 class RelationGraph(BaseModel):
     nodes: list[GraphNode]
     edges: list[GraphEdge]
+
+
+# ------------------------------------------------------------------ Stimmungsmusik
+
+
+class MusicTrackOut(BaseModel):
+    path: str
+    title: str
+
+
+class MusicMoodOut(BaseModel):
+    name: str
+    tracks: list[MusicTrackOut]
+
+
+class MusicLibrary(BaseModel):
+    folder: str
+    default_folder: str
+    is_default: bool
+    exists: bool
+    moods: list[MusicMoodOut]
+
+
+class MusicSettingsIn(BaseModel):
+    folder: str | None = Field(default=None, max_length=1000)

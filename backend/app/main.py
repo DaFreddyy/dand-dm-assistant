@@ -19,6 +19,7 @@ from app.routers import (
     handouts,
     media,
     memory,
+    music,
     player,
     rules,
     search,
@@ -72,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tags.router)
     app.include_router(timeline.router)
     app.include_router(graph.router)
+    app.include_router(music.router)
     app.include_router(system.router)
 
     _mount_frontend(app, settings)

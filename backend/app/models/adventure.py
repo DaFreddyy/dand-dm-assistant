@@ -81,6 +81,7 @@ class Scene(TimestampMixin, Base):
     map_id: Mapped[int | None] = mapped_column(ForeignKey("maps.id", ondelete="SET NULL"))
     description: Mapped[str | None] = mapped_column(Text)
     tactics: Mapped[str | None] = mapped_column(Text)  # Taktik der Gegner / Verlauf
+    music_mood: Mapped[str | None] = mapped_column(String(100))  # Stimmung = Musik-Unterordner
     status: Mapped[str] = mapped_column(String(20), default="planned")
     played_session_id: Mapped[int | None] = mapped_column(
         ForeignKey("sessions.id", ondelete="SET NULL")
