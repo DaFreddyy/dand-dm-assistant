@@ -1968,6 +1968,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/system/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Backup Now
+         * @description Backup jetzt anlegen (lokal und – falls eingestellt – im eigenen Ordner).
+         */
+        post: operations["backup_now_api_system_backup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/system/update": {
         parameters: {
             query?: never;
@@ -2166,11 +2186,17 @@ export interface components {
              * @default false
              */
             check_updates_on_start?: boolean;
+            /** Backup Folder */
+            backup_folder?: string | null;
+            /** Backup Folder Reachable */
+            backup_folder_reachable?: boolean | null;
         };
         /** AppSettingsUpdate */
         AppSettingsUpdate: {
             /** Check Updates On Start */
             check_updates_on_start?: boolean | null;
+            /** Backup Folder */
+            backup_folder?: string | null;
         };
         /** AttitudeCreate */
         AttitudeCreate: {
@@ -2242,6 +2268,15 @@ export interface components {
             subtitle: string | null;
             /** Field */
             field: string;
+        };
+        /** BackupOut */
+        BackupOut: {
+            /** File */
+            file: string | null;
+            /** External */
+            external: string | null;
+            /** External Error */
+            external_error: string | null;
         };
         /** Body_import_campaign_api_campaign_import_post */
         Body_import_campaign_api_campaign_import_post: {
@@ -10402,6 +10437,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    backup_now_api_system_backup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupOut"];
                 };
             };
         };
