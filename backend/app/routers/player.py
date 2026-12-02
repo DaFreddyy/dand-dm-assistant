@@ -33,13 +33,13 @@ from app.schemas import (
 )
 from app.services import combat as combat_svc
 from app.services import crud
+from app.services.combat import UNKNOWN_NAME
 from app.services.fog import fog_version, is_visible, player_image
 from app.services.indexing import plain_text
 from app.services.media import variant_path
 
 router = APIRouter(tags=["player"])
 
-UNKNOWN_NAME = "Unbekannte Gestalt"
 
 # Eine App-Instanz = ein Spieltisch → Zustand im Speicher genügt (Start = Schwarzbild)
 _state = PresentationTarget(mode="blank", version=0)
@@ -123,7 +123,8 @@ def _player_battle(session: Session, combat: Combat) -> PlayerBattle:
 
 
 def npc_public_name(npc: NPC) -> str:
-    """Wie bei der Initiative: echter Name nur für bekannte oder generische NPCs."""
+    """Wie bei Initiative und Kampfkarte (`combat.player_name`): öffentlicher Name immer,
+    echter Name nur für bekannte oder generische NPCs."""
     if npc.public_name:
         return npc.public_name
     if npc.known_to_players or npc.is_generic:
