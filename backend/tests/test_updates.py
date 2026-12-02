@@ -273,9 +273,9 @@ def test_cleanup_leftovers(tmp_path: Path):
 
 
 def test_app_settings_roundtrip(client: TestClient, settings: Settings):
-    assert client.get("/api/system/settings").json() == {"check_updates_on_start": False}
+    assert client.get("/api/system/settings").json()["check_updates_on_start"] is False
     r = client.put("/api/system/settings", json={"check_updates_on_start": True})
-    assert r.json() == {"check_updates_on_start": True}
+    assert r.json()["check_updates_on_start"] is True
     stored = json.loads((settings.data_dir / "einstellungen.json").read_text(encoding="utf-8"))
     assert stored["check_updates_on_start"] is True
     # unbekannte Schlüssel bleiben erhalten, leeres Update ändert nichts

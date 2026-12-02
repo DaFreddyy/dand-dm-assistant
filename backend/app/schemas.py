@@ -72,10 +72,20 @@ class UpdateProgress(BaseModel):
 
 class AppSettings(BaseModel):
     check_updates_on_start: bool = False
+    # zusätzlicher Backup-Ordner (OneDrive, USB …); None = nur lokal
+    backup_folder: str | None = None
+    backup_folder_reachable: bool | None = None
 
 
 class AppSettingsUpdate(BaseModel):
     check_updates_on_start: bool | None = None
+    backup_folder: str | None = Field(default=None, max_length=1000)  # "" = keiner
+
+
+class BackupOut(BaseModel):
+    file: str | None
+    external: str | None
+    external_error: str | None
 
 
 # ---------------------------------------------------------------- Phase 1: Charaktere

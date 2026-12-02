@@ -12,8 +12,10 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from fastapi.responses import FileResponse
 
 from app.config import APP_VERSION, Settings, get_settings
-from app.schemas import AppSettings, AppSettingsUpdate, UpdateInfo, UpdateProgress
+from app.schemas import AppSettings, AppSettingsUpdate, BackupOut, UpdateInfo, UpdateProgress
 from app.services import updates
+from app.services.app_settings import read_app_settings, write_app_settings
+from app.services.backup import external_folder, run_backup
 
 router = APIRouter(tags=["system"])
 
@@ -60,8 +62,13 @@ def export_all(
 
 
 def _app_settings(settings: Settings) -> AppSettings:
-    data = updates.read_app_settings(settings)
-    return AppSettings(check_updates_on_start=bool(data.get("check_updates_on_start", False)))
+    data = read_app_settings(settings)
+    folder = external_folder(settings)
+    return AppSettings(
+        check_updates_on_start=bool(data.get("check_updates_on_start", False)),
+        backup_folder=str(folder) if folder else None,
+        backup_folder_reachable=folder.is_dir() if folder else None,
+    )
 
 
 @router.get("/api/system/settings", response_model=AppSettings)
@@ -74,8 +81,43 @@ def get_app_settings(settings: Settings = Depends(get_settings)) -> AppSettings:
 def update_app_settings(
     body: AppSettingsUpdate, settings: Settings = Depends(get_settings)
 ) -> AppSettings:
-    updates.write_app_settings(settings, body.model_dump(exclude_none=True))
+    values = body.model_dump(exclude_none=True)
+    if "backup_folder" in values:
+        values["backup_folder"] = _checked_folder(values["backup_folder"])
+    write_app_settings(settings, values)
     return _app_settings(settings)
+
+
+def _checked_folder(value: str) -> str | None:
+    """Leer = kein eigener Backup-Ordner. Sonst: absoluter, vorhandener, beschreibbarer Ordner."""
+    value = value.strip().strip('"')
+    if not value:
+        return None
+    folder = Path(value).expanduser()
+    if not folder.is_absolute():
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Bitte einen vollständigen Pfad angeben"
+        )
+    if not folder.is_dir():
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"Ordner nicht gefunden: {folder}"
+        )
+    if not updates.folder_writable(folder):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"Ordner nicht beschreibbar: {folder}"
+        )
+    return str(folder)
+
+
+@router.post("/api/system/backup", response_model=BackupOut)
+def backup_now(settings: Settings = Depends(get_settings)) -> BackupOut:
+    """Backup jetzt anlegen (lokal und – falls eingestellt – im eigenen Ordner)."""
+    result = run_backup(settings, "manuell")
+    return BackupOut(
+        file=result.file.name if result.file else None,
+        external=str(result.external) if result.external else None,
+        external_error=result.external_error,
+    )
 
 
 # ---------------------------------------------------------------- Updates

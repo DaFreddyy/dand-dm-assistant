@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from app.config import APP_NAME, APP_VERSION, FROZEN, Settings
+from app.services.app_settings import read_app_settings, write_app_settings  # noqa: F401
 from app.services.backup import backup_database
 
 log = logging.getLogger("dm.updates")
@@ -154,30 +155,6 @@ def install_blocker(exe: Path | None) -> str | None:
             "und die exe von Hand austauschen."
         )
     return None
-
-
-# ---------------------------------------------------------------- Einstellungen
-
-
-def _settings_file(settings: Settings) -> Path:
-    return settings.data_dir / "einstellungen.json"
-
-
-def read_app_settings(settings: Settings) -> dict[str, Any]:
-    try:
-        data = json.loads(_settings_file(settings).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
-def write_app_settings(settings: Settings, values: dict[str, Any]) -> dict[str, Any]:
-    data = read_app_settings(settings) | values
-    settings.data_dir.mkdir(parents=True, exist_ok=True)
-    _settings_file(settings).write_text(
-        json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    return data
 
 
 # ---------------------------------------------------------------- Installation
