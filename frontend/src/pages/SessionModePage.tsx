@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, EyeOff, Heart, Minus, MonitorUp, NotebookPen, Plus, Shield, Eye, Swords } from 'lucide-react'
+import { CheckCircle2, Clock, EyeOff, Heart, Minus, MonitorUp, Music, NotebookPen, Plus, Shield, Eye, Swords } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
@@ -18,8 +18,10 @@ import { type NPC, type PC, useNpcs, usePcs, useUpdatePc } from '@/api/entities'
 import { type GameSession, useCreateSession, useSessions, useUpdateSession } from '@/api/memory'
 import { openPresentationWindow, useLocations, usePresent } from '@/api/world'
 import { useCombat, useCombatActions } from '@/api/combat'
+import { useMusicLibrary } from '@/api/music'
 import { EncounterPanel } from '@/components/EncounterPanel'
 import { InitiativeTracker } from '@/components/InitiativeTracker'
+import { MusicQuickBar } from '@/components/music/MusicControls'
 import { Portrait } from '@/components/Portrait'
 import { PresentButton } from '@/components/PresentButton'
 import { RulePins } from '@/components/rules/RulePins'
@@ -29,8 +31,10 @@ import { ThreadList } from '@/components/ThreadList'
 import { Timeline } from '@/components/Timeline'
 import { Button, Input, Kbd, Label, Modal } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
+import { useSceneMusic } from '@/hooks/useSceneMusic'
 import { useTab } from '@/hooks/useTab'
 import { applyHp, formatBonus } from '@/lib/dnd'
+import { music, useMusic } from '@/lib/music'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
 import { useCapture } from '@/stores/capture'
@@ -168,6 +172,7 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
       <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
         <ActiveScene sceneId={activeSceneId} onSelect={setActiveSceneId} />
         <div className="space-y-4">
+          <MusicQuickBar />
           <RulePins sceneId={activeSceneId} />
           <QuickNotes session={session} />
           <section>
@@ -262,6 +267,7 @@ function ActiveScene({ sceneId, onSelect }: { sceneId: number | null; onSelect: 
   const cid = useApp((s) => s.campaignId)!
   const { data: planned = [] } = useCampaignScenes(cid, 'planned')
   const { data: scene } = useScene(sceneId)
+  useSceneMusic(sceneId === null ? undefined : scene)
   const options = scene && !planned.some((s) => s.id === scene.id) ? [scene, ...planned] : planned
 
   return (
@@ -291,6 +297,27 @@ function ActiveScene({ sceneId, onSelect }: { sceneId: number | null; onSelect: 
   )
 }
 
+function SceneMusicButton({ mood: name }: { mood: string }) {
+  const { data: lib } = useMusicLibrary()
+  const toast = useToasts((s) => s.show)
+  const { mood, playing } = useMusic()
+  const entry = lib?.moods.find((m) => m.name === name)
+  const active = mood === name && playing
+  return (
+    <Button
+      size="sm"
+      disabled={!entry?.tracks.length}
+      title={entry?.tracks.length ? 'Stimmungsmusik der Szene' : `Ordner „${name}“ fehlt oder ist leer`}
+      onClick={() => {
+        if (active) music.pause()
+        else if (entry && music.playMood(entry)) toast(`Musik: ${name}`, undefined, 2500)
+      }}
+    >
+      <Music className="size-4" /> {active ? `${name} pausieren` : name}
+    </Button>
+  )
+}
+
 function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
   const cid = useApp((s) => s.campaignId)!
   const { data: npcs = [] } = useNpcs(cid)
@@ -312,6 +339,7 @@ function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
         <Link to={`/szenen/${scene.id}`} className="inline-flex h-8 items-center px-2 text-sm text-accent hover:underline">
           Szene öffnen
         </Link>
+        {scene.music_mood && <SceneMusicButton mood={scene.music_mood} />}
         {scene.map_id && (
           <Button size="sm" onClick={() => present.mutate({ mode: 'map', map_id: scene.map_id! }, { onSuccess: () => toast('Karte wird gezeigt') })}>
             <MonitorUp className="size-4" /> Karte zeigen
