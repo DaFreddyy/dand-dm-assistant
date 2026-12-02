@@ -1,9 +1,9 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-02 · DM-Assistent `main` nach PR #8 (Holz-Design) · Version in `backend/pyproject.toml`: **0.16.0** (Release `v0.16.0` mit dem Holz-Design entsteht automatisch nach dem Merge des Übergabe-PRs).
+Stand: 2026-12-02 · DM-Assistent `main` nach PR „Monster-Bibliothek“ · Version in `backend/pyproject.toml`: **0.17.0** (Release `v0.17.0` entsteht automatisch nach dem Merge).
 Diese Datei ist der Einstieg für eine neue Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`.
 
-**Kurz:** Alle geplanten Aufgaben sind fertig und auf `main`: Phase 0–5, Updates per Knopf, Kampfoberfläche mit Battlemap, Würfeln und Kampfregeln, Komfort am Tisch und das **Holz-Design** (von Fred abgenommen und gemergt).
+**Kurz:** Alle geplanten Aufgaben sind fertig und auf `main`: Phase 0–5, Updates per Knopf, Kampfoberfläche mit Battlemap, Würfeln und Kampfregeln, Komfort am Tisch, das **Holz-Design** (von Fred abgenommen, Release 0.16.0) und die **Monster-Bibliothek** (0.17.0).
 Es gibt **keine offene Pflichtaufgabe**. Nächste Schritte nur nach Absprache mit Fred – Kandidaten stehen in §4 („Ideen“ und „Optional“).
 Jede Aufgabe weiter als eigener Branch + PR. Funktionale PRs nach grüner CI mergen; reine Design-Änderungen erst nach Freds Abnahme anhand von Screenshots.
 
@@ -39,6 +39,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 - **Danach ergänzt:** Stimmungsmusik (Musikordner, Alt+M); kleinere Optimierungen am Tracker (Spielername „Unbekannte Gestalt“ sichtbar, Hinweis bei fehlenden TP/RK); **Stat-Vorlagen** (`/vorlagen`, NPCs verknüpft mit Abweichungen, Drag & Drop auf NPCs und Szenen, „Als Vorlage“ an SRD-Kreaturen); **Zustand je Gegnergruppe** in Szenen (`scene_npcs.hp_percent`: Verletzt ½, Elite +50 % …). „Gegner-Vorlage“ (`is_generic`) heißt in der Oberfläche jetzt **„Gegnertyp“**.
 - **Updates (4.1):** Workflow „Windows-exe“ legt bei neuer `pyproject`-Version selbst Tag + Release (exe + `.sha256`) an; in der App „Über & Updates“ (Seitenleiste unten): prüfen, Notizen, „Jetzt aktualisieren“ (Download, SHA256, Backup, exe-Tausch per `update.cmd`, Neustart), Opt-in „Beim Start nach Updates suchen“ (`einstellungen.json`, Standard aus). Einzige erlaubte Netzverbindung, dokumentiert in `ARCHITEKTUR.md` §0 und `CLAUDE.md`.
 - **Kampf und Komfort:** Kampfkarte `/kampf` (Battlemap mit Figuren, Lineal, Wirkungsbereichen, Nebel; Spieleransicht `battle`), Würfelfeld (Alt+W) und Würfeln aus dem Stat-Block, Kampfregeln im Tracker (Konzentration, Todesrettungswürfe, legendäre Aktionen, Reaktion), Rast, Zufallstabellen, Backup-Ordner.
+- **Monster-Bibliothek:** `app/services/monster_library.py` + `app/routers/library.py` (`/api/library/*`), Frontend `components/MonsterLibrary.tsx` auf `/vorlagen`. Ordner liegt außerhalb von DB und Repo; Kopien als Vorlage mit `source_rule_id = "lib:<datei>#<name>"`.
 - **Holz-Design:** Themen „Taverne“/„Pergament“ über Tokens in `frontend/src/index.css` (`--paper-*`/`--wood-*`, `@theme inline`), Klassen `wood` (Rahmenflächen mit Maserung) und `paper` (zurücksetzen), Schriften Cinzel/Alegreya über `@fontsource`. Neue Oberflächen nur mit Theme-Tokens bauen (`bg-panel`, `text-muted`, `text-accent` …), feste Farben nur als Hell/Dunkel-Paar (`text-amber-700 dark:text-amber-400`).
 - Details zu allem: `docs/ARCHITEKTUR.md` §3, §4 und §5, README.
 
@@ -52,6 +53,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Kampfoberfläche mit Battlemap | `/kampf`: Figuren platzieren/ziehen, Raster (1,5 m je Feld, auch diagonal), Lineal, Wirkungsbereiche, Nebel aufdecken, Spieleransicht ohne TP/verdeckte Gegner | 0.9.0–0.10.0, PR #19–#21 |
 | Würfeln und Kampfregeln | Würfelfeld (Alt+W), Würfeln aus dem Stat-Block, Konzentration, Todesrettungswürfe, legendäre Aktionen, Reaktion | 0.11.0–0.12.0, PR #22–#23 |
 | Komfort am Tisch | Kurze/lange Rast, öffentlicher NPC-Name überall gleich, Zufallstabellen, Backup in eigenen Ordner | 0.13.0–0.15.0, PR #24–#26 |
+| Monster-Bibliothek | Lokaler JSON-Ordner (Standard `%APPDATA%\DM-Assistent\monster\`, änderbar) für alle Kampagnen, Abschnitt „Bibliothek“ unter Vorlagen; „Als Vorlage“/„Als Gegner“ kopiert in die Kampagne (mit Fred geklärt: Kopie statt Verweis) | 0.17.0 |
 | **Holz-Design** | Themen „Taverne“ (dunkel, Standard) und „Pergament“ (hell), Holz nur auf Rahmenflächen, Messing-Akzent, Cinzel/Alegreya lokal (OFL), WCAG AA per `pnpm check:contrast`, Fokus-Ringe; alle Oberflächen inkl. Kampfkarte, Würfelfeld, Zufallstabellen. Von Fred abgenommen | gemergt mit PR #8, Release 0.16.0 |
 
 Umsetzungsdetails stehen in `docs/ARCHITEKTUR.md` (§3 Design, §5 Roadmap/Abweichungen) und im README. Screenshots: `docs/screenshots/holz-design/` (vorher/nachher) und `docs/screenshots/holz-neu-*`.
@@ -60,7 +62,11 @@ Umsetzungsdetails stehen in `docs/ARCHITEKTUR.md` (§3 Design, §5 Roadmap/Abwei
 - Nach dem Release `v0.16.0`: in der exe einmal per „Über & Updates“ aktualisieren – prüft gleichzeitig den Update-Weg (lässt der Virenscanner `update.cmd` durch?) und das Design in der echten App unter Windows (Schriften, Holzleiste, beide Themen).
 - Falls Fred die Holzmaserung zu stark/schwach findet: Deckkraft in `frontend/src/assets/wood-grain-*.svg` (`feColorMatrix`, letzte Zeile), Holzfarben über `--wood*` in `frontend/src/index.css`; danach `pnpm check:contrast`.
 
+### Monster-Sammlung umwandeln (Freds Wunsch, läuft im Chat)
+Fred hat eine große eigene Monster-Sammlung. Ablauf: Fred schickt Fotos/Text/PDF in einer Session, Claude liest die Werte aus und liefert **JSON-Dateien im Bibliotheksformat** (README „Monster-Bibliothek“, Beispiel `LIESMICH.txt` im Ordner) per Datei-Versand zurück. **Nie ins Repo committen** (Material aus gekauften Büchern, Repo ist öffentlich). Nur Werte und kurze eigene Beschreibungen, keine Buchtexte abschreiben. Pro Monster eine Datei oder je Thema eine Datei mit `{"monsters": [...]}`; Dateinamen ohne Sonderzeichen. Vorher mit `StatTemplateCreate` bzw. einem kurzen Python-Check gegen `app/services/monster_library.scan` prüfen.
+
 ### Ideen für später (nur auf Freds Wunsch)
+- Monster-Bibliothek in der Regelsuche (Alt+R/Strg+K) anzeigen; „Aus Bibliothek aktualisieren“ für schon kopierte Vorlagen; Bibliotheks-Monster direkt in Szenen ziehen.
 - Vorlagen direkt im Tracker hinzufügen, Zustand pro einzelnem Gegner statt pro Gruppe.
 - Musikwechsel bei Kampfbeginn, freier Vorlesetext im Sitzungsmodus, Tags als Listenfilter.
 - Trefferwürfel-Verwaltung für die kurze Rast (bisher nur Hinweis) – vorher mit Fred klären.
@@ -119,8 +125,8 @@ Umsetzungsdetails stehen in `docs/ARCHITEKTUR.md` (§3 Design, §5 Roadmap/Abwei
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 145 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 306 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 151 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 314 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 
