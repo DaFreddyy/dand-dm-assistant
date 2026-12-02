@@ -21,6 +21,7 @@ import { ScenePage } from '@/pages/adventures/ScenePage'
 import { RulesPage } from '@/pages/RulesPage'
 import { SessionModePage } from '@/pages/SessionModePage'
 import { TagsPage } from '@/pages/TagsPage'
+import { TimelinePage } from '@/pages/TimelinePage'
 import { SessionDetailPage, SessionListPage } from '@/pages/sessions/SessionPages'
 import './index.css'
 
@@ -60,6 +61,7 @@ const router = createBrowserRouter([
       { path: 'handouts/:id', element: <HandoutDetailPage /> },
       { path: 'regeln', element: <RulesPage /> },
       { path: 'tags', element: <TagsPage /> },
+      { path: 'zeitleiste', element: <TimelinePage /> },
       { path: 'spieltisch', element: <SessionModePage /> },
       { path: '*', element: <PlaceholderPage /> },
     ],

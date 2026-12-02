@@ -29,6 +29,7 @@ from app.models import (
     Quest,
     Scene,
     Thread,
+    TimelineEvent,
 )
 
 LINK_RE = re.compile(r"\[\[([a-z]+):([^\]|]+)(?:\|([^\]]*))?\]\]")
@@ -46,6 +47,7 @@ ENTITY_TYPES = {
     "quest",
     "house_rule",
     "handout",
+    "timeline_event",
 }
 SCENE_TYPE_LABELS = {
     "combat": "Kampf",
@@ -203,6 +205,14 @@ SPECS: dict[type, tuple[str, Spec]] = {
     Handout: (
         "handout",
         Spec(lambda o: o.title, lambda o: "Handout", ("text", "dm_notes")),
+    ),
+    TimelineEvent: (
+        "timeline_event",
+        Spec(
+            lambda o: o.title,
+            lambda o: "Ereignis" + (f" · {o.ingame_date}" if o.ingame_date else ""),
+            ("description",),
+        ),
     ),
     Thread: (
         "thread",

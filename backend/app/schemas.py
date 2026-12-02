@@ -224,6 +224,7 @@ EntityType = Literal[
     "quest",
     "house_rule",
     "handout",
+    "timeline_event",
 ]
 
 
@@ -890,3 +891,43 @@ class TagOut(_Orm):
 
 class EntityTagsSet(BaseModel):
     tag_ids: list[int]
+
+
+# ---------------------------------------------------------------- Phase 5: Zeitleiste
+
+
+class TimelineEventCreate(BaseModel):
+    title: str = Name()
+    ingame_date: str | None = Field(default=None, max_length=200)
+    description: str | None = None
+    session_id: int | None = None
+
+
+class TimelineEventUpdate(BaseModel):
+    title: str | None = Name(required=False)
+    ingame_date: str | None = Field(default=None, max_length=200)
+    description: str | None = None
+    session_id: int | None = None
+
+
+class TimelineEventOut(_Meta):
+    title: str
+    ingame_date: str | None
+    description: str | None
+    session_id: int | None
+
+
+TimelineKind = Literal["session", "interaction", "event"]
+
+
+class TimelineEntry(BaseModel):
+    kind: TimelineKind
+    id: int
+    title: str
+    subtitle: str | None = None
+    text: str | None = None  # Klartext-Auszug
+    ingame_date: str | None  # angezeigtes Datum (bei Begegnungen ggf. das der Sitzung)
+    date_inherited: bool = False  # Datum stammt von der Sitzung
+    sort_key: int | None  # None = Datum nicht erkennbar
+    session_id: int | None = None
+    session_number: int | None = None
