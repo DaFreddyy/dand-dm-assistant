@@ -828,6 +828,20 @@ class SessionCloseOut(BaseModel):
     backup_file: str | None
 
 
+class LongRestPc(BaseModel):
+    id: int
+    name: str
+    hp_before: int | None
+    hp_current: int | None
+    hp_max: int | None
+
+
+class LongRestOut(BaseModel):
+    """Ergebnis einer langen Rast: anwesende SC mit TP vorher/nachher."""
+
+    pcs: list[LongRestPc]
+
+
 # ---------------------------------------------------------------- Phase 5: Regeln
 
 RuleLang = Literal["de", "en"]

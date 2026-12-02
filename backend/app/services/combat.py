@@ -161,11 +161,17 @@ def name_visible(c: Combatant) -> bool:
 
 
 def player_name(c: Combatant) -> str:
-    if not name_visible(c):
-        return UNKNOWN_NAME
-    if c.kind == "npc" and c.npc is not None and c.npc.known_to_players:
-        return c.npc.public_name or c.npc.name
-    return c.name
+    """Name in der Spieleransicht – dieselbe Regel wie bei Porträts (`player.npc_public_name`):
+    ein gesetzter öffentlicher Name gilt immer, sonst echter Name nur bei bekannten bzw.
+    generischen NPCs, ansonsten „Unbekannte Gestalt“."""
+    npc = c.npc if c.kind == "npc" else None
+    if npc is None:
+        return c.name
+    if npc.known_to_players:
+        return npc.public_name or npc.name
+    if npc.is_generic:
+        return c.name  # nummeriert („Goblin 2“)
+    return npc.public_name or UNKNOWN_NAME
 
 
 def to_player(combat: Combat) -> PlayerInitiative:
