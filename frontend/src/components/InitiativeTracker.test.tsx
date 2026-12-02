@@ -27,6 +27,11 @@ const base = {
   row: null,
   size: 'medium' as const,
   speed: null,
+  death_successes: 0,
+  death_failures: 0,
+  legendary_max: null,
+  legendary_used: 0,
+  reaction_used: false,
 }
 const combat: Combat = {
   id: 1,

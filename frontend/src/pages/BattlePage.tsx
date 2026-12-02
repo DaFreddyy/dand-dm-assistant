@@ -5,7 +5,8 @@ import { Link, useNavigate } from 'react-router'
 import { type Combat, type Combatant, useCombat, useCombatActions } from '@/api/combat'
 import { useNpc } from '@/api/entities'
 import { ActionRolls } from '@/components/StatBlock'
-import { applyHp } from '@/lib/dnd'
+import { damagePatch } from '@/lib/combatRules'
+import { useCombatNotices } from '@/stores/combatNotices'
 import { useDice } from '@/stores/dice'
 import { useMap, useMapEditing, useMaps, useUpdateMap } from '@/api/world'
 import { PresentButton } from '@/components/PresentButton'
@@ -59,8 +60,9 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
       (id, amount) => {
         const c = combat.combatants.find((x) => x.id === id)
         if (!c) return
-        const max = c.hp_max ?? 0
-        actions.update.mutate({ id, body: applyHp({ current: c.hp_current ?? max, max, temp: c.hp_temp ?? 0 }, amount, 'damage') })
+        const { patch, concentrationDc } = damagePatch(c, amount)
+        actions.update.mutate({ id, body: patch })
+        if (concentrationDc !== null) useCombatNotices.getState().add({ combatantId: id, name: c.name, dc: concentrationDc })
       },
     )
     return () => setTargets([], null)

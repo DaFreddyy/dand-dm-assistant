@@ -108,7 +108,8 @@ function InitiativeBoard({
             <div className={cn('size-8 rounded-full', c.is_pc ? 'bg-sky-700' : 'bg-red-900')} />
           )}
           <div className="min-w-0 flex-1">
-            <div className={cn('truncate font-semibold', c.defeated && 'line-through')}>{c.name}</div>
+            <div className={cn('truncate font-semibold', c.defeated && !c.is_pc && 'line-through')}>{c.name}</div>
+            {c.defeated && c.is_pc && <div className="text-xs text-red-300">bewusstlos</div>}
             {c.conditions.length > 0 && (
               <div className="truncate text-xs text-amber-200">{c.conditions.map(title).filter(Boolean).join(' · ')}</div>
             )}
