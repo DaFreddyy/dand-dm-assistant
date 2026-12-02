@@ -98,3 +98,30 @@ export function applyHp(
   const fromTemp = Math.min(hp.temp, amount)
   return { hp_current: Math.max(0, hp.current - (amount - fromTemp)), hp_temp: hp.temp - fromTemp }
 }
+
+/** Zustand einer Gegnergruppe zu Kampfbeginn (Prozent der TP) – passt die Härte eines Encounters an */
+export const HP_CONDITIONS: { percent: number; label: string; hint: string }[] = [
+  { percent: 100, label: 'Unversehrt', hint: 'volle TP' },
+  { percent: 75, label: 'Angeschlagen', hint: '¾ der TP' },
+  { percent: 50, label: 'Verletzt', hint: '½ der TP' },
+  { percent: 25, label: 'Schwer verletzt', hint: '¼ der TP' },
+  { percent: 125, label: 'Gestärkt', hint: '+25 % TP' },
+  { percent: 150, label: 'Elite', hint: '+50 % TP' },
+]
+
+export function hpConditionLabel(percent: number | null | undefined): string {
+  const p = percent ?? 100
+  return HP_CONDITIONS.find((c) => c.percent === p)?.label ?? `${p} % TP`
+}
+
+/**
+ * TP zu Kampfbeginn (wie im Backend): unter 100 % sinken die aktuellen TP („Verletzt“),
+ * über 100 % steigt auch das Maximum („Elite“). Mindestens 1 TP.
+ */
+export function scaledHp(max: number | null | undefined, percent: number | null | undefined): { current: number; max: number } | null {
+  if (max == null) return null
+  const p = percent ?? 100
+  if (p === 100) return { current: max, max }
+  const scaled = Math.max(1, Math.floor((max * p + 50) / 100)) // kaufmännisch gerundet wie im Backend
+  return p > 100 ? { current: scaled, max: scaled } : { current: scaled, max }
+}

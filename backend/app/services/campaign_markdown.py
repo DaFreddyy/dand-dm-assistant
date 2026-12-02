@@ -30,6 +30,7 @@ FOLDERS = {
     "house_rule": "Hausregeln",
     "handout": "Handouts",
     "timeline_event": "Ereignisse",
+    "stat_template": "Vorlagen",
 }
 COLLECTED = {"interaction": "Begegnungen", "thread": "Offene Fäden"}
 FIELD_LABELS = {

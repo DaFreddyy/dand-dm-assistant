@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.models import NPC, PC, Combat, Combatant, GameSession, Scene, SceneNPC
+from app.models.templates import stat
 from app.routers.campaigns import get_campaign_or_404
 from app.schemas import CombatantIn, CombatantPatch, CombatOut, CombatPatch, CombatStart
 from app.services import combat as svc
@@ -49,17 +50,26 @@ def _pc_combatant(pc: PC) -> Combatant:
     )
 
 
-def _npc_combatants(npc: NPC, count: int) -> list[Combatant]:
+def _npc_combatants(npc: NPC, count: int, hp_percent: int = 100) -> list[Combatant]:
+    """Werte inkl. Stat-Vorlage. hp_percent < 100 (z. B. „Verletzt“) senkt die aktuellen TP,
+    > 100 (z. B. „Elite“) erhöht das Maximum."""
+    hp_max = stat(npc, "hp_max")
+    hp_current = hp_max
+    if hp_max is not None and hp_percent != 100:
+        scaled = max(1, (hp_max * hp_percent + 50) // 100)  # kaufmännisch gerundet wie im Frontend
+        if hp_percent > 100:
+            hp_max = scaled
+        hp_current = scaled
     return [
         Combatant(
             kind="npc",
             npc_id=npc.id,
             npc=npc,
             name=f"{npc.name} {i + 1}" if count > 1 else npc.name,
-            initiative_bonus=svc.modifier(npc.dex_score),
-            hp_current=npc.hp_max,
-            hp_max=npc.hp_max,
-            ac=npc.ac,
+            initiative_bonus=svc.modifier(stat(npc, "dex_score")),
+            hp_current=hp_current,
+            hp_max=hp_max,
+            ac=stat(npc, "ac"),
         )
         for i in range(count)
     ]
@@ -105,7 +115,7 @@ def start_combat(
             npc = session.get(NPC, part.npc_id)
             if npc is None or npc.deleted_at is not None or part.role not in ("enemy", "ally"):
                 continue
-            combat.combatants.extend(_npc_combatants(npc, part.count))
+            combat.combatants.extend(_npc_combatants(npc, part.count, part.hp_percent))
     session.add(combat)
     session.commit()
     return svc.to_out(combat)

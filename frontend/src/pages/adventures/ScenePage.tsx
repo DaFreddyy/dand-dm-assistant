@@ -1,4 +1,5 @@
-import { ChevronRight, MonitorUp, NotebookPen, Plus, Trash2 } from 'lucide-react'
+import { ChevronRight, LayoutTemplate, MonitorUp, NotebookPen, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   SCENE_ROLE,
@@ -17,6 +18,7 @@ import {
 import { type NPC, useNpcs } from '@/api/entities'
 import { useMusicLibrary } from '@/api/music'
 import { useMaps, usePresent } from '@/api/world'
+import { useNpcFromTemplate } from '@/api/statTemplates'
 import { EncounterPanel } from '@/components/EncounterPanel'
 import { EntityHeader } from '@/components/EntityHeader'
 import { LocationSelect } from '@/components/LocationSelect'
@@ -24,6 +26,10 @@ import { Portrait } from '@/components/Portrait'
 import { RewardsEditor } from '@/components/RewardsEditor'
 import { RichTextField } from '@/components/RichText'
 import { StatBlock } from '@/components/StatBlock'
+import { TemplatePalette } from '@/components/TemplateDnD'
+import { useTemplateDrop } from '@/hooks/useTemplateDrop'
+import { HP_CONDITIONS, hpConditionLabel, scaledHp } from '@/lib/dnd'
+import { cn } from '@/lib/utils'
 import { Button, Input, Kbd, Label } from '@/components/ui'
 import { useEntityDraft } from '@/hooks/useEntityDraft'
 import { useTab } from '@/hooks/useTab'
@@ -60,7 +66,7 @@ function SceneEditor({ scene }: { scene: Scene }) {
   const participants = draft.participants ?? []
   const enemies = participants
     .filter((p) => p.role === 'enemy' && npcById.has(p.npc_id))
-    .map((p) => ({ npc: npcById.get(p.npc_id)!, count: p.count ?? 1 }))
+    .map((p) => ({ npc: npcById.get(p.npc_id)!, count: p.count ?? 1, hp_percent: p.hp_percent ?? 100 }))
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-8">
@@ -156,7 +162,7 @@ function SceneEditor({ scene }: { scene: Scene }) {
         </Button>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
           <RichTextField label="Beschreibung" rows={5} value={draft.description} onChange={(v) => set('description', v)} />
           <RichTextField
@@ -212,22 +218,44 @@ function ParticipantsEditor({
   const available = npcs.filter((n) => !participants.some((p) => p.npc_id === n.id))
   const upd = (i: number, patch: Partial<(typeof participants)[number]>) =>
     onChange(participants.map((p, j) => (j === i ? { ...p, ...patch } : p)))
+  const fromTemplate = useNpcFromTemplate()
+  const toast = useToasts((s) => s.show)
+  const [palette, setPalette] = useState(false)
+
+  /** Vorlage als neuen Gegnertyp anlegen und als Gegner in die Szene setzen */
+  async function addTemplate(templateId: number) {
+    const npc = await fromTemplate.mutateAsync({ templateId, is_generic: true })
+    onChange([...participants, { npc_id: npc.id, role: 'enemy', count: 1, hp_percent: 100 }])
+    toast(`„${npc.name}“ aus der Vorlage als Gegner hinzugefügt`)
+  }
+  const drop = useTemplateDrop((id) => void addTemplate(id))
 
   return (
-    <section>
-      <Label>Beteiligte & Gegner</Label>
+    <section
+      {...drop.props}
+      className={cn('rounded-lg transition-colors', drop.over && 'bg-accent/10 outline-2 outline-offset-4 outline-accent outline-dashed')}
+    >
+      <div className="flex items-center">
+        <Label>Beteiligte & Gegner</Label>
+        <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setPalette((v) => !v)} aria-pressed={palette}>
+          <LayoutTemplate className="size-4" /> Aus Vorlage
+        </Button>
+      </div>
+      {palette && (
+        <TemplatePalette className="mb-2 rounded-md border border-border p-2" onPick={(t) => void addTemplate(t.id)} />
+      )}
       <div className="space-y-1.5">
         {participants.map((p, i) => {
           const npc = npcById.get(p.npc_id)
           if (!npc) return null
           return (
-            <div key={p.npc_id} className="flex items-center gap-2 rounded-md border border-border bg-panel px-2 py-1.5 text-sm">
+            <div key={p.npc_id} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-panel px-2 py-1.5 text-sm">
               <Portrait mediaId={npc.portrait_media_id} name={npc.name} className="size-7 rounded-full text-[9px]" />
-              <Link to={`/npcs/${npc.id}`} className="min-w-0 flex-1 truncate hover:text-accent">
+              <Link to={`/npcs/${npc.id}`} className="min-w-32 flex-1 truncate hover:text-accent">
                 {npc.name}
                 <span className="ml-2 text-xs text-muted">
                   {npc.challenge ? `HG ${npc.challenge}` : 'kein HG'}
-                  {npc.is_generic && ' · Vorlage'}
+                  {npc.is_generic && ' · Gegnertyp'}
                 </span>
               </Link>
               <select aria-label="Rolle" value={p.role ?? 'enemy'} onChange={(e) => upd(i, { role: e.target.value as SceneRole })} className="h-8 rounded border border-border bg-panel px-1 text-xs">
@@ -237,6 +265,7 @@ function ParticipantsEditor({
                   </option>
                 ))}
               </select>
+              <HpConditionSelect npc={npc} percent={p.hp_percent ?? 100} onChange={(v) => upd(i, { hp_percent: v })} />
               <span className="text-xs text-muted">×</span>
               <input
                 aria-label="Anzahl"
@@ -260,10 +289,12 @@ function ParticipantsEditor({
           <select
             aria-label="NPC hinzufügen"
             value=""
-            onChange={(e) => e.target.value && onChange([...participants, { npc_id: Number(e.target.value), role: 'enemy', count: 1 }])}
+            onChange={(e) =>
+              e.target.value && onChange([...participants, { npc_id: Number(e.target.value), role: 'enemy', count: 1, hp_percent: 100 }])
+            }
             className={selectClass}
           >
-            <option value="">+ NPC oder Gegner-Vorlage hinzufügen</option>
+            <option value="">+ NPC oder Gegnertyp hinzufügen</option>
             {available.map((n) => (
               <option key={n.id} value={n.id}>
                 {n.name}
@@ -272,10 +303,36 @@ function ParticipantsEditor({
             ))}
           </select>
         ) : (
-          npcs.length === 0 && <p className="text-xs text-muted">Lege zuerst NPCs oder Gegner-Vorlagen an.</p>
+          npcs.length === 0 && <p className="text-xs text-muted">Lege zuerst NPCs oder Gegnertypen an.</p>
         )}
       </div>
     </section>
+  )
+}
+
+/** Zustand der Gruppe zu Kampfbeginn („Verletzt“ = halbe TP …); Tooltip zeigt die TP */
+function HpConditionSelect({ npc, percent, onChange }: { npc: NPC; percent: number; onChange: (p: number) => void }) {
+  const hp = scaledHp(npc.hp_max, percent)
+  const options = HP_CONDITIONS.some((c) => c.percent === percent) ? HP_CONDITIONS : [...HP_CONDITIONS, { percent, label: hpConditionLabel(percent), hint: '' }]
+  return (
+    <select
+      aria-label={`Zustand ${npc.name}`}
+      value={percent}
+      onChange={(e) => onChange(Number(e.target.value))}
+      title={hp ? `Kampfbeginn mit ${hp.current}/${hp.max} TP` : 'Zustand zu Kampfbeginn (NPC hat keine TP)'}
+      className={cn(
+        'h-8 rounded border border-border bg-panel px-1 text-xs',
+        percent < 100 && 'text-amber-500',
+        percent > 100 && 'text-accent',
+      )}
+    >
+      {options.map((c) => (
+        <option key={c.percent} value={c.percent}>
+          {c.label}
+          {c.hint && ` (${c.hint})`}
+        </option>
+      ))}
+    </select>
   )
 }
 

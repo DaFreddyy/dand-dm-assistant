@@ -20,6 +20,7 @@ export type EntityType =
   | 'house_rule'
   | 'handout'
   | 'timeline_event'
+  | 'stat_template'
 
 export interface Segment {
   text?: string
@@ -117,6 +118,8 @@ export function entityPath(type: string, id: string | number): string | null {
       return `/gedaechtnis?eintrag=${id}`
     case 'timeline_event':
       return `/zeitleiste?ereignis=${id}`
+    case 'stat_template':
+      return `/vorlagen/${id}`
     case 'thread':
       return `/gedaechtnis#faeden`
     default:
@@ -139,4 +142,5 @@ export const ENTITY_LABEL: Record<EntityType, string> = {
   house_rule: 'Hausregel',
   handout: 'Handout',
   timeline_event: 'Ereignis',
+  stat_template: 'Vorlage',
 }

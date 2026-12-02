@@ -109,7 +109,7 @@ export function parseActions(details: string): NPCAction[] {
 }
 
 /**
- * Kreatur aus dem SRD als NPC-Vorlage („Gegner-Vorlage“) mit Stat-Block.
+ * Kreatur aus dem SRD als NPC-Gegnertyp mit Stat-Block.
  * Ein Verweis auf die Regelkarte steht in den DM-Notizen (inkl. Lizenzhinweis).
  */
 export function creatureToNpc(rule: Rule, lang: Lang): NPCCreate {
@@ -136,5 +136,31 @@ export function creatureToNpc(rule: Rule, lang: Lang): NPCCreate {
     key_bonuses: bonuses.join(' · ') || null,
     dm_notes: `${source}: ${ruleLink(rule.id, rule.titel)}`,
     actions: parseActions(rule.details ?? ''),
+  }
+}
+
+type StatTemplateCreate = components['schemas']['StatTemplateCreate']
+
+/** Kreatur aus dem SRD als Stat-Vorlage (Werte, Boni, Aktionen; Quelle in den Notizen). */
+export function creatureToTemplate(rule: Rule, lang: Lang): StatTemplateCreate {
+  const { name, title, ac, hp_max, speed, str_score, dex_score, con_score, int_score, wis_score, cha_score, challenge, key_bonuses, dm_notes, actions } =
+    creatureToNpc(rule, lang)
+  return {
+    name,
+    creature_type: title?.slice(0, 200) ?? null,
+    ac,
+    hp_max,
+    speed,
+    str_score,
+    dex_score,
+    con_score,
+    int_score,
+    wis_score,
+    cha_score,
+    challenge,
+    key_bonuses,
+    notes: dm_notes,
+    source_rule_id: rule.id,
+    actions,
   }
 }

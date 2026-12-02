@@ -1,7 +1,7 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 MediaKind = Literal["portrait", "map", "handout", "other"]
 
@@ -186,6 +186,8 @@ class NPCFields(BaseModel):
     known_to_players: bool = False
     public_name: str | None = None
     public_description: str | None = None
+    # Stat-Vorlage: leere Stat-Felder und fehlende Aktionen kommen von dort
+    template_id: int | None = None
     actions: list[NPCActionIO] = []
 
 
@@ -202,7 +204,27 @@ class NPCUpdate(NPCFields):
 
 
 class NPCOut(NPCFields, _Meta):
+    """Stat-Felder und Aktionen sind die wirksamen Werte (eigene, sonst aus der Vorlage);
+    `inherited` nennt die Felder, die gerade aus der Vorlage stammen."""
+
     name: str
+    template_name: str | None = None
+    inherited: list[str] = []
+
+    @model_validator(mode="before")
+    @classmethod
+    def _apply_template(cls, data: Any) -> Any:
+        from app.models import NPC
+        from app.models.templates import STAT_FIELDS, effective_actions, inherited_fields, stat
+
+        if not isinstance(data, NPC) or data.template is None:
+            return data
+        values = {k: getattr(data, k) for k in cls.model_fields if hasattr(data, k)}
+        values.update({f: stat(data, f) for f in STAT_FIELDS})
+        values["actions"] = effective_actions(data)
+        values["template_name"] = data.template.name
+        values["inherited"] = inherited_fields(data)
+        return values
 
 
 # ---------------------------------------------------------------- Phase 2: Begegnungsgedächtnis
@@ -225,6 +247,7 @@ EntityType = Literal[
     "house_rule",
     "handout",
     "timeline_event",
+    "stat_template",
 ]
 
 
@@ -622,6 +645,8 @@ class SceneParticipantIO(_Orm):
     npc_id: int
     role: SceneRole = "enemy"
     count: int = Field(default=1, ge=1, le=100)
+    # TP zu Kampfbeginn in Prozent: 50 = „Verletzt“, 150 = „Elite“
+    hp_percent: int = Field(default=100, ge=10, le=300)
 
 
 class SceneBranchIO(_Orm):
@@ -826,7 +851,7 @@ class CombatantOut(BaseModel):
     portrait_media_id: int | None
     # So erscheint der Teilnehmer in der Spieleransicht (z. B. „Unbekannte Gestalt“)
     player_name: str
-    # False = NPC ist weder bekannt noch Gegner-Vorlage → Spieler sehen nur den Platzhalter
+    # False = NPC ist weder bekannt noch Gegnertyp → Spieler sehen nur den Platzhalter
     name_visible_to_players: bool
 
 
@@ -992,3 +1017,45 @@ class MusicLibrary(BaseModel):
 
 class MusicSettingsIn(BaseModel):
     folder: str | None = Field(default=None, max_length=1000)
+
+
+# ---------------------------------------------------------------- Stat-Vorlagen
+
+
+class StatTemplateFields(BaseModel):
+    creature_type: str | None = Field(default=None, max_length=200)
+    ac: int | None = Field(default=None, ge=0, le=40)
+    hp_max: int | None = Field(default=None, ge=0)
+    speed: str | None = Field(default=None, max_length=100)
+    str_score: int | None = Field(default=None, ge=1, le=30)
+    dex_score: int | None = Field(default=None, ge=1, le=30)
+    con_score: int | None = Field(default=None, ge=1, le=30)
+    int_score: int | None = Field(default=None, ge=1, le=30)
+    wis_score: int | None = Field(default=None, ge=1, le=30)
+    cha_score: int | None = Field(default=None, ge=1, le=30)
+    challenge: str | None = Field(default=None, max_length=20)
+    key_bonuses: str | None = None
+    notes: str | None = None
+    source_rule_id: str | None = Field(default=None, max_length=200)
+    actions: list[NPCActionIO] = []
+
+
+class StatTemplateCreate(StatTemplateFields):
+    name: str = Name()
+
+
+class StatTemplateUpdate(StatTemplateFields):
+    name: str | None = Name(required=False)
+    actions: list[NPCActionIO] | None = None  # type: ignore[assignment]
+
+
+class StatTemplateOut(StatTemplateFields, _Meta):
+    name: str
+    npc_count: int = 0  # verknüpfte NPCs (ohne Papierkorb)
+
+
+class NpcFromTemplate(BaseModel):
+    """Aus einer Vorlage einen neuen NPC anlegen."""
+
+    name: str | None = Name(required=False)
+    is_generic: bool = True

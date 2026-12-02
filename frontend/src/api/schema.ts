@@ -1370,6 +1370,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/stat-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_campaigns__campaign_id__stat_templates_get"];
+        put?: never;
+        /** Create Template */
+        post: operations["create_template_api_campaigns__campaign_id__stat_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stat-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Template */
+        get: operations["get_template_api_stat_templates__template_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Template
+         * @description Papierkorb. Verknüpfte NPCs behalten ihre Werte, bis die Vorlage endgültig weg ist.
+         */
+        delete: operations["delete_template_api_stat_templates__template_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Template */
+        patch: operations["update_template_api_stat_templates__template_id__patch"];
+        trace?: never;
+    };
+    "/api/stat-templates/{template_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Template */
+        post: operations["restore_template_api_stat_templates__template_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stat-templates/{template_id}/npcs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Npc From Template
+         * @description Neuer NPC, der alle Werte von der Vorlage erbt.
+         */
+        post: operations["create_npc_from_template_api_stat_templates__template_id__npcs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/npcs/{npc_id}/detach-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detach Template
+         * @description Von der Vorlage lösen: die geerbten Werte werden fest in den NPC übernommen.
+         */
+        post: operations["detach_template_api_npcs__npc_id__detach_template_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/npcs/{npc_id}/to-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Npc To Template
+         * @description Die Werte eines NPCs als neue Vorlage speichern und den NPC damit verknüpfen.
+         *     Seine eigenen Stat-Felder werden geleert – er erbt sie ab jetzt von der Vorlage.
+         */
+        post: operations["npc_to_template_api_npcs__npc_id__to_template_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/tags": {
         parameters: {
             query?: never;
@@ -1837,7 +1955,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template";
             /** Id */
             id: number;
             /** Title */
@@ -2863,6 +2981,8 @@ export interface components {
             public_name?: string | null;
             /** Public Description */
             public_description?: string | null;
+            /** Template Id */
+            template_id?: number | null;
             /**
              * Actions
              * @default []
@@ -2871,7 +2991,11 @@ export interface components {
             /** Name */
             name: string;
         };
-        /** NPCOut */
+        /**
+         * NPCOut
+         * @description Stat-Felder und Aktionen sind die wirksamen Werte (eigene, sonst aus der Vorlage);
+         *     `inherited` nennt die Felder, die gerade aus der Vorlage stammen.
+         */
         NPCOut: {
             /** Id */
             id: number;
@@ -2951,6 +3075,8 @@ export interface components {
             public_name?: string | null;
             /** Public Description */
             public_description?: string | null;
+            /** Template Id */
+            template_id?: number | null;
             /**
              * Actions
              * @default []
@@ -2958,6 +3084,13 @@ export interface components {
             actions?: components["schemas"]["NPCActionIO"][];
             /** Name */
             name: string;
+            /** Template Name */
+            template_name?: string | null;
+            /**
+             * Inherited
+             * @default []
+             */
+            inherited?: string[];
         };
         /** NPCUpdate */
         NPCUpdate: {
@@ -3015,6 +3148,8 @@ export interface components {
             public_name?: string | null;
             /** Public Description */
             public_description?: string | null;
+            /** Template Id */
+            template_id?: number | null;
             /** Actions */
             actions?: components["schemas"]["NPCActionIO"][] | null;
             /** Name */
@@ -3036,6 +3171,19 @@ export interface components {
             pc_id?: number | null;
             /** Due Note */
             due_note?: string | null;
+        };
+        /**
+         * NpcFromTemplate
+         * @description Aus einer Vorlage einen neuen NPC anlegen.
+         */
+        NpcFromTemplate: {
+            /** Name */
+            name?: string | null;
+            /**
+             * Is Generic
+             * @default true
+             */
+            is_generic?: boolean;
         };
         /** PCCreate */
         PCCreate: {
@@ -3821,6 +3969,11 @@ export interface components {
              * @default 1
              */
             count?: number;
+            /**
+             * Hp Percent
+             * @default 100
+             */
+            hp_percent?: number;
         };
         /** SceneUpdate */
         SceneUpdate: {
@@ -3855,7 +4008,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event";
+            type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template";
             /** Id */
             id: number;
             /** Title */
@@ -3949,6 +4102,136 @@ export interface components {
             pc_ids?: number[] | null;
             /** Number */
             number?: number | null;
+        };
+        /** StatTemplateCreate */
+        StatTemplateCreate: {
+            /** Creature Type */
+            creature_type?: string | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Speed */
+            speed?: string | null;
+            /** Str Score */
+            str_score?: number | null;
+            /** Dex Score */
+            dex_score?: number | null;
+            /** Con Score */
+            con_score?: number | null;
+            /** Int Score */
+            int_score?: number | null;
+            /** Wis Score */
+            wis_score?: number | null;
+            /** Cha Score */
+            cha_score?: number | null;
+            /** Challenge */
+            challenge?: string | null;
+            /** Key Bonuses */
+            key_bonuses?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Source Rule Id */
+            source_rule_id?: string | null;
+            /**
+             * Actions
+             * @default []
+             */
+            actions?: components["schemas"]["NPCActionIO"][];
+            /** Name */
+            name: string;
+        };
+        /** StatTemplateOut */
+        StatTemplateOut: {
+            /** Id */
+            id: number;
+            /** Campaign Id */
+            campaign_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Creature Type */
+            creature_type?: string | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Speed */
+            speed?: string | null;
+            /** Str Score */
+            str_score?: number | null;
+            /** Dex Score */
+            dex_score?: number | null;
+            /** Con Score */
+            con_score?: number | null;
+            /** Int Score */
+            int_score?: number | null;
+            /** Wis Score */
+            wis_score?: number | null;
+            /** Cha Score */
+            cha_score?: number | null;
+            /** Challenge */
+            challenge?: string | null;
+            /** Key Bonuses */
+            key_bonuses?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Source Rule Id */
+            source_rule_id?: string | null;
+            /**
+             * Actions
+             * @default []
+             */
+            actions?: components["schemas"]["NPCActionIO"][];
+            /** Name */
+            name: string;
+            /**
+             * Npc Count
+             * @default 0
+             */
+            npc_count?: number;
+        };
+        /** StatTemplateUpdate */
+        StatTemplateUpdate: {
+            /** Creature Type */
+            creature_type?: string | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Speed */
+            speed?: string | null;
+            /** Str Score */
+            str_score?: number | null;
+            /** Dex Score */
+            dex_score?: number | null;
+            /** Con Score */
+            con_score?: number | null;
+            /** Int Score */
+            int_score?: number | null;
+            /** Wis Score */
+            wis_score?: number | null;
+            /** Cha Score */
+            cha_score?: number | null;
+            /** Challenge */
+            challenge?: string | null;
+            /** Key Bonuses */
+            key_bonuses?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Source Rule Id */
+            source_rule_id?: string | null;
+            /** Actions */
+            actions?: components["schemas"]["NPCActionIO"][] | null;
+            /** Name */
+            name?: string | null;
         };
         /** TagCreate */
         TagCreate: {
@@ -8009,7 +8292,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
-                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event")[];
+                types?: ("pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template")[];
                 limit?: number;
             };
             header?: never;
@@ -8043,7 +8326,7 @@ export interface operations {
     backlinks_api_campaigns__campaign_id__backlinks_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template";
                 id: number;
             };
             header?: never;
@@ -8077,7 +8360,7 @@ export interface operations {
     rule_refs_api_campaigns__campaign_id__rule_refs_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template";
                 id: number;
             };
             header?: never;
@@ -8095,6 +8378,297 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RuleRef"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_campaigns__campaign_id__stat_templates_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_template_api_campaigns__campaign_id__stat_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatTemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_api_stat_templates__template_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_template_api_stat_templates__template_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_template_api_stat_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatTemplateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_template_api_stat_templates__template_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_npc_from_template_api_stat_templates__template_id__npcs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NpcFromTemplate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NPCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detach_template_api_npcs__npc_id__detach_template_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                npc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NPCOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    npc_to_template_api_npcs__npc_id__to_template_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                npc_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"];
                 };
             };
             /** @description Validation Error */
@@ -8272,7 +8846,7 @@ export interface operations {
     entity_tags_api_campaigns__campaign_id__entity_tags_get: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template";
                 id: number;
             };
             header?: never;
@@ -8306,7 +8880,7 @@ export interface operations {
     set_entity_tags_api_campaigns__campaign_id__entity_tags_put: {
         parameters: {
             query: {
-                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event";
+                type: "pc" | "npc" | "faction" | "session" | "interaction" | "thread" | "location" | "map" | "adventure" | "scene" | "quest" | "house_rule" | "handout" | "timeline_event" | "stat_template";
                 id: number;
             };
             header?: never;

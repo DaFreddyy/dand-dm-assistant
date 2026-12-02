@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.models import NPC, PC, Faction, Location, NPCAction, PCSkill
 from app.routers.campaigns import get_campaign_or_404
+from app.routers.stat_templates import get_template_for_campaign
 from app.schemas import (
     FactionCreate,
     FactionOut,
@@ -219,6 +220,8 @@ def create_npc(campaign_id: int, body: NPCCreate, session: Session = Depends(get
     crud.check_media(session, campaign_id, values)
     _check_faction(session, campaign_id, values.get("faction_id"))
     _check_locations(session, campaign_id, values)
+    if values.get("template_id") is not None:
+        get_template_for_campaign(session, values["template_id"], campaign_id)
     npc = NPC(campaign_id=campaign_id, **values)
     _set_actions(npc, actions)
     session.add(npc)
@@ -234,9 +237,12 @@ def get_npc(npc_id: int, session: Session = Depends(get_session)) -> NPC:
 @router.patch("/api/npcs/{npc_id}", response_model=NPCOut)
 def update_npc(npc_id: int, body: NPCUpdate, session: Session = Depends(get_session)) -> NPC:
     npc = crud.get_or_404(session, NPC, npc_id)
-    values = crud.patch_values(
-        body, {"name", "status", "is_generic", "known_to_players", "actions"}
-    )
+    # actions = null: eigene Aktionen entfernen (mit Vorlage gelten dann deren Aktionen)
+    values = crud.patch_values(body, {"name", "status", "is_generic", "known_to_players"})
+    if values.get("actions", []) is None:
+        values["actions"] = []
+    if values.get("template_id") is not None:
+        get_template_for_campaign(session, values["template_id"], npc.campaign_id)
     crud.check_media(session, npc.campaign_id, values)
     if "faction_id" in values:
         _check_faction(session, npc.campaign_id, values["faction_id"])

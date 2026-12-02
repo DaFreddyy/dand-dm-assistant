@@ -24,5 +24,14 @@ export function useEntityDraft<T extends object>(initial: T, save: (patch: Parti
     [autosave],
   )
 
-  return { draft, set, state: autosave.state, flush: autosave.flush }
+  /** Nur den Entwurf ändern, ohne zu speichern (z. B. nach einem eigenen PATCH) */
+  const replace = useCallback(<K extends keyof T>(key: K, value: T[K]) => {
+    setDraft((d) => ({ ...d, [key]: value }))
+    if (key in patchRef.current) {
+      const { [key]: _drop, ...rest } = patchRef.current
+      patchRef.current = rest as Partial<T>
+    }
+  }, [])
+
+  return { draft, set, replace, state: autosave.state, flush: autosave.flush }
 }

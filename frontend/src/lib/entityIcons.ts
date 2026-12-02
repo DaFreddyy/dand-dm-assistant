@@ -6,6 +6,7 @@ import {
   Flag,
   Gavel,
   History,
+  LayoutTemplate,
   Map as MapIcon,
   MapPin,
   NotebookPen,
@@ -31,4 +32,5 @@ export const ENTITY_ICON: Record<SearchHit['type'], typeof Users> = {
   house_rule: Gavel,
   handout: FileText,
   timeline_event: History,
+  stat_template: LayoutTemplate,
 }

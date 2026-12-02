@@ -88,7 +88,7 @@ describe('InitiativeTracker', () => {
     expect(within(boss).getByText('Spieler sehen: „Unbekannte Gestalt“')).toBeInTheDocument()
     fireEvent.click(within(boss).getByRole('button', { name: 'als bekannt markieren' }))
     expect(npcPatch).toHaveBeenLastCalledWith(7, { known_to_players: true })
-    fireEvent.click(within(boss).getByRole('button', { name: 'als Gegner-Vorlage' }))
+    fireEvent.click(within(boss).getByRole('button', { name: 'als Gegnertyp' }))
     expect(npcPatch).toHaveBeenLastCalledWith(7, { is_generic: true })
 
     // bekannt mit öffentlichem Namen: nur Hinweis, keine Knöpfe

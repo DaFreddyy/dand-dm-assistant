@@ -334,7 +334,7 @@ function sheetLink(c: Combatant): { to: string; label: string } | null {
 
 /**
  * Zeigt, unter welchem Namen die Spieler einen NPC sehen. Ist der Name verborgen
- * („Unbekannte Gestalt“), lässt sich der NPC hier direkt als bekannt oder Gegner-Vorlage markieren.
+ * („Unbekannte Gestalt“), lässt sich der NPC hier direkt als bekannt oder Gegnertyp markieren.
  */
 function PlayerNameHint({ c }: { c: Combatant }) {
   const qc = useQueryClient()
@@ -363,9 +363,9 @@ function PlayerNameHint({ c }: { c: Combatant }) {
             onClick={() => mark({ is_generic: true })}
             disabled={update.isPending}
             className="rounded border border-border px-1 hover:border-accent hover:text-fg"
-            title="Gegner-Vorlage (z. B. Goblin, Wache) – Spieler sehen den Namen im Tracker"
+            title="Gegnertyp (z. B. Goblin, Wache) – Spieler sehen den Namen im Tracker"
           >
-            als Gegner-Vorlage
+            als Gegnertyp
           </button>
         </>
       )}

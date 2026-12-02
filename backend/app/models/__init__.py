@@ -18,6 +18,7 @@ from app.models.media import Media
 from app.models.memory import EntityLink, GameSession, Interaction, NPCAttitude, Thread
 from app.models.rules import HouseRule
 from app.models.tags import EntityTag, Tag
+from app.models.templates import StatTemplate, StatTemplateAction
 from app.models.timeline import TimelineEvent
 from app.models.world import GameMap, Location, LocationSecret, MapPin, MapReveal
 
@@ -53,6 +54,8 @@ __all__ = [
     "NPCAttitude",
     "PC",
     "PCSkill",
+    "StatTemplate",
+    "StatTemplateAction",
     "Tag",
     "Thread",
     "TimelineEvent",

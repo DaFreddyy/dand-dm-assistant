@@ -86,6 +86,10 @@ Mögliche Ergänzungen: Tags als Filter in den Listen (NPCs, Orte …), Zeitleis
 Musikordner (Standard `<Datenordner>/musik`, eigener Ordner wählbar), Unterordner = Stimmungen, Zuordnung an Szenen (`scenes.music_mood`, Sitzungsmodus wechselt automatisch), Überblenden (0–10 s), Lautstärke, Kürzel `Alt+M`, `Alt+1…9`, `Alt+0`, `Alt+.`, `Alt+↑/↓`. Details: ARCHITEKTUR §5, README „Stimmungsmusik“.
 **Keine gebündelten Tracks:** aus der Session waren keine Stücke mit eindeutig dokumentierter CC0-Lizenz beschaffbar (Netz nur Paketquellen/GitHub). Fred legt eigene Tracks in die Ordner (README beschreibt, wie und wo CC0-Musik zu finden ist). Mögliche Ergänzungen: kuratiertes CC0-Paket als optionaler Download (ZIP mit `LIZENZEN.txt` je Track, entpacken in den Musikordner), Musikwechsel bei Kampfbeginn (Alt+K), Stimmung auch an Orten, Geräuschkulissen (mehrere Spuren gleichzeitig).
 
+### 4.6 Stat-Vorlagen und Gegner-Zustände ✅ erledigt (Branch `stat-vorlagen`)
+Freds Wunsch: Vorlagen für Monster/NPC-Stats, die man auf NPCs zieht, mit vorgefertigten, aber anpassbaren Werten; dazu Zustände wie „Verletzt“, die TP verändern, um Encounter anzupassen. Entscheidungen (von Fred): **verknüpft mit Abweichungen** (nicht kopiert), Zustand **pro Gegnergruppe in der Szene**, Schwierigkeitsanzeige bleibt **offiziell** nach HG. Umsetzung siehe ARCHITEKTUR §5 und README „Vorlagen für NPCs und Monster“. „Gegner-Vorlage“ (`is_generic`) heißt in der Oberfläche jetzt „Gegnertyp“.
+Mögliche Ergänzungen: Vorlagen direkt im Initiative-Tracker hinzufügen, Zustand auch einzeln pro Gegner (nicht nur je Gruppe), kampagnenübergreifende Vorlagen-Bibliothek (Export/Import einzelner Vorlagen).
+
 ### 4.5 Kleinere Optimierungen (Pflichtteil ✅ erledigt, Branch `kleinere-optimierungen`)
 - ✅ Initiative: Im Tracker steht unter dem Namen „Spieler sehen: …“, wenn die Spieler einen anderen Namen sehen (Feld `player_name`/`name_visible_to_players` in `CombatantOut`). Unbekannte NPCs („Unbekannte Gestalt“) lassen sich dort direkt **als bekannt markieren** oder **als Gegner-Vorlage** markieren (PATCH am NPC).
 - ✅ Initiative: ohne TP steht statt „– / –“ ein Link „TP im Charakterbogen eintragen“ (SC, `/spieler/<id>#werte`) bzw. „TP im Stat-Block eintragen“ (NPC, `/npcs/<id>#werte`), bei freien Teilnehmern „Keine TP erfasst“; fehlende RK zeigt den Hinweis als Tooltip.
@@ -122,15 +126,15 @@ Musikordner (Standard `<Datenordner>/musik`, eigener Ordner wählbar), Unterordn
 
 ## 6. Wichtige Dateien
 
-- Backend: `app/routers/{rules,combat,search,player,handouts,tags,timeline,graph,campaign_io,music}.py`, `app/services/{indexing,combat,ingame_dates,campaign_io,campaign_markdown,music}.py`, `app/models/{rules,combat}.py`, Migrationen `alembic/versions/20261201_*`.
-- Frontend: `src/rules/*` (Daten, Suche, Hausregeln, Kreatur→NPC, Labels), `src/components/rules/*`, `src/components/InitiativeTracker.tsx`, `src/components/PlayerView.tsx`, `src/components/PlayerContent.tsx`, `src/components/PresentButton.tsx`, `src/components/PlayerModeBanner.tsx`, `src/pages/handouts/*`, `src/pages/SessionModePage.tsx`, `src/pages/{TagsPage,TimelinePage,GraphPage}.tsx`, `src/components/{TagEditor,CampaignImport}.tsx`, `src/lib/{graph,timeline,music}.ts`, `src/components/music/*`, `src/hooks/{useMusicHotkeys,useSceneMusic}.ts`.
+- Backend: `app/routers/{rules,combat,search,player,handouts,tags,timeline,graph,campaign_io,music,stat_templates}.py`, `app/services/{indexing,combat,ingame_dates,campaign_io,campaign_markdown,music}.py`, `app/models/{rules,combat,templates}.py`, Migrationen `alembic/versions/20261201_*`.
+- Frontend: `src/rules/*` (Daten, Suche, Hausregeln, Kreatur→NPC, Labels), `src/components/rules/*`, `src/components/InitiativeTracker.tsx`, `src/components/PlayerView.tsx`, `src/components/PlayerContent.tsx`, `src/components/PresentButton.tsx`, `src/components/PlayerModeBanner.tsx`, `src/pages/handouts/*`, `src/pages/SessionModePage.tsx`, `src/pages/{TagsPage,TimelinePage,GraphPage}.tsx`, `src/components/{TagEditor,CampaignImport}.tsx`, `src/lib/{graph,timeline,music}.ts`, `src/components/music/*`, `src/hooks/{useMusicHotkeys,useSceneMusic,useTemplateDrop}.ts`, `src/pages/templates/*`, `src/components/{StatFields,TemplateDnD}.tsx`, `src/api/statTemplates.ts`.
 - Doku: `docs/ARCHITEKTUR.md` (§4 Regelwerk, §5 Roadmap), README, diese Datei.
 
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 91 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 203 Tests
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 98 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 209 Tests
 cd frontend && pnpm gen:api   # nach API-Änderungen, schema.ts mitcommitten
 ```
 

@@ -28,6 +28,7 @@ from app.models import (
     Location,
     Quest,
     Scene,
+    StatTemplate,
     Thread,
     TimelineEvent,
 )
@@ -48,6 +49,7 @@ ENTITY_TYPES = {
     "house_rule",
     "handout",
     "timeline_event",
+    "stat_template",
 }
 SCENE_TYPE_LABELS = {
     "combat": "Kampf",
@@ -205,6 +207,14 @@ SPECS: dict[type, tuple[str, Spec]] = {
     Handout: (
         "handout",
         Spec(lambda o: o.title, lambda o: "Handout", ("text", "dm_notes")),
+    ),
+    StatTemplate: (
+        "stat_template",
+        Spec(
+            lambda o: o.name,
+            lambda o: "Vorlage" + (f" · HG {o.challenge}" if o.challenge else ""),
+            ("notes", "key_bonuses"),
+        ),
     ),
     TimelineEvent: (
         "timeline_event",
