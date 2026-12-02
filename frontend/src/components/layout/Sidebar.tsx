@@ -79,7 +79,9 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
         >
           <MonitorPlay className="size-4" />
           <span className="flex-1 text-left">Spieleransicht</span>
-          {player?.mode === 'map' && <span className="size-2 rounded-full bg-success" title={`Gezeigt: ${player.map?.name}`} />}
+          {player && player.mode !== 'blank' && (
+            <span className="size-2 rounded-full bg-success" title={player.map ? `Gezeigt: ${player.map.name}` : 'Spieler sehen gerade etwas'} />
+          )}
           <Kbd>F9</Kbd>
         </button>
         <button

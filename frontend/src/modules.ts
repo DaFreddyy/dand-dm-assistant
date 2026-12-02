@@ -1,6 +1,7 @@
 import {
   BookOpenText,
   CalendarDays,
+  FileText,
   Flag,
   Scale,
   Map,
@@ -38,6 +39,7 @@ export const MODULES: AppModule[] = [
   { path: '/abenteuer', label: 'Abenteuer', icon: Swords, phase: 4, description: 'Plots, Szenen, Encounter und Verzweigungen' },
   { path: '/regeln', label: 'Regeln', icon: Scale, phase: 5, ready: true, description: 'SRD 5.2.1 auf Deutsch und Englisch – Alt+R von überall' },
   { path: '/quests', label: 'Quests', icon: ScrollText, phase: 4, description: 'Haupt- und Nebenquests mit Verlauf' },
+  { path: '/handouts', label: 'Handouts', icon: FileText, phase: 5, ready: true, description: 'Briefe, Bilder und Aushänge zum Zeigen' },
 ]
 
 export function moduleForPath(pathname: string): AppModule | undefined {

@@ -16,6 +16,7 @@ import { MapDetailPage, MapListPage } from '@/pages/maps/MapPages'
 import { PresentationPage } from '@/components/PlayerView'
 import { AdventureDetailPage, AdventureListPage } from '@/pages/adventures/AdventurePages'
 import { QuestDetailPage, QuestListPage } from '@/pages/adventures/QuestPages'
+import { HandoutDetailPage, HandoutListPage } from '@/pages/handouts/HandoutPages'
 import { ScenePage } from '@/pages/adventures/ScenePage'
 import { RulesPage } from '@/pages/RulesPage'
 import { SessionModePage } from '@/pages/SessionModePage'
@@ -54,6 +55,8 @@ const router = createBrowserRouter([
       { path: 'szenen/:id', element: <ScenePage /> },
       { path: 'quests', element: <QuestListPage /> },
       { path: 'quests/:id', element: <QuestDetailPage /> },
+      { path: 'handouts', element: <HandoutListPage /> },
+      { path: 'handouts/:id', element: <HandoutDetailPage /> },
       { path: 'regeln', element: <RulesPage /> },
       { path: 'spieltisch', element: <SessionModePage /> },
       { path: '*', element: <PlaceholderPage /> },

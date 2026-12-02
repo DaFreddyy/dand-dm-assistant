@@ -16,11 +16,12 @@ import {
 } from '@/api/adventures'
 import { type NPC, type PC, useNpcs, usePcs, useUpdatePc } from '@/api/entities'
 import { type GameSession, useCreateSession, useSessions, useUpdateSession } from '@/api/memory'
-import { openPresentationWindow, usePresent } from '@/api/world'
+import { openPresentationWindow, useLocations, usePresent } from '@/api/world'
 import { useCombat, useCombatActions } from '@/api/combat'
 import { EncounterPanel } from '@/components/EncounterPanel'
 import { InitiativeTracker } from '@/components/InitiativeTracker'
 import { Portrait } from '@/components/Portrait'
+import { PresentButton } from '@/components/PresentButton'
 import { RulePins } from '@/components/rules/RulePins'
 import { RichTextEditor, RichTextView } from '@/components/RichText'
 import { StatBlock } from '@/components/StatBlock'
@@ -128,6 +129,13 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
           <Button onClick={() => openCapture({ session_id: session.id })}>
             <NotebookPen className="size-4" /> Begegnung <Kbd>Alt I</Kbd>
           </Button>
+          <PresentButton
+            size="md"
+            body={{ mode: 'quests', campaign_id: cid }}
+            label="Quests zeigen"
+            shownLabel="Quests ausblenden"
+            toastText="Aktive Quests werden gezeigt"
+          />
           <Button onClick={() => present.mutate({ mode: 'blank' }, { onSuccess: () => toast('Schwarzbild') })} title="Alt+B">
             <EyeOff className="size-4" /> Schwarzbild
           </Button>
@@ -286,6 +294,8 @@ function ActiveScene({ sceneId, onSelect }: { sceneId: number | null; onSelect: 
 function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
   const cid = useApp((s) => s.campaignId)!
   const { data: npcs = [] } = useNpcs(cid)
+  const { data: locations = [] } = useLocations(cid)
+  const sceneLocation = locations.find((l) => l.id === scene.location_id)
   const update = useUpdateScene(scene.id)
   const present = usePresent()
   const toast = useToasts((s) => s.show)
@@ -306,6 +316,13 @@ function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
           <Button size="sm" onClick={() => present.mutate({ mode: 'map', map_id: scene.map_id! }, { onSuccess: () => toast('Karte wird gezeigt') })}>
             <MonitorUp className="size-4" /> Karte zeigen
           </Button>
+        )}
+        {sceneLocation?.read_aloud?.trim() && (
+          <PresentButton
+            body={{ mode: 'read_aloud', location_id: sceneLocation.id }}
+            label="Vorlesetext zeigen"
+            toastText={`Vorlesetext „${sceneLocation.name}“ wird gezeigt`}
+          />
         )}
         <Button
           size="sm"
@@ -343,7 +360,8 @@ function NpcQuick({ npc, count, role }: { npc: NPC; count: number; role: string 
           RK {npc.ac ?? '–'} · TP {npc.hp_max ?? '–'}
         </span>
       </summary>
-      <div className="mt-2">
+      <div className="mt-2 space-y-2">
+        <PresentButton body={{ mode: 'portrait', npc_id: npc.id }} label="Porträt zeigen" toastText="Porträt wird gezeigt" />
         {role === 'enemy' ? (
           <StatBlock npc={npc} />
         ) : (

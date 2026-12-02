@@ -3,6 +3,7 @@ import { type PC, type PCPatch, usePc, useUpdatePc } from '@/api/entities'
 import { RichTextField } from '@/components/RichText'
 import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { Badge, EntityHeader } from '@/components/EntityHeader'
+import { PresentButton } from '@/components/PresentButton'
 import { NumberField, SectionTabs, TextField, Toggle } from '@/components/fields'
 import { SkillsEditor } from '@/components/SkillsEditor'
 import { Timeline } from '@/components/Timeline'
@@ -45,6 +46,7 @@ function PcEditor({ pc }: { pc: PC }) {
         portraitId={draft.portrait_media_id}
         onPortrait={(v) => set('portrait_media_id', v)}
         saveState={state}
+        actions={<PresentButton body={{ mode: 'portrait', pc_id: pc.id }} label="Porträt zeigen" toastText="Porträt wird gezeigt" />}
         subtitle={
           <>
             {[draft.species, draft.character_class, draft.subclass].filter(Boolean).join(' · ') || 'Charakter'}

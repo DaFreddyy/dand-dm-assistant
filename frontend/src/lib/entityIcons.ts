@@ -2,6 +2,7 @@ import {
   BookMarked,
   CalendarDays,
   Clapperboard,
+  FileText,
   Flag,
   Gavel,
   Map as MapIcon,
@@ -27,4 +28,5 @@ export const ENTITY_ICON: Record<SearchHit['type'], typeof Users> = {
   scene: Clapperboard,
   quest: BookMarked,
   house_rule: Gavel,
+  handout: FileText,
 }

@@ -5,6 +5,7 @@ import { ActionsEditor } from '@/components/ActionsEditor'
 import { RichTextField } from '@/components/RichText'
 import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { Badge, EntityHeader } from '@/components/EntityHeader'
+import { PresentButton } from '@/components/PresentButton'
 import { NumberField, SectionTabs, TextField, Toggle } from '@/components/fields'
 import { StatBlock } from '@/components/StatBlock'
 import { AttitudeHistory } from '@/components/AttitudeHistory'
@@ -55,6 +56,14 @@ function NpcEditor({ npc }: { npc: NPC }) {
         portraitId={draft.portrait_media_id}
         onPortrait={(v) => set('portrait_media_id', v)}
         saveState={state}
+        actions={
+          <PresentButton
+            body={{ mode: 'portrait', npc_id: npc.id }}
+            label="Porträt zeigen"
+            toastText="Porträt wird gezeigt – Name nur, wenn bekannt"
+            title="Spieler sehen Porträt, öffentlichen Namen (sonst „Unbekannte Gestalt“) und öffentliche Beschreibung"
+          />
+        }
         subtitle={
           <>
             {draft.title || 'NPC'}

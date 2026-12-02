@@ -21,11 +21,13 @@ export function Portrait({
   name,
   className,
   variant = 'thumb',
+  fit = 'cover',
 }: {
   mediaId?: number | null
   name: string
   className?: string
   variant?: 'thumb' | 'preview'
+  fit?: 'cover' | 'contain'
 }) {
   return (
     <div
@@ -35,7 +37,12 @@ export function Portrait({
       )}
     >
       {mediaId ? (
-        <img src={mediaUrl(mediaId, variant)} alt={name} className="size-full object-cover" draggable={false} />
+        <img
+          src={mediaUrl(mediaId, variant)}
+          alt={name}
+          className={cn('size-full', fit === 'contain' ? 'object-contain' : 'object-cover')}
+          draggable={false}
+        />
       ) : (
         <span>{initials(name)}</span>
       )}
@@ -50,12 +57,18 @@ export function PortraitUpload({
   name,
   onChange,
   className,
+  kind = 'portrait',
+  fit = 'cover',
 }: {
   campaignId: number
   mediaId?: number | null
   name: string
   onChange: (mediaId: number | null) => void
   className?: string
+  /** Medienart beim Hochladen (Handouts: 'handout') */
+  kind?: 'portrait' | 'handout'
+  /** 'contain' zeigt das ganze Bild (z. B. Briefe, Handouts) */
+  fit?: 'cover' | 'contain'
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -67,7 +80,7 @@ export function PortraitUpload({
     setBusy(true)
     setError(null)
     try {
-      const media = await uploadMedia(campaignId, file, 'portrait')
+      const media = await uploadMedia(campaignId, file, kind)
       onChange(media.id)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Upload fehlgeschlagen')
@@ -96,7 +109,7 @@ export function PortraitUpload({
         title="Bild wählen oder hierher ziehen"
         className={cn('block size-full rounded-lg', over && 'ring-2 ring-accent')}
       >
-        <Portrait mediaId={mediaId} name={name} variant="preview" className="size-full text-3xl" />
+        <Portrait mediaId={mediaId} name={name} variant="preview" fit={fit} className="size-full text-3xl" />
         <span className="absolute inset-0 grid place-items-center rounded-lg bg-black/55 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
           {busy ? <Loader2 className="size-6 animate-spin" /> : <ImagePlus className="size-6" />}
         </span>
