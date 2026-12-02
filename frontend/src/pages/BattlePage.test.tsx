@@ -69,6 +69,11 @@ const combatant = {
   row: 2,
   size: 'small',
   speed: '9 m',
+  death_successes: 0,
+  death_failures: 0,
+  legendary_max: null,
+  legendary_used: 0,
+  reaction_used: false,
   player_name: 'Goblin',
   name_visible_to_players: true,
 } as const

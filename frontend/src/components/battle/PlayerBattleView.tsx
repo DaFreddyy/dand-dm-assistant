@@ -79,12 +79,17 @@ function Token({ t, size, x, y }: { t: PlayerToken; size: number; x: number; y: 
       {t.conditions.slice(0, 4).map((id, i) => (
         <circle key={id} cx={x + s - ring * 2 - i * ring * 2.4} cy={y + ring * 2} r={ring} fill="rgb(168,85,247)" stroke="white" strokeWidth={ring * 0.3} />
       ))}
-      {t.defeated && (
+      {t.defeated && !t.is_pc && (
         <path d={`M ${cx - r * 0.6} ${cy - r * 0.6} L ${cx + r * 0.6} ${cy + r * 0.6} M ${cx + r * 0.6} ${cy - r * 0.6} L ${cx - r * 0.6} ${cy + r * 0.6}`} stroke="rgb(239,68,68)" strokeWidth={ring} />
       )}
       <text x={cx} y={y + s + font * 0.9} textAnchor="middle" fill="white" stroke="black" strokeWidth={font * 0.18} paintOrder="stroke" fontSize={font} fontWeight={600}>
         {t.name}
       </text>
+      {t.defeated && t.is_pc && (
+        <text x={cx} y={y + s + font * 1.9} textAnchor="middle" fill="rgb(252,165,165)" stroke="black" strokeWidth={font * 0.16} paintOrder="stroke" fontSize={font * 0.8} fontWeight={600}>
+          bewusstlos
+        </text>
+      )}
       {t.badly_hurt && (
         <text x={cx} y={y + s + font * 1.9} textAnchor="middle" fill="rgb(252,165,165)" stroke="black" strokeWidth={font * 0.16} paintOrder="stroke" fontSize={font * 0.8} fontWeight={600}>
           schwer verletzt

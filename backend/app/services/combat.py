@@ -82,6 +82,11 @@ def to_out(combat: Combat) -> CombatOut:
                 row=c.row,
                 size=c.size or "medium",
                 speed=speed(c),
+                death_successes=c.death_successes or 0,
+                death_failures=c.death_failures or 0,
+                legendary_max=c.legendary_max,
+                legendary_used=c.legendary_used or 0,
+                reaction_used=bool(c.reaction_used),
                 player_name=player_name(c),
                 name_visible_to_players=name_visible(c),
             )
@@ -110,6 +115,8 @@ def step(combat: Combat, direction: int) -> None:
     ids = [c.id for c in reihe]
     if combat.current_id not in ids:
         combat.current_id = ids[0] if direction > 0 else ids[-1]
+        if direction > 0:
+            start_turn(reihe[0])
         return
     i = ids.index(combat.current_id) + direction
     if i >= len(ids):
@@ -122,6 +129,14 @@ def step(combat: Combat, direction: int) -> None:
             combat.round -= 1
             i = len(ids) - 1
     combat.current_id = ids[i]
+    if direction > 0:
+        start_turn(reihe[i])
+
+
+def start_turn(c: Combatant) -> None:
+    """Regeln 2024: zu Beginn des eigenen Zugs Reaktion und legendäre Aktionen zurück."""
+    c.reaction_used = False
+    c.legendary_used = 0
 
 
 def roll_missing(combat: Combat, rng: random.Random | None = None) -> int:

@@ -13,6 +13,7 @@ import {
   Swords,
   Trash2,
   X,
+  Zap,
 } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
@@ -22,15 +23,17 @@ import { useNpcs, usePcs, useUpdateNpc } from '@/api/entities'
 import { Portrait } from '@/components/Portrait'
 import { Button, Kbd } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
+import { CONCENTRATION, DEATH_SAVE_RULE, damagePatch, deathSaveResult, deathState, isDying } from '@/lib/combatRules'
 import { applyHp, formatBonus } from '@/lib/dnd'
 import { cn } from '@/lib/utils'
 import { otherLang } from '@/rules/rulebook'
 import { useRulebooks } from '@/rules/useRulebooks'
 import { useApp } from '@/stores/app'
 import { useRules } from '@/stores/rules'
+import { useCombatNotices } from '@/stores/combatNotices'
+import { useDice } from '@/stores/dice'
 import { useToasts } from '@/stores/toast'
 
-const CONCENTRATION = 'srd521:rule/concentration'
 
 /** Zustände (aus dem Regelwerk) + Konzentration, in der aktuellen Regelsprache */
 function useConditionOptions() {
@@ -89,6 +92,18 @@ export function InitiativeTracker({
     if (next) iniRefs.current.get(next)?.focus()
   }
 
+  const allNotices = useCombatNotices((s) => s.notices)
+  const notices = allNotices.filter((n) => combat.combatants.some((c) => c.id === n.combatantId))
+  const addNotice = useCombatNotices((s) => s.add)
+  const dismissNotice = useCombatNotices((s) => s.dismiss)
+  const openRule = useRules((s) => s.openRule)
+
+  function damage(c: Combatant, amount: number) {
+    const { patch, concentrationDc } = damagePatch(c, amount)
+    actions.update.mutate({ id: c.id, body: patch })
+    if (concentrationDc !== null) addNotice({ combatantId: c.id, name: c.name, dc: concentrationDc })
+  }
+
   function remove(c: Combatant) {
     actions.remove.mutate(c.id, {
       onSuccess: () => toast(`„${c.name}“ entfernt`, { label: 'Rückgängig', run: () => actions.restore.mutate(c.id) }),
@@ -138,6 +153,40 @@ export function InitiativeTracker({
         </div>
       </header>
 
+      {notices.length > 0 && (
+        <ul aria-label="Konzentration" className="space-y-1">
+          {notices.map((n) => {
+            const c = combat.combatants.find((x) => x.id === n.combatantId)
+            return (
+              <li key={n.id} className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/60 bg-amber-500/10 px-2 py-1 text-xs">
+                <span>
+                  <strong>{n.name}</strong>:{' '}
+                  <button className="underline decoration-dotted" onClick={() => openRule(CONCENTRATION)}>
+                    Konzentration
+                  </button>{' '}
+                  – SG {n.dc} Konstitutions-Rettungswurf
+                </span>
+                <span className="ml-auto flex gap-1">
+                  <Button size="sm" variant="ghost" onClick={() => dismissNotice(n.id)}>
+                    gehalten
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      if (c) actions.update.mutate({ id: c.id, body: { conditions: (c.conditions ?? []).filter((x) => x !== CONCENTRATION) } })
+                      dismissNotice(n.id)
+                    }}
+                  >
+                    verloren
+                  </Button>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
       <ol className="space-y-1.5">
         {combat.combatants.map((c) => (
           <CombatantRow
@@ -152,6 +201,7 @@ export function InitiativeTracker({
             }}
             onIniDone={() => focusNextIni(c.id)}
             onChange={(body) => actions.update.mutate({ id: c.id, body })}
+            onDamage={(n) => damage(c, n)}
             onRemove={() => remove(c)}
           />
         ))}
@@ -169,6 +219,7 @@ function CombatantRow({
   iniRef,
   onIniDone,
   onChange,
+  onDamage,
   onRemove,
 }: {
   c: Combatant
@@ -178,6 +229,7 @@ function CombatantRow({
   iniRef: (el: HTMLInputElement | null) => void
   onIniDone: () => void
   onChange: (body: Parameters<ReturnType<typeof useCombatActions>['update']['mutate']>[0]['body']) => void
+  onDamage: (amount: number) => void
   onRemove: () => void
 }) {
   const [ini, setIni] = useState(c.initiative?.toString() ?? '')
@@ -205,7 +257,8 @@ function CombatantRow({
   function hp(kind: 'damage' | 'heal') {
     const n = Number.parseInt(amount, 10)
     if (!n || n < 0) return
-    onChange(applyHp({ current: cur, max, temp }, n, kind))
+    if (kind === 'damage') onDamage(n)
+    else onChange(applyHp({ current: cur, max, temp }, n, kind))
     setAmount('')
   }
 
@@ -340,6 +393,16 @@ function CombatantRow({
         <Button
           size="icon"
           variant="ghost"
+          onClick={() => onChange({ reaction_used: !c.reaction_used })}
+          aria-pressed={c.reaction_used}
+          aria-label={c.reaction_used ? `Reaktion von ${c.name} verbraucht` : `Reaktion von ${c.name} verfügbar`}
+          title={c.reaction_used ? 'Reaktion verbraucht – kommt zu Beginn des eigenen Zugs zurück' : 'Reaktion verfügbar – klicken, wenn genutzt'}
+        >
+          <Zap className={cn('size-3.5', c.reaction_used ? 'text-muted opacity-40' : 'text-amber-400')} />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
           onClick={() => onChange({ hidden: !c.hidden })}
           aria-label={c.hidden ? `${c.name} den Spielern zeigen` : `${c.name} vor den Spielern verbergen`}
           title={c.hidden ? 'Für Spieler verborgen' : 'Für Spieler sichtbar'}
@@ -350,6 +413,8 @@ function CombatantRow({
           <Trash2 className="size-3.5" />
         </Button>
       </div>
+      {isDying(c) && <DeathSaves c={c} onChange={onChange} />}
+      {c.legendary_max ? <Legendary c={c} onChange={onChange} /> : null}
     </li>
   )
 }
@@ -466,6 +531,75 @@ function AddCombatant({
           ))}
         </ul>
       )}
+    </div>
+  )
+}
+
+type RowChange = (body: Parameters<ReturnType<typeof useCombatActions>['update']['mutate']>[0]['body']) => void
+
+function Pips({ count, filled, label, color, onSet }: { count: number; filled: number; label: string; color: string; onSet: (n: number) => void }) {
+  return (
+    <span className="inline-flex gap-0.5" role="group" aria-label={label}>
+      {Array.from({ length: count }, (_, i) => (
+        <button
+          key={i}
+          aria-label={`${label} ${i + 1}`}
+          aria-pressed={i < filled}
+          onClick={() => onSet(i < filled && i === filled - 1 ? i : i + 1)}
+          className={cn('size-3.5 rounded-full border', i < filled ? color : 'border-border bg-transparent')}
+        />
+      ))}
+    </span>
+  )
+}
+
+/** SC auf 0 TP: Erfolge/Fehlschläge (je 3), W20-Wurf mit Auswertung nach Regeln 2024. */
+function DeathSaves({ c, onChange }: { c: Combatant; onChange: RowChange }) {
+  const rollDice = useDice((s) => s.roll)
+  const toast = useToasts((s) => s.show)
+  const openRule = useRules((s) => s.openRule)
+  const state = deathState(c)
+  return (
+    <div className="flex w-full flex-wrap items-center gap-3 pl-14 text-xs" aria-label={`Todesrettungswürfe ${c.name}`}>
+      <button className="font-semibold underline decoration-dotted" onClick={() => openRule(DEATH_SAVE_RULE)}>
+        Todesrettung
+      </button>
+      <span className="flex items-center gap-1 text-success">
+        ✓ <Pips count={3} filled={c.death_successes} label="Erfolg" color="border-success bg-success" onSet={(n) => onChange({ death_successes: n })} />
+      </span>
+      <span className="flex items-center gap-1 text-danger">
+        ✗ <Pips count={3} filled={c.death_failures} label="Fehlschlag" color="border-danger bg-danger" onSet={(n) => onChange({ death_failures: n })} />
+      </span>
+      {state === 'dying' ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            const r = rollDice('1W20', `${c.name} – Todesrettungswurf`, { mode: 'normal' })
+            const result = deathSaveResult(c, r.total)
+            onChange(result.patch)
+            toast(`${c.name}: ${r.total} – ${result.text}`)
+          }}
+        >
+          <Dices className="size-3.5" /> W20
+        </Button>
+      ) : (
+        <span className={cn('font-semibold', state === 'dead' ? 'text-danger' : 'text-success')}>{state === 'dead' ? 'tot' : 'stabil'}</span>
+      )}
+    </div>
+  )
+}
+
+/** Legendäre Aktionen: Einsätze abhaken; zu Beginn des eigenen Zugs wieder voll. */
+function Legendary({ c, onChange }: { c: Combatant; onChange: RowChange }) {
+  const max = c.legendary_max ?? 0
+  return (
+    <div className="flex w-full items-center gap-2 pl-14 text-xs">
+      <span className="font-semibold">Legendär</span>
+      <Pips count={max} filled={c.legendary_used} label="Legendäre Aktion" color="border-accent bg-accent" onSet={(n) => onChange({ legendary_used: n })} />
+      <span className="text-muted">
+        {max - c.legendary_used} von {max} übrig
+      </span>
     </div>
   )
 }

@@ -72,6 +72,12 @@ class Combatant(TimestampMixin, Base):
     col: Mapped[int | None] = mapped_column(Integer)
     row: Mapped[int | None] = mapped_column(Integer)
     size: Mapped[str] = mapped_column(String(12), default="medium", server_default="medium")
+    # Kampfregeln (Regeln 2024): Todesrettungswürfe (SC bei 0 TP), legendäre Aktionen, Reaktion
+    death_successes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    death_failures: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    legendary_max: Mapped[int | None] = mapped_column(Integer)  # None = keine legendären Aktionen
+    legendary_used: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    reaction_used: Mapped[bool] = mapped_column(default=False, server_default="0")
 
     pc: Mapped[PC | None] = relationship(lazy="selectin")
     npc: Mapped[NPC | None] = relationship(lazy="selectin")

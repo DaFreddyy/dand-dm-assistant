@@ -114,7 +114,7 @@ Mit Fred am 2026-12-02 abgestimmt: zuerst Updates (✅ erledigt), dann Kampfober
 
 ### 4.3 Würfeln und Kampfregeln im Tracker
 
-**Stand:** Punkte 1 und 2 (Würfelfeld, Würfeln aus dem Stat-Block) ✅ Version 0.11.0. Weiter mit 3–5.
+**Stand:** Punkte 1 und 2 (Würfelfeld, Würfeln aus dem Stat-Block) ✅ Version 0.11.0 · Punkte 3–5 (Konzentration, Todesrettungswürfe, legendäre Aktionen, Reaktion) ✅ Version 0.12.0. **4.3 ist fertig** – weiter mit 4.4.
 
 1. **Würfelfeld** (global, z. B. `Alt+W` – vorher prüfen, ob frei): Ausdrücke `2W6+3`, `1W20+5`, `4W6kh3`, deutsch und englisch (`d`/`W`), Vorteil/Nachteil-Knöpfe. Verlauf der letzten Würfe (lokal, `localStorage` mit try/catch). Reine Logik in `lib/dice.ts` mit Tests; Zufall über `crypto.getRandomValues`.
 2. **Aus dem Stat-Block würfeln:** Klick auf Angriffsbonus/Schaden in `StatBlock` würfelt (Treffer und Schaden, Krit bei 20 → Schadenswürfel doppelt). Ergebnis als Toast/Verlauf; optional „Schaden anwenden“ auf eine ausgewählte Figur.
@@ -193,8 +193,8 @@ Vorgehen:
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 132 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 282 Tests
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 135 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 293 Tests
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 

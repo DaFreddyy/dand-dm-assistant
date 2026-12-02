@@ -2408,6 +2408,16 @@ export interface components {
             size: "tiny" | "small" | "medium" | "large" | "huge" | "gargantuan";
             /** Speed */
             speed: string | null;
+            /** Death Successes */
+            death_successes: number;
+            /** Death Failures */
+            death_failures: number;
+            /** Legendary Max */
+            legendary_max: number | null;
+            /** Legendary Used */
+            legendary_used: number;
+            /** Reaction Used */
+            reaction_used: boolean;
             /** Player Name */
             player_name: string;
             /** Name Visible To Players */
@@ -2435,6 +2445,16 @@ export interface components {
             hidden?: boolean | null;
             /** Note */
             note?: string | null;
+            /** Death Successes */
+            death_successes?: number | null;
+            /** Death Failures */
+            death_failures?: number | null;
+            /** Legendary Max */
+            legendary_max?: number | null;
+            /** Legendary Used */
+            legendary_used?: number | null;
+            /** Reaction Used */
+            reaction_used?: boolean | null;
             /** Col */
             col?: number | null;
             /** Row */
