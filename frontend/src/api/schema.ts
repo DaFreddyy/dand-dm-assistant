@@ -1500,6 +1500,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Relation Graph
+         * @description Knoten: Spielercharaktere, NPCs, Fraktionen. Kanten: Haltung (NPC → SC),
+         *     Mitgliedschaft (NPC → Fraktion), Begegnungen (gemeinsam erlebt) und Erwähnungen im Text.
+         */
+        get: operations["relation_graph_api_campaigns__campaign_id__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -1955,6 +1976,52 @@ export interface components {
             known_to_players?: boolean | null;
             /** Name */
             name?: string | null;
+        };
+        /** GraphEdge */
+        GraphEdge: {
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "attitude" | "member" | "met" | "mention";
+            /** Attitude */
+            attitude?: ("allied" | "friendly" | "neutral" | "suspicious" | "hostile") | null;
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+            /** Label */
+            label?: string | null;
+        };
+        /** GraphNode */
+        GraphNode: {
+            /** Key */
+            key: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "pc" | "npc" | "faction";
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Portrait Media Id */
+            portrait_media_id?: number | null;
+            /**
+             * Inactive
+             * @default false
+             */
+            inactive?: boolean;
+            /** Group Attitude */
+            group_attitude?: ("allied" | "friendly" | "neutral" | "suspicious" | "hostile") | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3368,6 +3435,13 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** RelationGraph */
+        RelationGraph: {
+            /** Nodes */
+            nodes: components["schemas"]["GraphNode"][];
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
         };
         /** RevealIO */
         RevealIO: {
@@ -8276,6 +8350,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimelineEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    relation_graph_api_campaigns__campaign_id__graph_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationGraph"];
                 };
             };
             /** @description Validation Error */
