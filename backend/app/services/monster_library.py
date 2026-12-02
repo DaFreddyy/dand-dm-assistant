@@ -1,0 +1,325 @@
+"""Monster-Bibliothek: eigene Stat-Blöcke als JSON-Dateien in einem lokalen Ordner.
+
+Die Bibliothek gilt für alle Kampagnen und liegt nie in der Datenbank, nie in der exe und nie
+im Repo – nur auf dem Rechner des DM (Standard: `<Datenordner>/monster`, abweichend wählbar).
+Benutzt der DM ein Monster in einer Kampagne, wird es dort als Stat-Vorlage **kopiert**
+(`source_rule_id = "lib:<datei>#<name>"`); spätere Änderungen an der Datei wirken nicht zurück.
+
+Dateiformat (Feldnamen englisch wie die Vorlagen, deutsche Kurzformen werden auch erkannt):
+eine Datei mit einem Monster-Objekt, einer Liste von Monstern oder `{"monsters": [...]}`.
+"""
+
+import json
+import logging
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from pydantic import ValidationError
+
+from app.config import Settings
+from app.schemas import StatTemplateCreate
+from app.services.app_settings import read_app_settings, write_app_settings
+
+log = logging.getLogger("dm.monster_library")
+
+SETTINGS_KEY = "monster_folder"
+ID_PREFIX = "lib:"
+MAX_FILE_BYTES = 5 * 1024 * 1024  # Schutz vor versehentlich riesigen Dateien
+
+README_NAME = "LIESMICH.txt"
+README_TEXT = """Monster-Bibliothek für den DM-Assistenten
+=========================================
+
+Lege hier eigene Monster als JSON-Dateien ab (Unterordner sind erlaubt).
+Sie stehen in allen Kampagnen unter „Vorlagen“ → „Bibliothek“ bereit.
+„Als Vorlage“ oder „Als NPC“ kopiert ein Monster in die aktuelle Kampagne.
+Nach Änderungen in der App auf „Neu einlesen“ klicken.
+
+Eine Datei darf enthalten: ein Monster  { "name": "…", … }
+                    oder eine Liste   [ { … }, { … } ]
+                    oder              { "monsters": [ … ] }
+
+Felder (nur "name" ist Pflicht):
+  name           Name                         "Sumpfschrat"
+  creature_type  Typ / Gesinnung              "Kleines Feenwesen, chaotisch neutral"
+  size           tiny, small, medium, large, huge, gargantuan
+                 (oder winzig, klein, mittelgroß, groß, riesig, gigantisch)
+  ac             Rüstungsklasse (Zahl)        13      (auch "rk")
+  hp_max         Trefferpunkte (Zahl)         27      (auch "hp", "tp")
+  speed          Bewegungsrate (Text)         "9 m, Schwimmen 9 m"   (auch "bewegung")
+  str dex con int wis cha   Attributswerte 1–30
+                 (auch "stä", "ges", "kon", "int", "wei", "cha")
+  challenge      Herausforderungsgrad         "1/2"   (auch "hg", "cr")
+  key_bonuses    wichtige Boni (Text)         "Heimlichkeit +5, Wahrnehmung +3"   (auch "boni")
+  notes          Notizen (Text)                                         (auch "notizen")
+  actions        Liste von Aktionen                                     (auch "aktionen"):
+    kind         attack, ability, reaction, bonus, legendary
+                 (oder angriff, fähigkeit, reaktion, bonusaktion, legendär)
+    name         Name der Aktion              "Biss"
+    to_hit       Angriffsbonus (Zahl)         5
+    damage       Schaden (Text)               "1W6 + 3 Stich"
+    save_dc      SG eines Rettungswurfs       12      (auch "sg")
+    save_ability Attribut des Rettungswurfs   "GES"
+    description  Beschreibung                                           (auch "beschreibung")
+
+Siehe die Beispieldatei in diesem Ordner. Monster aus gekauften Büchern nur für den
+eigenen Gebrauch hier ablegen – der Ordner wird nirgends hochgeladen.
+"""
+
+EXAMPLE_NAME = "beispiel-sumpfschrat.json"
+EXAMPLE: dict[str, Any] = {
+    "name": "Sumpfschrat (Beispiel)",
+    "creature_type": "Kleines Feenwesen, chaotisch neutral",
+    "size": "small",
+    "ac": 13,
+    "hp_max": 27,
+    "speed": "9 m, Schwimmen 9 m",
+    "str": 10,
+    "dex": 16,
+    "con": 13,
+    "int": 9,
+    "wis": 12,
+    "cha": 11,
+    "challenge": "1/2",
+    "key_bonuses": "Heimlichkeit +5, Wahrnehmung +3",
+    "actions": [
+        {"kind": "attack", "name": "Biss", "to_hit": 5, "damage": "1W6 + 3 Stich"},
+        {
+            "kind": "ability",
+            "name": "Morastwolke",
+            "save_dc": 12,
+            "save_ability": "KON",
+            "description": "Kreaturen im Umkreis von 3 m sind bei misslungenem Rettungswurf "
+            "vergiftet.",
+        },
+        {
+            "kind": "reaction",
+            "name": "Untertauchen",
+            "description": "Taucht im Wasser unter und ist bis zum nächsten Zug verborgen.",
+        },
+    ],
+}
+
+# Alternative Feldnamen (klein geschrieben) → Feld der Vorlage
+FIELD_ALIASES: dict[str, str] = {
+    "type": "creature_type",
+    "typ": "creature_type",
+    "größe": "size",
+    "groesse": "size",
+    "rk": "ac",
+    "hp": "hp_max",
+    "tp": "hp_max",
+    "bewegung": "speed",
+    "str": "str_score",
+    "stä": "str_score",
+    "stae": "str_score",
+    "dex": "dex_score",
+    "ges": "dex_score",
+    "con": "con_score",
+    "kon": "con_score",
+    "int": "int_score",
+    "wis": "wis_score",
+    "wei": "wis_score",
+    "cha": "cha_score",
+    "hg": "challenge",
+    "cr": "challenge",
+    "boni": "key_bonuses",
+    "notizen": "notes",
+    "aktionen": "actions",
+}
+ACTION_ALIASES: dict[str, str] = {
+    "art": "kind",
+    "treffer": "to_hit",
+    "angriffsbonus": "to_hit",
+    "schaden": "damage",
+    "sg": "save_dc",
+    "rettungswurf": "save_ability",
+    "beschreibung": "description",
+}
+SIZE_ALIASES: dict[str, str] = {
+    "winzig": "tiny",
+    "klein": "small",
+    "mittel": "medium",
+    "mittelgroß": "medium",
+    "mittelgross": "medium",
+    "groß": "large",
+    "gross": "large",
+    "riesig": "huge",
+    "gigantisch": "gargantuan",
+}
+KIND_ALIASES: dict[str, str] = {
+    "angriff": "attack",
+    "fähigkeit": "ability",
+    "faehigkeit": "ability",
+    "merkmal": "ability",
+    "aktion": "ability",
+    "reaktion": "reaction",
+    "bonusaktion": "bonus",
+    "legendär": "legendary",
+    "legendaer": "legendary",
+}
+
+
+@dataclass
+class LibraryMonster:
+    id: str
+    file: str  # relativ zum Ordner, immer mit "/"
+    template: StatTemplateCreate
+
+
+@dataclass
+class LibraryError:
+    file: str
+    message: str
+
+
+@dataclass
+class ScanResult:
+    monsters: list[LibraryMonster] = field(default_factory=list)
+    errors: list[LibraryError] = field(default_factory=list)
+
+
+# ---------------------------------------------------------------- Ordner
+
+
+def custom_folder(settings: Settings) -> Path | None:
+    value = read_app_settings(settings).get(SETTINGS_KEY)
+    return Path(value) if isinstance(value, str) and value.strip() else None
+
+
+def set_custom_folder(settings: Settings, folder: Path | None) -> None:
+    write_app_settings(settings, {SETTINGS_KEY: str(folder) if folder else None})
+
+
+def library_root(settings: Settings) -> Path:
+    return custom_folder(settings) or settings.monster_dir
+
+
+def ensure_default_folder(settings: Settings) -> None:
+    """Legt den Standardordner mit Anleitung und Beispiel an (nur beim allerersten Mal)."""
+    root = settings.monster_dir
+    if root.exists():
+        return
+    root.mkdir(parents=True, exist_ok=True)
+    (root / README_NAME).write_text(README_TEXT, encoding="utf-8")
+    (root / EXAMPLE_NAME).write_text(
+        json.dumps(EXAMPLE, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+
+# ---------------------------------------------------------------- Einlesen
+
+
+def _visible(name: str) -> bool:
+    return not name.startswith(".")
+
+
+def _key(value: object) -> str:
+    return str(value).strip().lower()
+
+
+def _normalize_action(raw: object) -> object:
+    if not isinstance(raw, dict):
+        return raw
+    out: dict[str, Any] = {}
+    for k, v in raw.items():
+        out[ACTION_ALIASES.get(_key(k), _key(k))] = v
+    if isinstance(out.get("kind"), str):
+        out["kind"] = KIND_ALIASES.get(_key(out["kind"]), _key(out["kind"]))
+    return out
+
+
+def normalize(raw: dict[str, Any]) -> dict[str, Any]:
+    """Feldnamen und Werte auf das Vorlagen-Schema bringen (Aliase, Zahlen als Text …)."""
+    out: dict[str, Any] = {}
+    for k, v in raw.items():
+        key = _key(k)
+        out[FIELD_ALIASES.get(key, key)] = v
+    if isinstance(out.get("size"), str):
+        out["size"] = SIZE_ALIASES.get(_key(out["size"]), _key(out["size"]))
+    if isinstance(out.get("challenge"), int | float):
+        out["challenge"] = f"{out['challenge']:g}"
+    if isinstance(out.get("actions"), list):
+        out["actions"] = [_normalize_action(a) for a in out["actions"]]
+    return out
+
+
+def _error_text(exc: ValidationError) -> str:
+    parts = []
+    for err in exc.errors()[:3]:
+        loc = ".".join(str(p) for p in err["loc"]) or "?"
+        parts.append(f"{loc}: {err['msg']}")
+    more = len(exc.errors()) - 3
+    return "; ".join(parts) + (f" (+{more} weitere)" if more > 0 else "")
+
+
+def _entries(data: object) -> list[object] | None:
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        inner = data.get("monsters", data.get("monster"))
+        if isinstance(inner, list):
+            return inner
+        return [data]
+    return None
+
+
+def monster_id(rel: str, name: str) -> str:
+    return f"{ID_PREFIX}{rel}#{name}"[:200]
+
+
+def scan(root: Path) -> ScanResult:
+    """Alle `*.json` im Ordner (rekursiv, ohne versteckte) einlesen. Fehler je Datei/Eintrag
+    werden gesammelt, nie geworfen."""
+    result = ScanResult()
+    if not root.is_dir():
+        return result
+    files = [
+        f
+        for f in root.rglob("*")
+        if f.is_file()
+        and f.suffix.lower() == ".json"
+        and all(_visible(p) for p in f.relative_to(root).parts)
+    ]
+    seen: set[str] = set()
+    for file in sorted(files, key=lambda f: f.relative_to(root).as_posix().casefold()):
+        rel = file.relative_to(root).as_posix()
+        try:
+            if file.stat().st_size > MAX_FILE_BYTES:
+                result.errors.append(LibraryError(rel, "Datei ist größer als 5 MB"))
+                continue
+            data = json.loads(file.read_text(encoding="utf-8-sig"))
+        except OSError as exc:
+            result.errors.append(LibraryError(rel, f"Nicht lesbar: {exc.strerror or exc}"))
+            continue
+        except ValueError as exc:
+            result.errors.append(LibraryError(rel, f"Kein gültiges JSON: {exc}"))
+            continue
+        entries = _entries(data)
+        if entries is None:
+            result.errors.append(LibraryError(rel, "Erwartet ein Monster-Objekt oder eine Liste"))
+            continue
+        for i, raw in enumerate(entries, start=1):
+            where = rel if len(entries) == 1 else f"{rel} (Eintrag {i})"
+            if not isinstance(raw, dict):
+                result.errors.append(LibraryError(where, "Eintrag ist kein Objekt"))
+                continue
+            try:
+                values = normalize(raw)
+                values.pop("source_rule_id", None)
+                template = StatTemplateCreate.model_validate(values)
+            except ValidationError as exc:
+                result.errors.append(LibraryError(where, _error_text(exc)))
+                continue
+            mid = monster_id(rel, template.name)
+            if mid in seen:
+                result.errors.append(
+                    LibraryError(where, f"„{template.name}“ steht doppelt in der Datei")
+                )
+                continue
+            seen.add(mid)
+            template.source_rule_id = mid
+            result.monsters.append(LibraryMonster(id=mid, file=rel, template=template))
+    result.monsters.sort(key=lambda m: (m.template.name.casefold(), m.file.casefold()))
+    return result

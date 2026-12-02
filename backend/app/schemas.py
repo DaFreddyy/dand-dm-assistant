@@ -1242,6 +1242,33 @@ class StatTemplateOut(StatTemplateFields, _Meta):
     npc_count: int = 0  # verknüpfte NPCs (ohne Papierkorb)
 
 
+# ---------------------------------------------------------------- Monster-Bibliothek
+
+
+class LibraryMonsterOut(StatTemplateFields):
+    id: str  # "lib:<datei>#<name>" – steht beim Kopieren als source_rule_id in der Vorlage
+    file: str
+    name: str
+
+
+class LibraryErrorOut(BaseModel):
+    file: str
+    message: str
+
+
+class MonsterLibraryOut(BaseModel):
+    folder: str
+    default_folder: str
+    is_default: bool
+    exists: bool
+    monsters: list[LibraryMonsterOut]
+    errors: list[LibraryErrorOut]
+
+
+class MonsterLibrarySettingsIn(BaseModel):
+    folder: str | None = Field(default=None, max_length=1000)  # leer = Standardordner
+
+
 class NpcFromTemplate(BaseModel):
     """Aus einer Vorlage einen neuen NPC anlegen."""
 

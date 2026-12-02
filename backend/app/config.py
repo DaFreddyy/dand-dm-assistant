@@ -63,6 +63,11 @@ class Settings(BaseSettings):
         return self.data_dir / "musik"
 
     @property
+    def monster_dir(self) -> Path:
+        """Standardordner der Monster-Bibliothek (JSON-Dateien). Abweichend wählbar in der App."""
+        return self.data_dir / "monster"
+
+    @property
     def backup_dir(self) -> Path:
         return self.data_dir / "backups"
 
