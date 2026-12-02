@@ -155,8 +155,20 @@ CREATE TABLE npcs (
   ac INTEGER, hp_max INTEGER, speed TEXT,
   str INTEGER, dex INTEGER, con INTEGER, int INTEGER, wis INTEGER, cha INTEGER,
   challenge TEXT,                             -- HG/CR
-  key_bonuses TEXT                            -- "Heimlichkeit +6, Täuschung +5"
+  key_bonuses TEXT,                           -- "Heimlichkeit +6, Täuschung +5"
+  template_id INTEGER REFERENCES stat_templates(id) ON DELETE SET NULL
+                                              -- Stat-Vorlage: leere Stat-Felder/Aktionen werden geerbt
 );
+
+CREATE TABLE stat_templates (                 -- Stat-Vorlagen ("Bandit", "Wache"), siehe Phase 5
+  id INTEGER PRIMARY KEY,
+  campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, creature_type TEXT,
+  ac INTEGER, hp_max INTEGER, speed TEXT,
+  str INTEGER, dex INTEGER, con INTEGER, int INTEGER, wis INTEGER, cha INTEGER,
+  challenge TEXT, key_bonuses TEXT, notes TEXT,
+  source_rule_id TEXT                         -- SRD-Kreatur, aus der die Vorlage stammt
+);                                            -- + stat_template_actions wie npc_actions
 
 CREATE TABLE npc_actions (
   id INTEGER PRIMARY KEY,
@@ -385,7 +397,8 @@ CREATE TABLE scene_npcs (                     -- Beteiligte & Gegner
   scene_id INTEGER NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
   npc_id INTEGER NOT NULL REFERENCES npcs(id) ON DELETE CASCADE,
   role TEXT NOT NULL CHECK (role IN ('enemy','ally','neutral','quest_giver')),
-  count INTEGER NOT NULL DEFAULT 1,           -- 4× Goblin (generische Vorlage)
+  count INTEGER NOT NULL DEFAULT 1,           -- 4× Goblin (Gegnertyp)
+  hp_percent INTEGER NOT NULL DEFAULT 100,    -- Zustand zu Kampfbeginn: 50 = „Verletzt“, 150 = „Elite“
   PRIMARY KEY (scene_id, npc_id)
 );
 
@@ -656,6 +669,8 @@ Die App ist ein reines DM-Werkzeug. Für den Tisch gibt es zusätzlich eine **Sp
 - ✅ Spieleransicht v2: Porträts, Vorlesetexte, Handouts und Quests „an Spieler senden“. Umsetzung: Präsentationsmodi `portrait` (NPC/PC), `read_aloud` (Vorlesetext eines Orts oder freier Text), `handout`, `quests` (alle aktiven einer Kampagne oder eine einzelne Quest); `GET /api/presentation` sagt dem DM, was gerade gesendet ist (Knöpfe werden zu „ausblenden“). `/api/player/state` liefert nur Spielerfelder: NPC-Name nur öffentlich/bekannt/generisch (sonst „Unbekannte Gestalt“), nur `public_description`, bei Quests nur Titel/Art/Status/`player_description`, Verweise als Klartext; `/api/player/image` liefert ausschließlich das Bild des gerade gezeigten Porträts oder Handouts. Neue Tabelle `handouts` (Titel, Bild, Spielertext, `dm_notes` nur für den DM, Papierkorb). Umschalter „Quests zeigen“ und „… ausblenden“ auch in der F9-Kopfzeile. ✅ Initiative-Reihenfolge für Spieler sichtbar (`/api/player/initiative`: nur nach Freigabe, ohne TP/RK/Notizen, verdeckte Teilnehmer fehlen, NPCs nur mit Namen, wenn bekannt oder generisch – sonst „Unbekannte Gestalt“).
 - ✅ Import/Export (Desktop-Fenster + exe bereits seit Phase 0): Übersicht → „Kampagne exportieren“ als **ZIP** (`kampagne.json` + Originalbilder unter `media/<sha256>.<ext>`), **JSON** (nur Daten) oder **Markdown** (ZIP mit einem Ordner je Eintragstyp, Wiki-Links `[[NPCs/Gundren|Gundren]]`, Begegnungen und offene Fäden gesammelt; enthält DM-Daten). „Kampagne importieren“ (Übersicht, Neue-Kampagne-Dialog, Willkommensseite) legt aus ZIP/JSON immer eine **neue** Kampagne an. Umsetzung `app/services/campaign_io.py`: generisch über die SQLAlchemy-Metadaten (jede Zeile mit `campaign_id` plus alles, was über einen Pflicht-Fremdschlüssel daran hängt – neue Tabellen sind automatisch dabei, Papierkorb inklusive, `entity_links` wird neu aufgebaut). Beim Import neue IDs; umgeschrieben werden Fremdschlüssel (auch der Ortsbaum), `entity_tags` und Verweise im Text (`[[npc:12|…]]`, `[[regel:custom:house/3|…]]`, Verweise ins Leere werden Klartext). Fehlende Bilder entfallen (Pflicht-Bild → Zeile entfällt, z. B. Karte), unbekannte Spalten/Tabellen aus neueren Versionen werden ignoriert, Dateien mit höherer Formatversion abgelehnt. Abweichung: Markdown nur als Export (zum Lesen/Weiterverarbeiten) – Wiederherstellen und Übertragen läuft über ZIP/JSON.
 - ✅ Stimmungsmusik (Ergänzung nach Phase 5): Hintergrundmusik nach Stimmung, komplett offline. **Musik liegt nie in der DB und nicht in der exe**, sondern in einem Ordner auf dem Rechner des DM: Standard `<Datenordner>/musik` (beim ersten Aufruf mit `Kampf`, `Bosskampf`, `Taverne`, `Stadt`, `Wildnis`, `Dungeon`, `Spannung`, `Rast` und `LIESMICH.txt` angelegt), abweichend wählbar (gespeichert in `<Datenordner>/musik.json`). Jeder Unterordner = eine Stimmung, Tracks werden rekursiv gelesen (MP3/OGG/Opus/M4A/AAC/WAV/FLAC/WebM, versteckte Dateien ignoriert). Backend `app/services/music.py`, Router `app/routers/music.py`: `GET /api/music` (Stimmungen + Tracks), `GET /api/music/file/{pfad}` (Range-fähig, nur Audiodateien innerhalb des Musikordners), `PUT /api/music/settings` (eigener Ordner), `POST /api/music/open-folder` (Explorer). Szenen haben `music_mood` (Freitext = Ordnername; fehlt der Ordner, zeigt der Editor „(Ordner fehlt)“). Frontend: Wiedergabe-Engine `lib/music.ts` mit zwei `Audio`-Spuren im Wechsel (Überblenden beim Stimmungs- und Titelwechsel, Titel gemischt ohne direkte Wiederholung, quadratische Lautstärkekurve), Einstellungen (Lautstärke, Überblenddauer, „Szenen wechseln die Musik“, letzte Stimmung) im `localStorage`; eine Instanz für die ganze App, läuft über Seitenwechsel und F9 hinweg; das Präsentationsfenster spielt nichts. Bedienung: Seitenleiste „Musik“ (Bedienfeld, kein Modal), Musikleiste im Sitzungsmodus, Szene mit Stimmung aktiv → Musik wechselt. Kürzel (`hooks/useMusicHotkeys.ts`): `Alt+M` Start/Pause, `Alt+1…9` Stimmung (nur Stimmungen mit Musik zählen), `Alt+0` ausblenden, `Alt+.` nächster Titel, `Alt+↑/↓` Lautstärke. Abweichung von der ursprünglichen Idee: keine gebündelten Tracks – aus der Entwicklungsumgebung ließen sich keine Stücke mit eindeutig dokumentierter CC0-Lizenz beschaffen, und die exe bleibt so klein.
+- ✅ Stat-Vorlagen (Ergänzung nach Phase 5): Modul „Vorlagen“ (`/vorlagen`, Tabellen `stat_templates`/`stat_template_actions`, Router `stat_templates.py`) für wiederverwendbare Stat-Blöcke. **Verknüpft statt kopiert:** `npcs.template_id`; leere Stat-Felder (`STAT_FIELDS` in `models/templates.py`) erbt der NPC von der Vorlage, gesetzte sind Abweichungen; Aktionen erbt er, solange er keine eigenen hat. `NPCOut` liefert die wirksamen Werte plus `template_name` und `inherited` (Liste der geerbten Felder); PATCH mit `null` setzt eine Abweichung zurück. Anwenden im Frontend = verknüpfen und eigene Stat-Felder leeren (mit Rückgängig). Weitere Endpunkte: NPC aus Vorlage (`POST /api/stat-templates/{id}/npcs`), NPC als Vorlage speichern (`POST /api/npcs/{id}/to-template`, NPC wird verknüpft), von der Vorlage lösen (`POST /api/npcs/{id}/detach-template`, Werte werden fest übernommen). Vorlage im Papierkorb: NPCs behalten ihre Werte. Bedienung: Vorlagen-Leiste in der NPC-Liste (auf einen NPC ziehen), im Stat-Block eines NPCs wählen/ziehen (geerbte Werte kursiv mit Ketten-Symbol, ↺ setzt zurück), in Szenen auf die Beteiligten ziehen (legt einen Gegnertyp an), „Als Vorlage“ an SRD-Kreaturenkarten. Kampfstart und Initiative nutzen die wirksamen Werte. Begriffsklärung: `is_generic` heißt in der Oberfläche jetzt „Gegnertyp“ (früher „Gegner-Vorlage“).
+- ✅ Zustand je Gegnergruppe in Szenen (`scene_npcs.hp_percent`, 10–300 %): Unversehrt, Angeschlagen (¾), Verletzt (½), Schwer verletzt (¼), Gestärkt (+25 %), Elite (+50 %). Beim Kampfstart sinken unter 100 % die aktuellen TP (Maximum bleibt), über 100 % steigen aktuelle und maximale TP; gerundet wird kaufmännisch, mindestens 1 TP (`scaledHp` in `lib/dnd.ts` ↔ `_npc_combatants`). Entscheidung: Die Encounter-Schwierigkeit bleibt die offizielle nach HG/EP; das Panel zeigt zusätzlich die Gegner-TP zu Kampfbeginn.
 - Optional und standardmäßig deaktiviert: KI-Hilfen (NPC-Generator, Sitzungszusammenfassung), bevorzugt über ein lokales Modell, damit die App offline bleibt.
 
 ---
