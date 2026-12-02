@@ -175,3 +175,49 @@ def test_stat_templates_migration_keeps_npcs_and_scene_participants(settings: Se
     con.execute("UPDATE npcs SET template_id = 1")
     con.commit()
     con.close()
+
+
+def test_battlemap_migration_keeps_combats_and_combatants(settings: Settings):
+    cfg = alembic_config(settings)
+    settings.data_dir.mkdir(parents=True)
+    command.upgrade(cfg, "50418f7b4038")  # Stand vor der Battlemap
+
+    con = sqlite3.connect(settings.db_path)
+    now = "2026-01-01 00:00:00"
+    con.executescript(
+        f"""
+        PRAGMA foreign_keys=ON;
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (1, 'K', '{now}', '{now}');
+        INSERT INTO npcs (id, campaign_id, name, status, is_generic, known_to_players, hp_max,
+                          created_at, updated_at)
+            VALUES (1, 1, 'Oger', 'alive', 1, 0, 59, '{now}', '{now}');
+        INSERT INTO combats (id, campaign_id, status, round, current_id, shown_to_players,
+                             created_at, updated_at)
+            VALUES (1, 1, 'active', 2, 1, 1, '{now}', '{now}');
+        INSERT INTO combatants (id, combat_id, kind, npc_id, name, initiative, initiative_bonus,
+                                hp_current, hp_max, hp_temp, conditions, hidden,
+                                created_at, updated_at)
+            VALUES (1, 1, 'npc', 1, 'Oger', 12, -1, 30, 59, 0, '["prone"]', 0, '{now}', '{now}');
+        """
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(cfg, "head")
+    con = sqlite3.connect(settings.db_path)
+    assert con.execute("SELECT round, current_id, map_id FROM combats").fetchall() == [(2, 1, None)]
+    assert con.execute(
+        "SELECT name, hp_current, conditions, col, row, size FROM combatants"
+    ).fetchall() == [("Oger", 30, '["prone"]', None, None, "medium")]
+    assert con.execute("SELECT size FROM npcs").fetchall() == [(None,)]
+    # Position nur ganz oder gar nicht, Größe nur aus der Liste
+    for bad in ("UPDATE combatants SET col = 3", "UPDATE combatants SET size = 'riesig'"):
+        try:
+            con.execute(bad)
+        except sqlite3.IntegrityError:
+            pass
+        else:  # pragma: no cover
+            raise AssertionError(bad)
+    con.execute("UPDATE combatants SET col = 3, row = 4, size = 'large'")
+    con.commit()
+    con.close()

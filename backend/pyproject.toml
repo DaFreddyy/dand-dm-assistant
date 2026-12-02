@@ -55,6 +55,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Form", "fastapi.Query", "f
 
 [tool.ruff.lint.per-file-ignores]
 "alembic/versions/*" = ["E501"]
+"tests/test_battlemap.py" = ["F811"]  # Fixture `table` aus test_combat
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

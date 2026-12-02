@@ -2,12 +2,12 @@
 
 GET    /api/campaigns/{cid}/combat          laufender Kampf (oder null)
 POST   /api/campaigns/{cid}/combat          Kampf beginnen (SC + Gegner der Szene)
-PATCH  /api/combats/{id}                    Runde, Zug, Spieleransicht
+PATCH  /api/combats/{id}                    Runde, Zug, Spieleransicht, Battlemap
 POST   /api/combats/{id}/next | prev        Zugwechsel
 POST   /api/combats/{id}/roll               fehlende Initiative der NPCs würfeln
 POST   /api/combats/{id}/end                Kampf beenden
 POST   /api/combats/{id}/combatants         Teilnehmer hinzufügen
-PATCH  /api/combatants/{id}                 Initiative, TP, Zustände …
+PATCH  /api/combatants/{id}                 Initiative, TP, Zustände, Position/Größe …
 DELETE /api/combatants/{id}  (+ /restore)   entfernen (Papierkorb)
 """
 
@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.models import NPC, PC, Combat, Combatant, GameSession, Scene, SceneNPC
+from app.models import NPC, PC, Combat, Combatant, GameMap, GameSession, Scene, SceneNPC
 from app.models.templates import stat
 from app.routers.campaigns import get_campaign_or_404
 from app.schemas import CombatantIn, CombatantPatch, CombatOut, CombatPatch, CombatStart
@@ -70,6 +70,7 @@ def _npc_combatants(npc: NPC, count: int, hp_percent: int = 100) -> list[Combata
             hp_current=hp_current,
             hp_max=hp_max,
             ac=stat(npc, "ac"),
+            size=stat(npc, "size") or "medium",
         )
         for i in range(count)
     ]
@@ -110,6 +111,10 @@ def start_combat(
     if body.scene_id is not None:
         scene = session.get(Scene, body.scene_id)
         _same_campaign(scene, campaign_id, "Szene")
+        if scene.map_id is not None:
+            scene_map = session.get(GameMap, scene.map_id)
+            if scene_map is not None and scene_map.deleted_at is None:
+                combat.map_id = scene_map.id
         parts = session.scalars(select(SceneNPC).where(SceneNPC.scene_id == scene.id))
         for part in parts:
             npc = session.get(NPC, part.npc_id)
@@ -142,6 +147,8 @@ def update_combat(
         del values["round"]
     if "shown_to_players" in values and values["shown_to_players"] is None:
         del values["shown_to_players"]
+    if values.get("map_id") is not None:
+        _same_campaign(session.get(GameMap, values["map_id"]), combat.campaign_id, "Karte")
     crud.apply(combat, values)
     session.commit()
     return svc.to_out(combat)
@@ -214,8 +221,13 @@ def update_combatant(
     c = crud.get_or_404(session, Combatant, combatant_id)
     combat = _combat(session, c.combat_id)
     values = crud.patch_values(
-        body, {"name", "initiative_bonus", "hp_temp", "conditions", "hidden"}
+        body, {"name", "initiative_bonus", "hp_temp", "conditions", "hidden", "size"}
     )
+    if "col" in values or "row" in values:
+        col, row = values.get("col", c.col), values.get("row", c.row)
+        if col is None or row is None:  # halb gesetzt = von der Karte nehmen
+            col = row = None
+        values["col"], values["row"] = col, row
     if c.kind == "pc" and c.pc is not None:
         # TP und RK eines Spielercharakters gehören zum Charakter (eine Quelle für alle Ansichten)
         for field in ("hp_current", "hp_max", "hp_temp", "ac"):
