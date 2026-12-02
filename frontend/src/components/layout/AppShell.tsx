@@ -31,7 +31,7 @@ export function AppShell() {
   const playerMode = usePlayerMode()
   const { pathname } = useLocation()
   // Spieltisch und Kartenansicht brauchen die volle Breite
-  const hideContext = pathname === '/spieltisch' || /^\/karten\/\d+/.test(pathname)
+  const hideContext = pathname === '/spieltisch' || pathname === '/kampf' || /^\/karten\/\d+/.test(pathname)
   const present = usePresent()
   const toast = useToasts((s) => s.show)
   const openRule = useRules((s) => s.openRule)

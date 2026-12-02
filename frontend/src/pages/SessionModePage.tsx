@@ -1,6 +1,6 @@
 import { CheckCircle2, Clock, EyeOff, Heart, Minus, MonitorUp, Music, NotebookPen, Plus, Shield, Eye, Swords } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import {
   QUEST_STATUS,
   type QuestStatus,
@@ -85,13 +85,21 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
   const [closeOpen, setCloseOpen] = useState(false)
   const { data: combat } = useCombat(cid)
   const combatActions = useCombatActions(cid, combat?.id ?? null)
+  const navigate = useNavigate()
   const startCombat = () =>
     combatActions.start.mutate(
       { session_id: session.id, scene_id: activeSceneId },
-      { onSuccess: () => toast(activeSceneId ? 'Kampf mit den Gegnern der Szene begonnen' : 'Kampf begonnen') },
+      {
+        onSuccess: (c) => {
+          toast(activeSceneId ? 'Kampf mit den Gegnern der Szene begonnen' : 'Kampf begonnen')
+          if (c?.map_id) navigate('/kampf') // Szene hat eine Battlemap → gleich auf die Kampfkarte
+        },
+      },
     )
+  // Alt+K: Kampf beginnen bzw. zur Kampfkarte
   useHotkey('alt+k', () => {
     if (!combat) startCombat()
+    else navigate('/kampf')
   })
   const party = pcs.filter((p) => (session.pc_ids ?? []).includes(p.id))
 
@@ -125,9 +133,13 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
           <Plus className="size-4" /> Neue Sitzung
         </Button>
         <div className="ml-auto flex flex-wrap gap-2">
-          {!combat && (
+          {!combat ? (
             <Button onClick={startCombat} title="Anwesende Charaktere und Gegner der aktiven Szene in die Initiative">
               <Swords className="size-4" /> Kampf <Kbd>Alt K</Kbd>
+            </Button>
+          ) : (
+            <Button onClick={() => navigate('/kampf')} title="Battlemap mit Figuren">
+              <Swords className="size-4" /> Kampfkarte <Kbd>Alt K</Kbd>
             </Button>
           )}
           <Button onClick={() => openCapture({ session_id: session.id })}>

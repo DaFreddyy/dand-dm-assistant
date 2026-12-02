@@ -1,10 +1,11 @@
 import { Link2, RotateCcw } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useId } from 'react'
 import type { NPC, NPCAction } from '@/api/entities'
 import type { StatField, StatTemplate } from '@/api/statTemplates'
 import { ActionsEditor } from '@/components/ActionsEditor'
 import { NumberField, TextField } from '@/components/fields'
 import { Label } from '@/components/ui'
+import { type Size, SIZES } from '@/lib/battle'
 import { ABILITIES, formatBonus, modifier } from '@/lib/dnd'
 import { cn } from '@/lib/utils'
 
@@ -76,7 +77,7 @@ export function StatFields({
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {wrap('ac', <NumberField label="RK" value={values.ac} onChange={(v) => set('ac', v)} min={0} max={40} placeholder={placeholder('ac')} />)}
         {wrap('hp_max', <NumberField label="TP" value={values.hp_max} onChange={(v) => set('hp_max', v)} min={0} placeholder={placeholder('hp_max')} />)}
         {wrap(
@@ -84,6 +85,7 @@ export function StatFields({
           <TextField label="Bewegung" value={values.speed} onChange={(v) => set('speed', v)} placeholder={placeholder('speed') ?? '9 m, Klettern 6 m'} />,
         )}
         {wrap('challenge', <TextField label="HG" value={values.challenge} onChange={(v) => set('challenge', v)} placeholder={placeholder('challenge') ?? '1/2'} />)}
+        {wrap('size', <SizeField value={values.size} onChange={(v) => set('size', v)} inheritedLabel={placeholder('size')} />)}
       </div>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
         {ABILITIES.map((a) => {
@@ -122,6 +124,38 @@ export function StatFields({
           <ActionsEditor actions={values.actions ?? []} onChange={(v) => set('actions', v)} />
         </div>,
       )}
+    </div>
+  )
+}
+
+/** Größe der Kreatur (für die Battlemap: Groß = 2×2 Felder usw.); leer = Mittelgroß bzw. Vorlage */
+function SizeField({
+  value,
+  onChange,
+  inheritedLabel,
+}: {
+  value: Size | null | undefined
+  onChange: (value: Size | null) => void
+  inheritedLabel?: string
+}) {
+  const id = useId()
+  const fallback = SIZES.find((s) => s.value === inheritedLabel)?.label ?? 'Mittelgroß'
+  return (
+    <div>
+      <Label htmlFor={id}>Größe</Label>
+      <select
+        id={id}
+        value={value ?? ''}
+        onChange={(e) => onChange((e.target.value || null) as Size | null)}
+        className="h-9 w-full rounded-md border border-border bg-panel px-2 text-sm"
+      >
+        <option value="">– ({fallback})</option>
+        {SIZES.map((s) => (
+          <option key={s.value} value={s.value}>
+            {s.label}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }

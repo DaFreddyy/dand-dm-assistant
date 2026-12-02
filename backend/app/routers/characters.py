@@ -251,6 +251,8 @@ def update_npc(npc_id: int, body: NPCUpdate, session: Session = Depends(get_sess
         _set_actions(npc, values.pop("actions"))
     crud.apply(npc, values)
     session.commit()
+    if "template_id" in values:
+        session.refresh(npc)  # sonst fehlt die neue Vorlage in der Antwort (geerbte Werte)
     return npc
 
 

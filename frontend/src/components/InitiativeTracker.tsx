@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { type KeyboardEvent, useMemo, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { type Combat, type Combatant, useCombatActions } from '@/api/combat'
 import { useNpcs, usePcs, useUpdateNpc } from '@/api/entities'
@@ -57,7 +57,16 @@ function useRuleTitle() {
  * Initiative-Tracker im Sitzungsmodus. Tastatur: Alt+→ nächster Zug, Alt+← zurück;
  * im Initiativefeld springt Enter zum nächsten Teilnehmer.
  */
-export function InitiativeTracker({ combat }: { combat: Combat }) {
+export function InitiativeTracker({
+  combat,
+  selectedId,
+  onSelect,
+}: {
+  combat: Combat
+  /** Kampfkarte: ausgewählte Figur hervorheben, Klick auf den Namen wählt aus */
+  selectedId?: number | null
+  onSelect?: (id: number) => void
+}) {
   const cid = useApp((s) => s.campaignId)
   const actions = useCombatActions(cid, combat.id)
   const toast = useToasts((s) => s.show)
@@ -65,6 +74,11 @@ export function InitiativeTracker({ combat }: { combat: Combat }) {
   const [confirmEnd, setConfirmEnd] = useState(false)
   const started = combat.current_id !== null
   const missing = combat.combatants.filter((c) => c.initiative === null && c.kind !== 'pc').length
+
+  useEffect(() => {
+    if (selectedId == null) return
+    document.querySelector(`[data-combatant-id="${selectedId}"]`)?.scrollIntoView?.({ block: 'nearest' })
+  }, [selectedId])
 
   useHotkey('alt+arrowright', () => actions.next.mutate(undefined))
   useHotkey('alt+arrowleft', () => actions.prev.mutate(undefined))
@@ -130,6 +144,8 @@ export function InitiativeTracker({ combat }: { combat: Combat }) {
             key={c.id}
             c={c}
             current={c.id === combat.current_id}
+            selected={c.id === selectedId}
+            onSelect={onSelect ? () => onSelect(c.id) : undefined}
             iniRef={(el) => {
               if (el) iniRefs.current.set(c.id, el)
               else iniRefs.current.delete(c.id)
@@ -148,6 +164,8 @@ export function InitiativeTracker({ combat }: { combat: Combat }) {
 function CombatantRow({
   c,
   current,
+  selected = false,
+  onSelect,
   iniRef,
   onIniDone,
   onChange,
@@ -155,6 +173,8 @@ function CombatantRow({
 }: {
   c: Combatant
   current: boolean
+  selected?: boolean
+  onSelect?: () => void
   iniRef: (el: HTMLInputElement | null) => void
   onIniDone: () => void
   onChange: (body: Parameters<ReturnType<typeof useCombatActions>['update']['mutate']>[0]['body']) => void
@@ -199,9 +219,12 @@ function CombatantRow({
   return (
     <li
       aria-current={current ? 'true' : undefined}
+      aria-selected={onSelect ? selected : undefined}
+      data-combatant-id={c.id}
       className={cn(
         'flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border px-2 py-1.5',
         current ? 'border-accent bg-accent/10' : 'border-border',
+        selected && 'ring-2 ring-sky-400',
         defeated && 'opacity-50',
       )}
     >
@@ -220,7 +243,13 @@ function CombatantRow({
       <Portrait mediaId={c.portrait_media_id} name={c.name} className="size-7 rounded-full text-[10px]" />
       <div className="min-w-32 flex-1">
         <div className={cn('truncate text-sm font-medium', defeated && 'line-through')}>
-          {c.name}
+          {onSelect ? (
+            <button onClick={onSelect} className="hover:underline" title="Auf der Karte zeigen">
+              {c.name}
+            </button>
+          ) : (
+            c.name
+          )}
           {c.kind === 'pc' && <span className="ml-1.5 text-[10px] font-semibold text-accent">SC</span>}
         </div>
         <PlayerNameHint c={c} />

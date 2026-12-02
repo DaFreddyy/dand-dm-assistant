@@ -80,6 +80,7 @@ class AppSettingsUpdate(BaseModel):
 
 # ---------------------------------------------------------------- Phase 1: Charaktere
 
+CreatureSize = Literal["tiny", "small", "medium", "large", "huge", "gargantuan"]
 NpcStatus = Literal["alive", "missing", "dead", "unknown"]
 ActionKind = Literal["attack", "ability", "reaction", "bonus", "legendary"]
 Proficiency = Literal["none", "proficient", "expertise"]
@@ -205,6 +206,7 @@ class NPCFields(BaseModel):
     ac: int | None = None
     hp_max: int | None = None
     speed: str | None = None
+    size: CreatureSize | None = None
     str_score: int | None = Field(default=None, ge=1, le=30)
     dex_score: int | None = Field(default=None, ge=1, le=30)
     con_score: int | None = Field(default=None, ge=1, le=30)
@@ -861,6 +863,10 @@ class CombatantPatch(BaseModel):
     conditions: list[str] | None = None
     hidden: bool | None = None
     note: str | None = None
+    # Battlemap: beide setzen oder beide null (= von der Karte nehmen)
+    col: int | None = Field(default=None, ge=0, le=1000)
+    row: int | None = Field(default=None, ge=0, le=1000)
+    size: CreatureSize | None = None
 
 
 class CombatantOut(BaseModel):
@@ -879,6 +885,11 @@ class CombatantOut(BaseModel):
     hidden: bool
     note: str | None
     portrait_media_id: int | None
+    # Battlemap: Position in Feldern (None = nicht platziert), Größe, Bewegungsrate als Text
+    col: int | None
+    row: int | None
+    size: CreatureSize
+    speed: str | None
     # So erscheint der Teilnehmer in der Spieleransicht (z. B. „Unbekannte Gestalt“)
     player_name: str
     # False = NPC ist weder bekannt noch Gegnertyp → Spieler sehen nur den Platzhalter
@@ -895,6 +906,7 @@ class CombatPatch(BaseModel):
     round: int | None = Field(default=None, ge=1)
     current_id: int | None = None
     shown_to_players: bool | None = None
+    map_id: int | None = None  # Battlemap; null = keine Karte
 
 
 class CombatOut(BaseModel):
@@ -902,6 +914,7 @@ class CombatOut(BaseModel):
     campaign_id: int
     session_id: int | None
     scene_id: int | None
+    map_id: int | None
     status: Literal["active", "ended"]
     round: int
     current_id: int | None
@@ -1057,6 +1070,7 @@ class StatTemplateFields(BaseModel):
     ac: int | None = Field(default=None, ge=0, le=40)
     hp_max: int | None = Field(default=None, ge=0)
     speed: str | None = Field(default=None, max_length=100)
+    size: CreatureSize | None = None
     str_score: int | None = Field(default=None, ge=1, le=30)
     dex_score: int | None = Field(default=None, ge=1, le=30)
     con_score: int | None = Field(default=None, ge=1, le=30)

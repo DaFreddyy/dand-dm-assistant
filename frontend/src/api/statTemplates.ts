@@ -13,6 +13,7 @@ export const STAT_FIELDS = [
   'ac',
   'hp_max',
   'speed',
+  'size',
   'str_score',
   'dex_score',
   'con_score',

@@ -21,6 +21,7 @@ STAT_FIELDS = (
     "ac",
     "hp_max",
     "speed",
+    "size",
     "str_score",
     "dex_score",
     "con_score",
@@ -45,6 +46,7 @@ class StatTemplate(TimestampMixin, Base):
     ac: Mapped[int | None] = mapped_column(Integer)
     hp_max: Mapped[int | None] = mapped_column(Integer)
     speed: Mapped[str | None] = mapped_column(String(100))
+    size: Mapped[str | None] = mapped_column(String(12))  # tiny … gargantuan
     str_score: Mapped[int | None] = mapped_column("str", Integer)
     dex_score: Mapped[int | None] = mapped_column("dex", Integer)
     con_score: Mapped[int | None] = mapped_column("con", Integer)

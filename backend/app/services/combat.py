@@ -3,6 +3,7 @@
 import random
 
 from app.models import Combat, Combatant
+from app.models.templates import stat
 from app.schemas import CombatantOut, CombatOut, PlayerCombatant, PlayerInitiative
 
 
@@ -37,6 +38,15 @@ def portrait(c: Combatant) -> int | None:
     return None
 
 
+def speed(c: Combatant) -> str | None:
+    """Bewegungsrate als Text („9 m, Fliegen 18 m“) – vom Charakter bzw. NPC inkl. Vorlage."""
+    if c.pc is not None:
+        return c.pc.speed
+    if c.npc is not None:
+        return stat(c.npc, "speed")
+    return None
+
+
 def to_out(combat: Combat) -> CombatOut:
     combatants = []
     for c in order(combat):
@@ -58,6 +68,10 @@ def to_out(combat: Combat) -> CombatOut:
                 hidden=c.hidden,
                 note=c.note,
                 portrait_media_id=portrait(c),
+                col=c.col,
+                row=c.row,
+                size=c.size or "medium",
+                speed=speed(c),
                 player_name=player_name(c),
                 name_visible_to_players=name_visible(c),
             )
@@ -67,6 +81,7 @@ def to_out(combat: Combat) -> CombatOut:
         campaign_id=combat.campaign_id,
         session_id=combat.session_id,
         scene_id=combat.scene_id,
+        map_id=combat.map_id,
         status=combat.status,
         round=combat.round,
         current_id=combat.current_id,
