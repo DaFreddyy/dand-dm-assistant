@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-01 · DM-Assistent `main` @ Version 0.7.1 (in `pyproject.toml`), letzter Release-Tag `v0.7.0` (Commit `636dad1`).
+Stand: 2026-12-02 · DM-Assistent `main` @ Version 0.7.1 (in `pyproject.toml`), letzter Release-Tag `v0.7.0` (Commit `636dad1`).
 Diese Datei ist der Einstieg für eine neue Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`.
 
 ---
@@ -74,8 +74,13 @@ Vorgehen: Vorher-Screenshots (Übersicht, NPC mit Stat-Block, Regeln, Spieltisch
 Porträts (NPC/PC), Vorlesetexte (Ort oder freier Text), Handouts (neues Modul `/handouts`, Tabelle `handouts`) und Quests „an Spieler senden“. Knopf `PresentButton` an NPC, PC, Ort, Quest, Questliste, Handouts und im Sitzungsmodus (Szene: Vorlesetext des Orts, Porträts der Beteiligten, „Quests zeigen“); erneuter Klick blendet aus. F9-Kopfzeile: „Quests zeigen/ausblenden“ und „… ausblenden“. Filterung serverseitig in `app/routers/player.py`, Tests in `tests/test_player.py`.
 Mögliche Ergänzungen: freier Vorlesetext direkt im Sitzungsmodus eingeben; Vorlesetext an Szenen (bisher nur an Orten); „gezeigt in Sitzung“ (`handouts.shown_session_id`) automatisch setzen.
 
-### 4.3 Restliche Phase 5 (`docs/ARCHITEKTUR.md` §5)
-Beziehungsgraph, Tags, Zeitleiste der In-Game-Daten, Import/Export (JSON/Markdown).
+### 4.3 Restliche Phase 5 ✅ erledigt (PR #10 Tags, #11 Zeitleiste, #12 Beziehungsgraph, #13 Import/Export)
+- **Tags** (`tags`, `entity_tags`, Router `tags.py`): im Kontextpanel jeder Detailseite vergeben, Modul `/tags`, Tag-Namen im Volltextindex.
+- **Zeitleiste** (`/zeitleiste`, Tabelle `timeline_events`, Router `timeline.py`): Sitzungen, Begegnungen, eigene Ereignisse nach In-Game-Datum; Datumserkennung aus Freitext in `services/ingame_dates.py` (T.M.J, Monatsnamen gregorianisch/Harptos, „Jahr N“, „Tag N“).
+- **Beziehungsgraph** (`/beziehungen`, Router `graph.py`): SC/NPCs/Fraktionen, Kanten Haltung/Mitglied/Begegnungen/Erwähnungen; eigenes SVG-Kräftelayout (`lib/graph.ts`) statt React Flow.
+- **Import/Export** (Router `campaign_io.py`, Services `campaign_io.py`, `campaign_markdown.py`): Kampagne als ZIP (JSON + Bilder), JSON oder Markdown exportieren; ZIP/JSON als neue Kampagne importieren (neue IDs, Verweise umgeschrieben).
+- `CURRENT_PHASE` steht jetzt auf 5 (offen nur die optionalen KI-Hilfen).
+Mögliche Ergänzungen: Tags als Filter in den Listen (NPCs, Orte …), Zeitleiste auch für Quest-Verlauf, Graph um Orte erweitern, Markdown-Import.
 
 ### 4.4 Stimmungsmusik (Freds Wunsch)
 Lizenzfreie Hintergrundmusik passend zur Stimmung (Kampf, Taverne, Dungeon, Wildnis …), komplett offline: gebündelte CC0/lizenzfreie Tracks plus eigene Ordner, Zuordnung zu Szenen bzw. Stimmungen, Überblenden, Lautstärke, Tastenkürzel. Lizenzen jedes Tracks dokumentieren; Dateigröße der exe im Blick behalten (ggf. Musik als optionalen Download/Ordner statt in der exe).
@@ -84,7 +89,6 @@ Lizenzfreie Hintergrundmusik passend zur Stimmung (Kampf, Taverne, Dungeon, Wild
 - Initiative: Im Tracker anzeigen, unter welchem Namen die Spieler einen NPC sehen („Unbekannte Gestalt“), und den NPC dort direkt als bekannt/Gegner-Vorlage markieren können.
 - Initiative: leere Werte bei Charakteren ohne TP/RK verständlicher darstellen (Hinweis „im Charakterbogen eintragen“ statt „0 / –“).
 - Optional, falls Fred es möchte: Seitenverweise aufs Spielerhandbuch („SHB S. x“) an Regelkarten und eigene Notizen als Hausregeln – **ohne Buchtext**.
-- `CURRENT_PHASE` (`frontend/src/modules.ts`) steht auf 4; erst auf 5 setzen, wenn Phase 5 komplett ist (Modul „Regeln“ ist per `ready: true` ohne „P5“-Hinweis).
 - Optional: Code-Signatur der exe (Windows-Warnung), lokale KI-Hilfen.
 
 **Nicht machen:** Spielerhandbuch (gekauftes Buch) einscannen/einbauen – urheberrechtlich nicht drin, Repo ist öffentlich.
@@ -109,18 +113,21 @@ Lizenzfreie Hintergrundmusik passend zur Stimmung (Kampf, Taverne, Dungeon, Wild
 | Lizenz | SRD erlaubt außer der Namensnennung keine Verweise auf den Herausgeber | sichtbar „5E-kompatibel“, „Regeln 2024“ statt „D&D“/„DMG“; Namensnennung wörtlich lassen |
 | Version | Tag `v0.7.0` wurde mit `pyproject` 0.6.0 gebaut (App zeigt 0.6.0) | Version jetzt 0.7.1 – **vor jedem Release-Tag `backend/pyproject.toml` (+ `uv lock`) anheben** |
 | Spieleransicht | F9 blieb schwarz, weil Initiative nicht freigegeben | gewollt; Umschalter jetzt auch in F9 sichtbar |
+| Tests | `openapi-fetch` merkt sich `fetch` beim Modul-Laden → `vi.stubGlobal('fetch')` greift für `api.*` nicht | Hooks per `vi.mock('@/api/…')` ersetzen (siehe `TagEditor.test.tsx`); direktes `fetch` lässt sich stubben |
+| Import | `entity_tags` steht in `sorted_tables` vor den getaggten Tabellen | beim Import polymorphe Zuordnungen zuletzt einfügen (`campaign_io.import_data`) |
+| oxlint | `react(immutability)`: Variablen im Render nicht nachträglich ändern (z. B. „letztes Jahr“ beim Gruppieren) | in reine Funktion auslagern (`lib/timeline.ts`) |
 
 ## 6. Wichtige Dateien
 
-- Backend: `app/routers/{rules,combat,search,player,handouts}.py`, `app/services/{indexing,combat}.py`, `app/models/{rules,combat}.py`, Migrationen `alembic/versions/20261201_*`.
-- Frontend: `src/rules/*` (Daten, Suche, Hausregeln, Kreatur→NPC, Labels), `src/components/rules/*`, `src/components/InitiativeTracker.tsx`, `src/components/PlayerView.tsx`, `src/components/PlayerContent.tsx`, `src/components/PresentButton.tsx`, `src/components/PlayerModeBanner.tsx`, `src/pages/handouts/*`, `src/pages/SessionModePage.tsx`.
+- Backend: `app/routers/{rules,combat,search,player,handouts,tags,timeline,graph,campaign_io}.py`, `app/services/{indexing,combat,ingame_dates,campaign_io,campaign_markdown}.py`, `app/models/{rules,combat}.py`, Migrationen `alembic/versions/20261201_*`.
+- Frontend: `src/rules/*` (Daten, Suche, Hausregeln, Kreatur→NPC, Labels), `src/components/rules/*`, `src/components/InitiativeTracker.tsx`, `src/components/PlayerView.tsx`, `src/components/PlayerContent.tsx`, `src/components/PresentButton.tsx`, `src/components/PlayerModeBanner.tsx`, `src/pages/handouts/*`, `src/pages/SessionModePage.tsx`, `src/pages/{TagsPage,TimelinePage,GraphPage}.tsx`, `src/components/{TagEditor,CampaignImport}.tsx`, `src/lib/{graph,timeline}.ts`.
 - Doku: `docs/ARCHITEKTUR.md` (§4 Regelwerk, §5 Roadmap), README, diese Datei.
 
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 58 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 162 Tests
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 84 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 181 Tests
 cd frontend && pnpm gen:api   # nach API-Änderungen, schema.ts mitcommitten
 ```
 
