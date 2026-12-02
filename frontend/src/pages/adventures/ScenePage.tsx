@@ -15,6 +15,7 @@ import {
   useUpdateScene,
 } from '@/api/adventures'
 import { type NPC, useNpcs } from '@/api/entities'
+import { useMusicLibrary } from '@/api/music'
 import { useMaps, usePresent } from '@/api/world'
 import { EncounterPanel } from '@/components/EncounterPanel'
 import { EntityHeader } from '@/components/EntityHeader'
@@ -47,6 +48,8 @@ function SceneEditor({ scene }: { scene: Scene }) {
   const { data: siblings = [] } = useScenes(scene.adventure_id)
   const { data: npcs = [] } = useNpcs(cid)
   const { data: maps = [] } = useMaps(cid)
+  const { data: musicLib } = useMusicLibrary()
+  const moodNames = (musicLib?.moods ?? []).map((m) => m.name)
   const present = usePresent()
   const openCapture = useCapture((s) => s.openCapture)
   const toast = useToasts((s) => s.show)
@@ -79,7 +82,7 @@ function SceneEditor({ scene }: { scene: Scene }) {
         subtitle={`Szene · ${SCENE_TYPE[draft.type ?? 'combat']}`}
       />
 
-      <section className="grid gap-3 sm:grid-cols-4">
+      <section className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <div>
           <Label htmlFor="sc-type">Art</Label>
           <select id="sc-type" className={selectClass} value={draft.type ?? 'combat'} onChange={(e) => set('type', e.target.value as SceneType)}>
@@ -111,6 +114,26 @@ function SceneEditor({ scene }: { scene: Scene }) {
             {maps.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label htmlFor="sc-music">Stimmungsmusik</Label>
+          <select
+            id="sc-music"
+            className={selectClass}
+            value={draft.music_mood ?? ''}
+            onChange={(e) => set('music_mood', e.target.value || null)}
+            title="Im Sitzungsmodus startet beim Wählen der Szene diese Musik (Unterordner des Musikordners)"
+          >
+            <option value="">– keine –</option>
+            {draft.music_mood && !moodNames.includes(draft.music_mood) && (
+              <option value={draft.music_mood}>{draft.music_mood} (Ordner fehlt)</option>
+            )}
+            {moodNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
               </option>
             ))}
           </select>

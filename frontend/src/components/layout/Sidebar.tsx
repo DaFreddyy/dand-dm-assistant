@@ -5,6 +5,7 @@ import { NavLink } from 'react-router'
 import { useCampaigns } from '@/api/campaigns'
 import { Button, Kbd } from '@/components/ui'
 import { NewCampaignDialog } from '@/components/NewCampaignDialog'
+import { MusicButton } from '@/components/music/MusicButton'
 import { cn } from '@/lib/utils'
 import { CURRENT_PHASE, MODULES } from '@/modules'
 import { useApp, usePlayerMode } from '@/stores/app'
@@ -91,6 +92,7 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
           <MonitorUp className="size-4" />
           Präsentationsfenster
         </button>
+        <MusicButton />
         <NavLink
           to="/spieltisch"
           className={({ isActive }) =>

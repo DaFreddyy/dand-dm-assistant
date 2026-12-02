@@ -52,6 +52,11 @@ class Settings(BaseSettings):
         return self.data_dir / "media"
 
     @property
+    def music_dir(self) -> Path:
+        """Standard-Musikordner (Unterordner = Stimmungen). Abweichend wählbar in der App."""
+        return self.data_dir / "musik"
+
+    @property
     def backup_dir(self) -> Path:
         return self.data_dir / "backups"
 
