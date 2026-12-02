@@ -5,6 +5,7 @@ import {
   FileText,
   Flag,
   Gavel,
+  History,
   Map as MapIcon,
   MapPin,
   NotebookPen,
@@ -29,4 +30,5 @@ export const ENTITY_ICON: Record<SearchHit['type'], typeof Users> = {
   quest: BookMarked,
   house_rule: Gavel,
   handout: FileText,
+  timeline_event: History,
 }
