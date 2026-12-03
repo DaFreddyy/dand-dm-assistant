@@ -438,3 +438,11 @@ export function resize(layout: Layout, cols: number, rows: number, dx = 0, dy = 
   const labels = (layout.data.labels ?? []).map((l) => ({ ...l, col: l.col + dx, row: l.row + dy })).filter((l) => l.col >= 0 && l.row >= 0 && l.col < cols && l.row < rows)
   return { cols, rows, data: compactPalette({ ...layout.data, terrain, walls: mergeWalls(moved), objects, labels }) }
 }
+
+/** Art eines einzelnen Wandstücks setzen (z. B. Tür öffnen auf der Kampfkarte). */
+export function setWallKind(layout: Layout, key: string, kind: WallKind): Layout {
+  const m = wallMap(layout.data.walls ?? [])
+  if (m.get(key) === kind) return layout
+  m.set(key, kind)
+  return setWalls(layout, m)
+}

@@ -76,6 +76,7 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Würfelfeld (Alt+W) und Würfeln aus dem Stat-Block mit Krit und „Schaden anwenden“
 - [x] Kampfkarte mit Battlemap: Figuren platzieren und ziehen, Raster, Lineal, Spieleransicht der Karte, Wirkungsbereiche und Nebel aufdecken
 - [x] Kartenbau (Phase A): Karten und Kampfgebiete aus Untergründen, Wänden, Türen und Gegenständen selbst bauen, direkt als Kampfkarte nutzen (Plan und weitere Phasen: `docs/PLAN-KARTENBAU.md`)
+- [x] Kartenbau (Phase B): Regelwirkung auf der Kampfkarte – Weg mit schwierigem Gelände, Warnung bei Wand/Hindernis, Deckung, Türen per Klick, Gelände mitten im Kampf ändern (G)
 
 ## Kampfkarte (Battlemap)
 Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf beginnen – die App wechselt auf die **Kampfkarte** (`/kampf`, auch über die Seitenleiste). Die Karte der Szene ist schon eingestellt; oben lässt sie sich wechseln. Die Karte braucht ein Raster (Karten → Karte öffnen → „Feld (px)“).
@@ -109,6 +110,12 @@ Karten → **„Karte bauen“**: Name, Größe (Klein 15×12, Mittel 25×20, Gr
 - **Nur für dich:** verborgene Gegenstände (z. B. Falle), Notizen an Gegenständen, Beschriftungen „nur für mich“, verschlossene Türen und Geheimtüren. Die Spieleransicht bekommt die Karte serverseitig gefiltert – Geheimtüren als Wand, verschlossene Türen als Tür, mit Nebel nur aufgedeckte Felder.
 - Automatisch gespeichert; Strg+Z / Strg+Y, Entf, Strg+D (verdoppeln), Größe ändern (Rand oben/links anfügen), „Kopieren“ (z. B. als Vorlage). Hat ein zweites Fenster inzwischen gespeichert, fragt der Editor, welcher Stand gelten soll.
 - Auf der Kampfkarte führt „Bearbeiten“ direkt in den Kartenbau.
+
+**Auf der Kampfkarte** (gebaute Karten):
+- **Weg und Bewegung:** Beim Ziehen zeigt die Karte den günstigsten Weg und die echten Kosten – schwieriges Gelände (Geröll, Schlamm, Eis, flaches Wasser, hohes Gras, Büsche, Tische …) und Schwimmen kosten je Feld 1,5 m extra. Rot = mehr als die Bewegungsrate, „kein Weg (Wand)“ oder „nicht betretbar“. Ablegen ist trotzdem immer möglich (nur Warnung).
+- **Deckung:** Figur auswählen und mit der Maus über ein Ziel fahren – angezeigt werden Abstand und Deckung (halbe +2, Dreiviertel +5, volle) durch Wände und Gegenstände (Ecken-Methode).
+- **Türen:** Mit der Maus auf eine Tür zeigen und klicken = öffnen/schließen; verschlossene Türen und Geheimtüren gehen auf. Strg+Z nimmt es zurück.
+- **Gelände (G):** Hindernis setzen (Fels, Schutt, Kiste, Säule, Spinnennetz, Falle …), Untergrund malen (Geröll, Schlamm, Eis, Wasser, Abgrund, Lava …), Wand ziehen (z. B. für einen Steinwall-Zauber) oder entfernen. Wird sofort gespeichert und erscheint bei den Spielern.
 
 Die Texturen und Gegenstandsgrafiken sind eigene Werke: Texturen erzeugt `tools/mapkit/generate_textures.py` (nahtlos, deterministisch: `uv run --with numpy --with pillow python tools/mapkit/generate_textures.py`), die Gegenstände sind SVG in `frontend/src/lib/mapkit/objectArt.ts`. Stil angelehnt an frei lizenzierte (CC0) Battlemap-Vorlagen, aber ohne deren Dateien.
 

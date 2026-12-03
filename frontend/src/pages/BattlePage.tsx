@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useMapLayout } from '@/api/mapkit'
+import { useLayoutSaver } from '@/hooks/useLayoutSaver'
 import { Hammer, CloudFog, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -150,6 +151,7 @@ function MapArea({
 }) {
   const { data: map, isError } = useMap(mapId)
   const { data: layout } = useMapLayout(mapId, !!map?.has_layout)
+  const saveLayout = useLayoutSaver(mapId)
   const actions = useCombatActions(combat.campaign_id, combat.id)
   const editing = useMapEditing(mapId)
   const toast = useToasts((s) => s.show)
@@ -170,6 +172,10 @@ function MapArea({
       combat={combat}
       map={map}
       layout={layout}
+      onLayoutChange={(next, message) => {
+        saveLayout(next)
+        if (message) toast(message)
+      }}
       grid={grid}
       selectedId={selectedId}
       onSelect={onSelect}
