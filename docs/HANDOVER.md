@@ -5,6 +5,35 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 
 **Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Kartenbau Phasen A–C sind umgesetzt (0.20.0–0.22.0), Charakterbogen E1 (0.23.0).** Nächste Aufgabe: **E2 – Aktionen mit Zielauswahl** (`docs/PLAN-KARTENBAU.md` §8a/§8b, Entscheidungen geklärt), danach E3 – Ressourcen im Kampf. Kartenbau Phase D nur auf Wunsch.
 
+## Nachtauftrag 2026-12-04 (ab 01:00 Uhr, Europe/Berlin)
+
+Fred hat am 2026-12-03 um 22:07 beauftragt: **E2 und E3 ab 01:00 Uhr selbstständig umsetzen und nach jedem Teil mergen.** Diese Merge-Erlaubnis gilt nur für diese Nacht und nur für die Teile unten. Sie gilt außerdem nur, wenn die CI-Checks `backend` und `frontend` grün sind. Fred ist nicht erreichbar – keine Rückfragen, vernünftig entscheiden und Entscheidungen im PR und hier notieren.
+
+**Ablauf je Teil:**
+1. Vom aktuellen `main` einen Branch anlegen.
+2. Umsetzen, mit Tests.
+3. Checks aus §7 lokal grün.
+4. Im Browser mit Playwright prüfen (dunkel und hell).
+5. Doku nachziehen: README, ANLEITUNG, ARCHITEKTUR, PLAN §8b, diese Datei.
+6. Version in `backend/pyproject.toml` hochzählen und `uv lock` ausführen.
+7. Den PR öffnen.
+8. Auf die CI warten.
+9. Mergen mit `merge_method=merge` und `sha`.
+10. Danach den nächsten Teil.
+
+**Wenn etwas schiefgeht:** Ist die CI rot und nicht behebbar, oder ist eine Entscheidung unumkehrbar und unklar, dann nicht mergen. In diesem Fall den PR offen lassen, Stand und Problem hier notieren und aufhören.
+
+| Teil | Inhalt | Version |
+|---|---|---|
+| **E2a – Datenbasis und Rechenkern** | NPC- und Vorlagen-Resistenzen, -Immunitäten und -Anfälligkeiten strukturiert, mit Migration und Datentest. Übernahme aus dem bisherigen Text per `parseDamageTypes`. Auswahl als Chips im Stat-Block. Neu `lib/actions.ts`: Aktionen eines Teilnehmers sammeln (SC-Bogen: Waffen und Zauber; NPC: `actions` mit Angriffsbonus, Schaden, SG). Die Rechnung umfasst Treffer ab (RK − Bonus), geschafft ab (SG − RW-Bonus), nat. 20/1, Vorteil/Nachteil, Krit (Schadenswürfel doppelt), halb bei Erfolg, Resistenz ½ (abrunden), Immunität 0, Anfälligkeit ×2. Mit Unit-Tests. | 0.24.0 |
+| **E2b – Aktion im Initiative-Tracker** | Beim Teilnehmer am Zug: Knopf „Aktion“, dann Aktion wählen und Ziele per Klick in der Liste setzen. Je Ziel ein Feld für den Würfelwert, dazu Bonus und „Treffer ab …“ bzw. „geschafft ab …“ (Rettungswürfe der SC tragen die Spieler-Würfel ein). Schaden einmal eintragen oder „App würfelt“. Resistenz je Ziel umschaltbar. Vorschau „−12 TP“, dann Anwenden über die bestehende TP-Logik (Konzentration, Todesrettungswürfe), mit Rückgängig. | 0.25.0 |
+| **E2c – Ziele auf der Kampfkarte** | Aktion auch auf der Karte starten: Figuren anklicken. Bei Bereich (Zauber mit `area`) den Bereich platzieren, die Betroffenen sind über `lib/areas.ts` vorausgewählt und abwählbar. Derselbe Eingabedialog wie im Tracker; Reichweite und Deckung als Hinweis. | 0.26.0 |
+| **E3 – Ressourcen im Kampf** | Beim Wirken einen Zauberplatz (Grad wählbar = Hochstufen; Schaden pro Grad, wo erkennbar) bzw. Paktmagie verbrauchen, bei NPC „x/Tag“ bzw. Zauberplätze aus dem Stat-Block. Konzentration setzen und den alten Konzentrationszauber beenden. Ressourcen sind im Tracker sichtbar. Rast füllt auf (bei SC schon da; für NPC ergänzen). | 0.27.0 |
+
+**Stand:**
+- 0.23.0 (E1) ist gemergt.
+- Nachtfortschritt: _noch nicht begonnen_.
+
 ### So startet eine neue Session
 1. `CLAUDE.md`, diese Datei und – für das betroffene Gebiet – `docs/ARCHITEKTUR.md` und `docs/ANLEITUNG.md` lesen.
 2. `git checkout main && git pull`, Branch `feature/<kurzname>` anlegen.
