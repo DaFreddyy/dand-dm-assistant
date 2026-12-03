@@ -131,6 +131,7 @@ def create_npc_from_template(
         name=body.name or t.name,
         title=t.creature_type,
         is_generic=body.is_generic,
+        portrait_media_id=t.portrait_media_id,
         template=t,
     )
     session.add(npc)

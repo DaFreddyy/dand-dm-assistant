@@ -15,6 +15,9 @@ import {
 import { EntityHeader } from '@/components/EntityHeader'
 import { EmptyState, ListLayout } from '@/components/ListLayout'
 import { MonsterLibrary } from '@/components/MonsterLibrary'
+import { MonsterLore } from '@/components/MonsterLore'
+import { mediaUrl } from '@/api/client'
+import { asDetails } from '@/lib/monster'
 import { RichTextField } from '@/components/RichText'
 import { StatBlock } from '@/components/StatBlock'
 import { StatFields } from '@/components/StatFields'
@@ -172,6 +175,7 @@ function TemplateEditor({ template }: { template: StatTemplate }) {
           />
           <StatFields values={draft} set={(k, v) => set(k, v as never)} />
           <RichTextField label="Notizen (Taktik, Varianten, Quelle)" value={draft.notes} onChange={(v) => set('notes', v)} />
+          <MonsterLore details={asDetails(template.details)} />
           {isLibraryId(template.source_rule_id) && (
             <p className="text-xs text-muted">
               Kopiert aus der Monster-Bibliothek: <span className="font-mono">{libraryFile(template.source_rule_id)}</span>. Änderungen hier
@@ -190,7 +194,10 @@ function TemplateEditor({ template }: { template: StatTemplate }) {
         <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
           <div>
             <Label>Vorschau</Label>
-            <StatBlock npc={preview} />
+            {template.portrait_media_id && (
+              <img src={mediaUrl(template.portrait_media_id, 'preview')} alt={draft.name} className="mb-2 max-h-72 w-full rounded-md object-contain" />
+            )}
+            <StatBlock npc={preview} details={asDetails(template.details)} />
           </div>
           <div>
             <Label>Verknüpfte NPCs</Label>

@@ -256,3 +256,36 @@ def test_combat_rules_migration_keeps_combatants(settings: Settings):
     ).fetchall() == [("Drache", 2, 3, "huge", 0, 0, None, 0, 0)]
     assert con.execute("SELECT COUNT(*) FROM combat_areas").fetchone()[0] == 1
     con.close()
+
+
+def test_template_details_migration_keeps_templates_actions_and_npcs(settings: Settings):
+    cfg = alembic_config(settings)
+    settings.data_dir.mkdir(parents=True)
+    command.upgrade(cfg, "34203d726d5d")  # Stand vor details/Porträt an Vorlagen
+
+    con = sqlite3.connect(settings.db_path)
+    now = "2026-01-01 00:00:00"
+    con.executescript(
+        f"""
+        PRAGMA foreign_keys=ON;
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (1, 'K', '{now}', '{now}');
+        INSERT INTO stat_templates (id, campaign_id, name, ac, created_at, updated_at)
+            VALUES (1, 1, 'Wache', 16, '{now}', '{now}');
+        INSERT INTO stat_template_actions (template_id, kind, name, sort_order)
+            VALUES (1, 'attack', 'Speer', 0);
+        INSERT INTO npcs (id, campaign_id, name, status, is_generic, known_to_players,
+                          template_id, created_at, updated_at)
+            VALUES (1, 1, 'Torwache', 'alive', 1, 0, 1, '{now}', '{now}');
+        """
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(cfg, "head")
+    con = sqlite3.connect(settings.db_path)
+    assert con.execute(
+        "SELECT name, ac, details, portrait_media_id FROM stat_templates"
+    ).fetchall() == [("Wache", 16, None, None)]
+    assert con.execute("SELECT name FROM stat_template_actions").fetchall() == [("Speer",)]
+    assert con.execute("SELECT template_id FROM npcs").fetchall() == [(1,)]
+    con.close()

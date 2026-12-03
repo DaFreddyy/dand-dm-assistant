@@ -1987,6 +1987,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Image
+         * @description Bild aus dem Bibliotheksordner (nur Bilddateien innerhalb des Ordners).
+         */
+        get: operations["library_image_api_library_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{campaign_id}/library/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy To Campaign
+         * @description Monster als Vorlage in die Kampagne kopieren – samt erweitertem Stat-Block und Bild
+         *     (als Porträt). Gibt es die Kopie schon (gleiche Herkunft, nicht im Papierkorb), wird sie
+         *     zurückgegeben statt doppelt angelegt.
+         */
+        post: operations["copy_to_campaign_api_campaigns__campaign_id__library_copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export": {
         parameters: {
             query?: never;
@@ -3056,6 +3098,11 @@ export interface components {
             /** Pc Ids */
             pc_ids?: number[] | null;
         };
+        /** LibraryCopyIn */
+        LibraryCopyIn: {
+            /** Id */
+            id: string;
+        };
         /** LibraryErrorOut */
         LibraryErrorOut: {
             /** File */
@@ -3095,6 +3142,12 @@ export interface components {
             notes?: string | null;
             /** Source Rule Id */
             source_rule_id?: string | null;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+            /** Portrait Media Id */
+            portrait_media_id?: number | null;
             /**
              * Actions
              * @default []
@@ -3106,6 +3159,10 @@ export interface components {
             file: string;
             /** Name */
             name: string;
+            /** Family */
+            family?: string | null;
+            /** Image */
+            image?: string | null;
         };
         /** LocationCreate */
         LocationCreate: {
@@ -3684,6 +3741,10 @@ export interface components {
              * @default []
              */
             inherited?: string[];
+            /** Template Details */
+            template_details?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** NPCUpdate */
         NPCUpdate: {
@@ -4853,6 +4914,12 @@ export interface components {
             notes?: string | null;
             /** Source Rule Id */
             source_rule_id?: string | null;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+            /** Portrait Media Id */
+            portrait_media_id?: number | null;
             /**
              * Actions
              * @default []
@@ -4907,6 +4974,12 @@ export interface components {
             notes?: string | null;
             /** Source Rule Id */
             source_rule_id?: string | null;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+            /** Portrait Media Id */
+            portrait_media_id?: number | null;
             /**
              * Actions
              * @default []
@@ -4952,6 +5025,12 @@ export interface components {
             notes?: string | null;
             /** Source Rule Id */
             source_rule_id?: string | null;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+            /** Portrait Media Id */
+            portrait_media_id?: number | null;
             /** Actions */
             actions?: components["schemas"]["NPCActionIO"][] | null;
             /** Name */
@@ -10569,6 +10648,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    library_image_api_library_image_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_to_campaign_api_campaigns__campaign_id__library_copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryCopyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

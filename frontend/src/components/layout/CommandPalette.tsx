@@ -1,4 +1,5 @@
-import { CornerDownLeft, Scale, type LucideIcon } from 'lucide-react'
+import { CornerDownLeft, Library, Scale, type LucideIcon } from 'lucide-react'
+import { useMonsterLibrary } from '@/api/library'
 import { type KeyboardEvent, useDeferredValue, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useSearch } from '@/api/memory'
@@ -33,6 +34,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const { data: hits = [] } = useSearch(cid, deferred)
   const books = useRulebooks()
   const { lang, openRule } = useRules()
+  const { data: library } = useMonsterLibrary()
 
   const items = useMemo<Item[]>(() => {
     const q = query.trim().toLowerCase()
@@ -63,8 +65,22 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             group: 'Regeln',
           }))
         : []
-    return [...entries, ...rules, ...modules]
-  }, [hits, query, books, lang])
+    const monsters =
+      q.length >= 2
+        ? (library?.monsters ?? [])
+            .filter((m) => m.name.toLowerCase().includes(q) || (m.family ?? '').toLowerCase().includes(q))
+            .slice(0, 6)
+            .map<Item>((m) => ({
+              key: `lib:${m.id}`,
+              icon: Library,
+              label: m.name,
+              sub: [m.creature_type, m.challenge && `HG ${m.challenge}`].filter(Boolean).join(' · '),
+              path: `/vorlagen?bibliothek=${encodeURIComponent(m.id)}`,
+              group: 'Bibliothek',
+            }))
+        : []
+    return [...entries, ...monsters, ...rules, ...modules]
+  }, [hits, query, books, lang, library])
 
   function go(item: Item) {
     setQuery('')
