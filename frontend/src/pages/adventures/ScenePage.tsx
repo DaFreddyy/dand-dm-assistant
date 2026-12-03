@@ -20,6 +20,7 @@ import { useMusicLibrary } from '@/api/music'
 import { useMaps, usePresent } from '@/api/world'
 import { useNpcFromTemplate } from '@/api/statTemplates'
 import { EncounterPanel } from '@/components/EncounterPanel'
+import { EnemyPicker } from '@/components/EnemyPicker'
 import { EntityHeader } from '@/components/EntityHeader'
 import { LocationSelect } from '@/components/LocationSelect'
 import { Portrait } from '@/components/Portrait'
@@ -215,7 +216,7 @@ function ParticipantsEditor({
   onChange: (p: NonNullable<Scene['participants']>) => void
 }) {
   const npcById = new Map(npcs.map((n) => [n.id, n]))
-  const available = npcs.filter((n) => !participants.some((p) => p.npc_id === n.id))
+  const campaignId = useApp((st) => st.campaignId)!
   const upd = (i: number, patch: Partial<(typeof participants)[number]>) =>
     onChange(participants.map((p, j) => (j === i ? { ...p, ...patch } : p)))
   const fromTemplate = useNpcFromTemplate()
@@ -285,26 +286,13 @@ function ParticipantsEditor({
             </div>
           )
         })}
-        {available.length > 0 ? (
-          <select
-            aria-label="NPC hinzufügen"
-            value=""
-            onChange={(e) =>
-              e.target.value && onChange([...participants, { npc_id: Number(e.target.value), role: 'enemy', count: 1, hp_percent: 100 }])
-            }
-            className={selectClass}
-          >
-            <option value="">+ NPC oder Gegnertyp hinzufügen</option>
-            {available.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.name}
-                {n.challenge ? ` (HG ${n.challenge})` : ''}
-              </option>
-            ))}
-          </select>
-        ) : (
-          npcs.length === 0 && <p className="text-xs text-muted">Lege zuerst NPCs oder Gegnertypen an.</p>
-        )}
+        <EnemyPicker
+          campaignId={campaignId}
+          excludeNpcIds={new Set(participants.map((p) => p.npc_id))}
+          withCount={false}
+          placeholder="Gegner hinzufügen: Kampagne, Vorlagen, Bibliothek, Regelwerk …"
+          onPick={(npc) => onChange([...participants, { npc_id: npc.id, role: 'enemy', count: 1, hp_percent: 100 }])}
+        />
       </div>
     </section>
   )
