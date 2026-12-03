@@ -19,7 +19,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { type Combat, type Combatant, useCombatActions } from '@/api/combat'
-import { useNpcs, usePcs, useUpdateNpc } from '@/api/entities'
+import { usePcs, useUpdateNpc } from '@/api/entities'
+import { EnemyPicker } from '@/components/EnemyPicker'
 import { Portrait } from '@/components/Portrait'
 import { Button, Kbd } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
@@ -467,7 +468,8 @@ function PlayerNameHint({ c }: { c: Combatant }) {
   )
 }
 
-/** Teilnehmer hinzufügen: NPC oder Spielercharakter aus der Kampagne, sonst freier Name */
+/** Teilnehmer hinzufügen: Spielercharakter, Gegner aus allen Quellen (Kampagne, Vorlagen, Bibliothek,
+ *  Regelwerk – fehlende werden als Gegnertyp angelegt) oder ein freier Name ohne Werte */
 function AddCombatant({
   combat,
   onAdd,
@@ -476,61 +478,25 @@ function AddCombatant({
   onAdd: (body: { kind: 'pc' | 'npc' | 'other'; pc_id?: number; npc_id?: number; name?: string; count: number }) => void
 }) {
   const cid = useApp((s) => s.campaignId)
-  const { data: npcs = [] } = useNpcs(cid)
   const { data: pcs = [] } = usePcs(cid)
-  const [query, setQuery] = useState('')
-  const [count, setCount] = useState(1)
-  const q = query.trim().toLowerCase()
   const inCombat = new Set(combat.combatants.filter((c) => c.pc_id).map((c) => c.pc_id))
-  const matches = q
-    ? [
-        ...pcs.filter((p) => !inCombat.has(p.id) && p.name.toLowerCase().includes(q)).map((p) => ({ kind: 'pc' as const, id: p.id, name: p.name })),
-        ...npcs.filter((n) => n.name.toLowerCase().includes(q)).map((n) => ({ kind: 'npc' as const, id: n.id, name: n.name })),
-      ].slice(0, 6)
-    : []
-
-  function add(m?: (typeof matches)[number]) {
-    if (m) onAdd(m.kind === 'pc' ? { kind: 'pc', pc_id: m.id, count: 1 } : { kind: 'npc', npc_id: m.id, count })
-    else if (q) onAdd({ kind: 'other', name: query.trim(), count })
-    setQuery('')
-    setCount(1)
-  }
-
+  if (cid === null) return null
   return (
-    <div className="relative flex flex-wrap items-center gap-2">
-      <Plus className="size-4 text-muted" />
-      <input
-        aria-label="Teilnehmer hinzufügen"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') add(matches[0])
-        }}
-        placeholder="Teilnehmer hinzufügen: NPC, Charakter oder freier Name …"
-        className="h-8 min-w-48 flex-1 rounded-md border border-border bg-panel px-2 text-sm"
-      />
-      <label className="flex items-center gap-1 text-xs text-muted">
-        Anzahl
-        <input
-          type="number"
-          min={1}
-          max={20}
-          value={count}
-          onChange={(e) => setCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
-          className="h-8 w-14 rounded-md border border-border bg-panel px-2 text-sm"
+    <div className="flex items-center gap-2">
+      <Plus className="size-4 shrink-0 text-muted" />
+      <div className="min-w-0 flex-1">
+        <EnemyPicker
+          campaignId={cid}
+          placeholder="Teilnehmer hinzufügen: Charakter, NPC, Vorlage, Bibliothek, Regelwerk oder freier Name …"
+          extra={(q) =>
+            pcs
+              .filter((p) => !inCombat.has(p.id) && p.name.toLowerCase().includes(q))
+              .map((p) => ({ key: `pc:${p.id}`, name: p.name, sub: 'Spielercharakter', onPick: () => onAdd({ kind: 'pc', pc_id: p.id, count: 1 }) }))
+          }
+          onPick={(npc, count) => onAdd({ kind: 'npc', npc_id: npc.id, count })}
+          onFreeName={(name, count) => onAdd({ kind: 'other', name, count })}
         />
-      </label>
-      {matches.length > 0 && (
-        <ul className="absolute top-9 left-6 z-10 w-72 rounded-md border border-border bg-panel p-1 shadow-xl">
-          {matches.map((m) => (
-            <li key={`${m.kind}:${m.id}`}>
-              <button onClick={() => add(m)} className="w-full rounded px-2 py-1 text-left text-sm hover:bg-panel-2">
-                {m.name} <span className="text-xs text-muted">{m.kind === 'pc' ? 'Spielercharakter' : 'NPC'}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      </div>
     </div>
   )
 }
