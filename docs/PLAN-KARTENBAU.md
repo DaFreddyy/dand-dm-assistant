@@ -222,7 +222,7 @@ Bekannte Lücken, die das Feature schließen muss:
 
 | Phase | Inhalt | Version |
 |---|---|---|
-| **E1 – Charakterbogen** | `pcs.sheet` (JSON), Berechnung in `lib/character.ts`, Bogen-Reiter am SC mit SRD-Übernahme für Waffen/Rüstung/Zauber, Zauberplätze/Ressourcen pflegen, lange/kurze Rast füllt auf | 0.23.0 |
+| **E1 – Charakterbogen** ✅ | `pcs.sheet` (JSON), Berechnung in `lib/character.ts`, Bogen-Reiter am SC mit SRD-Übernahme für Waffen/Rüstung/Zauber, Zauberplätze/Ressourcen pflegen, lange/kurze Rast füllt auf | 0.23.0 |
 | **E2 – Aktionen mit Zielauswahl** | Aktion wählen (SC-Bogen bzw. NPC-Stat-Block), Ziele im Tracker/auf der Karte (Bereiche wählen Betroffene vor), Würfelwerte eintragen, Treffer/Rettung/Schaden inkl. Resistenzen, Vorschau, anwenden; NPC-Resistenzen strukturiert | 0.24.0 |
 | **E3 – Ressourcen im Kampf** | Zauberplätze/„x/Tag“ beim Wirken verbrauchen (SC und NPC), Hochstufen, Konzentration setzen | 0.25.0 |
 

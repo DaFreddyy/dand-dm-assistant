@@ -1,9 +1,9 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-03 · Branch `feature/kartenbau-schnellkarten` (PR offen) · Version **0.22.0** (Kartenbau Phase C); 0.20.0 und 0.21.0 sind gemergt.
+Stand: 2026-12-03 · Branch `feature/charakterbogen` (PR offen) · Version **0.23.0** (Charakterbogen, E1); 0.20.0–0.22.0 (Kartenbau A–C) sind gemergt.
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
-**Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Kartenbau Phasen A–C sind umgesetzt (0.20.0–0.22.0).** Nächste Aufgabe: **„Angriffe und Zauber mit Zielauswahl“** (`docs/PLAN-KARTENBAU.md` §8a – vorher mit Fred klären). Kartenbau Phase D nur auf Wunsch nach `docs/PLAN-KARTENBAU.md` – Fragen dort in §8 sind geklärt. Danach: „Angriffe und Zauber mit Zielauswahl“ (dort §8a).
+**Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Kartenbau Phasen A–C sind umgesetzt (0.20.0–0.22.0), Charakterbogen E1 (0.23.0).** Nächste Aufgabe: **E2 – Aktionen mit Zielauswahl** (`docs/PLAN-KARTENBAU.md` §8a/§8b, Entscheidungen geklärt), danach E3 – Ressourcen im Kampf. Kartenbau Phase D nur auf Wunsch.
 
 ### So startet eine neue Session
 1. `CLAUDE.md`, diese Datei und – für das betroffene Gebiet – `docs/ARCHITEKTUR.md` und `docs/ANLEITUNG.md` lesen.
@@ -71,6 +71,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Monster-Bibliothek | Lokaler JSON-Ordner (Standard `%APPDATA%\DM-Assistent\monster\`, änderbar) für alle Kampagnen, Abschnitt „Bibliothek“ unter Vorlagen; „Als Vorlage“/„Als Gegner“ kopiert in die Kampagne (mit Fred geklärt: Kopie statt Verweis) | 0.17.0 |
 | Monster-Bibliothek Format 2 | Familien mit Fließtext/Tabellen/Zitaten/Hort, erweiterter Stat-Block, Bilder als Porträt, Filter, Strg+K | 0.18.0 |
 | Gegner-Suche über alle Quellen | Ein Suchfeld in Szene und Tracker für Kampagne, Vorlagen, Bibliothek und SRD; Fehlendes wird automatisch angelegt | 0.19.0 |
+| Charakterbogen (E1) | Voller SC-Bogen (Regeln 2024) mit Berechnung, SRD-Übernahme für Waffen/Rüstung/Zauber, Zauberplätze/Paktmagie/Ressourcen, Resistenzen; kurze/lange Rast setzen den Bogen zurück | 0.23.0 |
 | Kartenbau Phase C | Schnellkarten (8 Arten, Vorschau, Neu würfeln) aus Kartenliste, Kampfkarte und Szene; Bausteine (Ausschnitt kopieren/speichern, 8 mitgelieferte) | 0.22.0 |
 | Kartenbau Phase B | Weg/Bewegungskosten mit schwierigem Gelände, Warnungen, Deckung, Türen per Klick, Gelände-Werkzeug (G) auf der Kampfkarte | 0.21.0 |
 | Kartenbau Phase A | Karten aus Untergründen, Wänden, Türen, Gegenständen bauen; Editor mit Rückgängig/Autosave; Kampfkarte und Spieleransicht | 0.20.0 |
@@ -85,7 +86,7 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 - Soft Delete ist da, aber es gibt keine Papierkorb-Ansicht zum späteren Wiederherstellen (nur „Rückgängig“ direkt nach dem Löschen).
 
 ### Als Nächstes geplant
-- **Als Nächstes: Angriffe und Zauber mit Zielauswahl** (Ziele im Tracker und auf der Karte, Fred trägt Würfelwerte ein, App zeigt Bonus und benötigtes Ergebnis und rechnet Schaden): `docs/PLAN-KARTENBAU.md` §8a. SC haben noch keine gespeicherten Angriffe/Zauber.
+- **Als Nächstes: E2 – Aktionen mit Zielauswahl** (Aktion aus SC-Bogen bzw. NPC-Stat-Block, Ziele im Tracker und auf der Karte, Bereiche wählen Betroffene vor, Fred trägt Würfelwerte ein, App zeigt Bonus und „Treffer ab“/„geschafft ab“, Schaden mit Resistenzen; NPC-Resistenzen strukturiert): `docs/PLAN-KARTENBAU.md` §8b. Danach **E3 – Ressourcen im Kampf**.
 - Kartenbau Phase D nur auf Wunsch: Layout über Bildkarten, PNG-Export, eigener Asset-Ordner, Sichtlinien/dynamischer Nebel, Stockwerke, Deckung durch Figuren.
 
 ### Ideen für später (nur auf Freds Wunsch)
@@ -93,7 +94,6 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 - Zustand pro einzelnem Gegner statt pro Gruppe.
 - Papierkorb-Ansicht zum Wiederherstellen gelöschter Einträge.
 - Musikwechsel bei Kampfbeginn, freier Vorlesetext im Sitzungsmodus, Tags als Listenfilter.
-- Trefferwürfel-Verwaltung für die kurze Rast (bisher nur Hinweis) – vorher mit Fred klären.
 - Design: native Auswahllisten (`<select>`-Popups) folgen dem Thema nur teilweise; bei Bedarf eigene Auswahlkomponente.
 
 ### Optional (nur, wenn Fred es möchte)
@@ -143,6 +143,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 | Kartenbau | Texturen neu erzeugen | `uv run --with numpy --with pillow python tools/mapkit/generate_textures.py` (deterministisch); Gegenstände: SVG ohne `id`, 100 Einheiten je Feld |
 | Kartenbau | Komponenten mit `useQuery` brechen Tests ohne QueryClient | Layout in `BattlePage` laden und als Prop an `BattleMap` geben |
 | Tests | Mock der SRD-Suche muss nach Eingabe filtern, sonst falsche Trefferzahl | siehe `EnemyPicker.test.tsx` |
+| Charakterbogen | Abgeleitete Werte nur im Frontend berechnen und per `pcFieldsFromSheet` in die alten SC-Spalten schreiben – Tracker, Rast und Kampfkarte lesen nur diese | `PcDetailPage.applySheet` |
+| Regelwerk-Import | Deutsche Komposita: „Geschicklichkeit**s**rettungswurf“, „Energie**s**chaden“ – Regex mit `s?` bzw. `/i` | `lib/character.ts` |
 
 ## 6. Wichtige Dateien
 
@@ -154,8 +156,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 167 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 451 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 172 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 467 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 

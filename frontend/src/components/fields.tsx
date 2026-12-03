@@ -9,6 +9,8 @@ export function TextField({
   placeholder,
   suggestions,
   className,
+  disabled,
+  hint,
 }: {
   label: string
   value: string | null | undefined
@@ -16,6 +18,8 @@ export function TextField({
   placeholder?: string
   suggestions?: string[]
   className?: string
+  disabled?: boolean
+  hint?: ReactNode
 }) {
   const id = useId()
   return (
@@ -26,8 +30,10 @@ export function TextField({
         value={value ?? ''}
         placeholder={placeholder}
         list={suggestions ? `${id}-list` : undefined}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value || null)}
       />
+      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
       {suggestions && (
         <datalist id={`${id}-list`}>
           {suggestions.map((s) => (
@@ -49,6 +55,7 @@ export function NumberField({
   className,
   hint,
   placeholder,
+  disabled,
 }: {
   label: string
   value: number | null | undefined
@@ -58,6 +65,7 @@ export function NumberField({
   className?: string
   hint?: ReactNode
   placeholder?: string
+  disabled?: boolean
 }) {
   const id = useId()
   return (
@@ -71,6 +79,7 @@ export function NumberField({
         max={max}
         value={value ?? ''}
         placeholder={placeholder}
+        disabled={disabled}
         onChange={(e) => {
           const raw = e.target.value
           if (raw === '') return onChange(null)
