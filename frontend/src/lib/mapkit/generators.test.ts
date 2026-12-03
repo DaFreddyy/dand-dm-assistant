@@ -19,7 +19,11 @@ function connected(l: Layout) {
   for (const w of l.data.walls ?? []) if (SOLID.has(w.kind ?? 'wall')) for (const u of units(w)) solid.add(unitKey(u))
   let start = -1
   let total = 0
-  for (let i = 0; i < cols * rows; i++) if (walk(i)) (total++, start < 0 && (start = i))
+  for (let i = 0; i < cols * rows; i++) {
+    if (!walk(i)) continue
+    total++
+    if (start < 0) start = i
+  }
   const seen = new Uint8Array(cols * rows)
   const stack = [start]
   seen[start] = 1
