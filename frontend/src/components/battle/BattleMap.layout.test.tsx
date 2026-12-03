@@ -107,3 +107,14 @@ describe('BattleMap mit gebauter Karte', () => {
     expect(message).toBe('Fels gesetzt')
   })
 })
+
+describe('Platzieren auf gebauter Karte', () => {
+  it('„Alle platzieren“ meidet nicht betretbare Felder', () => {
+    // alles Fels außer einer Insel unten rechts
+    let layout = emptyLayout(10, 8, 'rock_wall')
+    layout = paintCells(layout, rectCells({ col: 7, row: 5 }, { col: 9, row: 7 }), 'cave_floor')
+    const { onMove } = setup(layout, [combatant(1, {}), combatant(2, {})])
+    fireEvent.click(screen.getByRole('button', { name: 'Alle platzieren' }))
+    for (const [, cell] of onMove.mock.calls) expect(cell.col >= 7 && cell.row >= 5, JSON.stringify(cell)).toBe(true)
+  })
+})

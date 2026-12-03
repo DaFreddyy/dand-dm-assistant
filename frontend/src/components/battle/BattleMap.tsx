@@ -399,7 +399,9 @@ export function BattleMap({
     const c = tokens.find((t) => t.id === id)
     if (!c) return
     const n = squares(c.size)
-    const target = freeCellNear(grid, clampCell(grid, cell, n), occupiedCells(tokens.filter((t) => t.id !== id)), n)
+    const occupied = occupiedCells(tokens.filter((t) => t.id !== id))
+    if (rules) for (let i = 0; i < rules.cost.length; i++) if (rules.cost[i] === Infinity) occupied.add(`${i % rules.cols}:${Math.floor(i / rules.cols)}`)
+    const target = freeCellNear(grid, clampCell(grid, cell, n), occupied, n)
     move(id, placed(c) ? { col: c.col, row: c.row } : null, target)
     onSelect(id)
   }
@@ -421,8 +423,15 @@ export function BattleMap({
     return cellAt(grid, x, y)
   }
 
-  function placeAll() {
+  /** Belegte Felder plus nicht betretbare Felder der gebauten Karte (Fels, Säulen …) */
+  function blockedCells() {
     const occupied = occupiedCells(tokens)
+    if (rules) for (let i = 0; i < rules.cost.length; i++) if (rules.cost[i] === Infinity) occupied.add(`${i % rules.cols}:${Math.floor(i / rules.cols)}`)
+    return occupied
+  }
+
+  function placeAll() {
+    const occupied = blockedCells()
     const start = visibleCenterCell()
     for (const c of unplaced) {
       const n = squares(c.size)

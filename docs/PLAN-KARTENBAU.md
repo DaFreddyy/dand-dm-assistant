@@ -1,6 +1,6 @@
 # Plan: Kartenbau – Kampfgebiete und Orte selbst bauen
 
-Stand: 2026-12-03 · **Phasen A und B umgesetzt (0.20.0, 0.21.0)**, Phasen C–D offen. Umsetzungsdetails: `docs/ARCHITEKTUR.md` §5 „Kartenbau Phase A“.
+Stand: 2026-12-03 · **Phasen A–C umgesetzt (0.20.0–0.22.0)**, Phase D (nur auf Wunsch) offen. Umsetzungsdetails: `docs/ARCHITEKTUR.md` §5 „Kartenbau Phase A“.
 Einstieg für die Umsetzung: erst `CLAUDE.md`, `docs/HANDOVER.md`, `docs/ARCHITEKTUR.md` (§2, §5 Kampfkarte) lesen, dann diese Datei.
 
 ## 0. Ziel
@@ -167,7 +167,7 @@ Eingaben: **Art**, **Größe** (S 15×15, M 25×25, L 40×30), **Dichte** (wenig
 |---|---|---|
 | **A – Fundament** ✅ | Migration (`media_id` nullable, `map_layouts`), API, Pydantic-Validierung, Player-Filter + Tests; Renderer `LayoutLayer`; Editor mit Pinsel/Rechteck/Füllen/Raum/Wand/Tür/Objekt/Radierer, Undo, Autosave; ~10 Untergründe, ~15 Objekte; Anzeige in `/kampf` und Spieleransicht | 0.20.0 |
 | **B – Regeln & Katalog** ✅ | Katalog voll (~20/~35), Drehen/Größe, Labels (DM-only), Ebenen; schwieriges Gelände in Bewegung + A*-Pfad, Wand-Warnung, Türen im Kampf schalten, Deckungsanzeige, „Gelände“-Menü in der Kampfkarte | 0.21.0 |
-| **C – Ad hoc** | Generatoren (Höhle, Dungeon, Gebäude, Wald, Feld, Fluss, Lager, Dorf), Dialog mit Vorschau, Vorlagen + Beispielvorlagen, Bausteine (`map_stamps`), „Schnellkarte“ in Kampf und Szene | 0.22.0 |
+| **C – Ad hoc** ✅ | Generatoren (Höhle, Dungeon, Gebäude, Wald, Feld, Fluss, Lager, Dorf), Dialog mit Vorschau, Vorlagen + Beispielvorlagen, Bausteine (`map_stamps`), „Schnellkarte“ in Kampf und Szene | 0.22.0 |
 | **D – Komfort (nur auf Wunsch)** | Layout über Bildkarten legen, PNG-Export/Druck, lokaler Asset-Ordner für eigene Tilesets, Sichtlinien/dynamischer Nebel aus Wänden, Wirkungsbereiche an Wänden kappen, Stockwerke über verlinkte Karten (Treppe → andere Karte) | 0.23.0+ |
 
 Jede Phase schließt mit: Tests grün (HANDOVER §7), README, `ANLEITUNG.md` (Bedienung + Tastenkürzel), `ARCHITEKTUR.md` (§2 Schema, §5 Umsetzung/Abweichungen), `HANDOVER.md` (§3/§4/§7), Screenshots (hell/dunkel) unter `docs/screenshots/kartenbau/`.
