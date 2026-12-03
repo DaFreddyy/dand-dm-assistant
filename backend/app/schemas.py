@@ -252,6 +252,8 @@ class NPCOut(NPCFields, _Meta):
     name: str
     template_name: str | None = None
     inherited: list[str] = []
+    # Erweiterter Stat-Block der Vorlage (nur lesend, z. B. Merkmale aus der Monster-Bibliothek)
+    template_details: dict[str, Any] | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -266,6 +268,7 @@ class NPCOut(NPCFields, _Meta):
         values["actions"] = effective_actions(data)
         values["template_name"] = data.template.name
         values["inherited"] = inherited_fields(data)
+        values["template_details"] = data.template.details
         return values
 
 
@@ -1225,6 +1228,8 @@ class StatTemplateFields(BaseModel):
     key_bonuses: str | None = None
     notes: str | None = None
     source_rule_id: str | None = Field(default=None, max_length=200)
+    details: dict[str, Any] | None = None
+    portrait_media_id: int | None = None
     actions: list[NPCActionIO] = []
 
 
@@ -1249,6 +1254,12 @@ class LibraryMonsterOut(StatTemplateFields):
     id: str  # "lib:<datei>#<name>" – steht beim Kopieren als source_rule_id in der Vorlage
     file: str
     name: str
+    family: str | None = None
+    image: str | None = None  # relativ zum Bibliotheksordner, abrufbar über /api/library/image
+
+
+class LibraryCopyIn(BaseModel):
+    id: str = Field(min_length=1, max_length=500)
 
 
 class LibraryErrorOut(BaseModel):

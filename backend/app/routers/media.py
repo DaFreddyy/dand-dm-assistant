@@ -30,10 +30,22 @@ async def upload_media(
     get_campaign_or_404(campaign_id, session)
     data = await file.read()
     try:
-        stored = store_image(settings, data)
+        return save_media(session, settings, campaign_id, data, kind, file.filename)
     except MediaError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
 
+
+def save_media(
+    session: Session,
+    settings: Settings,
+    campaign_id: int,
+    data: bytes,
+    kind: str,
+    original_name: str | None,
+) -> Media:
+    """Bild speichern und als Medium der Kampagne anlegen (gleiches Bild nur einmal).
+    Wirft MediaError bei ungültigen Dateien."""
+    stored = store_image(settings, data)
     existing = session.scalar(
         select(Media).where(Media.campaign_id == campaign_id, Media.sha256 == stored.sha256)
     )
@@ -46,7 +58,7 @@ async def upload_media(
         campaign_id=campaign_id,
         kind=kind,
         sha256=stored.sha256,
-        original_name=file.filename,
+        original_name=original_name,
         mime=stored.mime,
         ext=stored.ext,
         width=stored.width,

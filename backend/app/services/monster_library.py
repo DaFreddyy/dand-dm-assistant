@@ -63,6 +63,23 @@ Felder (nur "name" ist Pflicht):
     save_ability Attribut des Rettungswurfs   "GES"
     description  Beschreibung                                           (auch "beschreibung")
 
+Familien-Format (mehrere Monster mit gemeinsamem Hintergrund):
+  { "family": "Zombies", "source": {"book": "Monsterbuch", "page": 345},
+    "habitat": [...], "treasure": [...], "lore": "Fließtext (Markdown)",
+    "tables": [{"title": "...", "dice": "1W6", "rows": [{"roll": "1", "text": "..."}]}],
+    "quotes": [{"text": "...", "by": "..."}], "sidebars": [{"title": "...", "text": "..."}],
+    "lair": {"title": "...", "intro": "...", "effects": [{"name": "...", "description": "..."}]},
+    "image": "zombies.webp",
+    "monsters": [ { "name": "Zombie", "lore": "...", "page": 345, "type": "Untoter",
+                    "initiative": -2, "hp_dice": "2W8+6", "saves": {"wis": 0},
+                    "skills": "...", "resistances": "...", "immunities": "...",
+                    "senses": "...", "languages": "...", "xp": 50, "proficiency_bonus": 2,
+                    "traits": [{"name": "...", "description": "..."}],
+                    "legendary": {"uses": 3, "actions": [{"name": "...", "description": "..."}]},
+                    "image": "eigenes-bild.webp", ... } ] }
+Bilder (WebP/PNG/JPG) liegen neben der JSON-Datei; beim Kopieren in eine Kampagne
+wird das Bild zum Porträt der Vorlage.
+
 Siehe die Beispieldatei in diesem Ordner. Monster aus gekauften Büchern nur für den
 eigenen Gebrauch hier ablegen – der Ordner wird nirgends hochgeladen.
 """
@@ -166,6 +183,8 @@ class LibraryMonster:
     id: str
     file: str  # relativ zum Ordner, immer mit "/"
     template: StatTemplateCreate
+    family: str | None = None
+    image: str | None = None  # Bilddatei relativ zum Ordner („untote/zombies.webp“)
 
 
 @dataclass
@@ -233,8 +252,12 @@ def _normalize_action(raw: object) -> object:
 def normalize(raw: dict[str, Any]) -> dict[str, Any]:
     """Feldnamen und Werte auf das Vorlagen-Schema bringen (Aliase, Zahlen als Text …)."""
     out: dict[str, Any] = {}
+    has_full_type = any(_key(k) == "creature_type" for k in raw)
     for k, v in raw.items():
         key = _key(k)
+        if key in ("type", "typ") and has_full_type:
+            out["type"] = v  # Format 2: „type“ = Kreaturentyp, „creature_type“ = ganze Zeile
+            continue
         out[FIELD_ALIASES.get(key, key)] = v
     if isinstance(out.get("size"), str):
         out["size"] = SIZE_ALIASES.get(_key(out["size"]), _key(out["size"]))
@@ -283,15 +306,89 @@ def _error_text(exc: ValidationError) -> str:
     return "; ".join(parts) + (f" (+{more} weitere)" if more > 0 else "")
 
 
-def _entries(data: object) -> list[object] | None:
+# Felder einer Familiendatei (Format 2), die für alle Monster darin gelten
+FAMILY_FIELDS = (
+    "family",
+    "family_subtitle",
+    "source",
+    "section",
+    "habitat",
+    "treasure",
+    "tables",
+    "quotes",
+    "sidebars",
+    "lair",
+    "image_caption",
+)
+# Monsterfelder, die nicht in eine Vorlagen-Spalte passen und in `details` landen
+TEMPLATE_KEYS = set(StatTemplateCreate.model_fields) - {"details", "portrait_media_id"}
+IMAGE_SUFFIXES = {
+    ".webp": "image/webp",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+}
+
+
+def _entries(data: object) -> tuple[dict[str, Any], list[object]] | None:
+    """(Familienangaben, Einträge). Familienangaben gibt es nur bei `{"monsters": [...]}`."""
     if isinstance(data, list):
-        return data
+        return {}, data
     if isinstance(data, dict):
         inner = data.get("monsters", data.get("monster"))
         if isinstance(inner, list):
-            return inner
-        return [data]
+            family = {k: v for k, v in data.items() if k not in ("monsters", "monster")}
+            return family, inner
+        return {}, [data]
     return None
+
+
+def _image(root: Path, file: Path, name: object) -> str | None:
+    """Bild neben der JSON-Datei, relativ zum Ordner – nur vorhandene Bilder im Ordner."""
+    if not isinstance(name, str) or not name.strip():
+        return None
+    candidate = (file.parent / name).resolve()
+    try:
+        rel = candidate.relative_to(root.resolve())
+    except ValueError:
+        return None
+    if candidate.suffix.lower() not in IMAGE_SUFFIXES or not candidate.is_file():
+        return None
+    return rel.as_posix()
+
+
+def _details(family: dict[str, Any], values: dict[str, Any]) -> dict[str, Any] | None:
+    """Alles, was keine Vorlagen-Spalte hat: Monsterextras + Familienangaben (ohne `_…`)."""
+    out: dict[str, Any] = {k: v for k, v in family.items() if k in FAMILY_FIELDS}
+    if isinstance(family.get("lore"), str):
+        out["family_lore"] = family["lore"]
+    for k, v in values.items():
+        if k not in TEMPLATE_KEYS and k != "image" and not k.startswith("_"):
+            out[k] = v
+    # Zusatzangaben der Aktionen (Reichweite) behalten, die NPCActionIO nicht kennt
+    extra = [
+        {k: a[k] for k in ("reach", "range") if k in a}
+        for a in values.get("actions", [])
+        if isinstance(a, dict)
+    ]
+    if any(extra):
+        out["action_extras"] = extra
+    out = {k: v for k, v in out.items() if v not in (None, "", [], {})}
+    return out or None
+
+
+def resolve_image(root: Path, rel_path: str) -> Path | None:
+    """Sicherer Zugriff auf ein Bild der Bibliothek (nur Bilddateien innerhalb des Ordners)."""
+    try:
+        base = root.resolve()
+        candidate = (base / rel_path).resolve()
+    except (OSError, ValueError):
+        return None
+    if not candidate.is_relative_to(base) or candidate == base:
+        return None
+    if candidate.suffix.lower() not in IMAGE_SUFFIXES or not candidate.is_file():
+        return None
+    return candidate
 
 
 def monster_id(rel: str, name: str) -> str:
@@ -325,10 +422,13 @@ def scan(root: Path) -> ScanResult:
         except ValueError as exc:
             result.errors.append(LibraryError(rel, f"Kein gültiges JSON: {exc}"))
             continue
-        entries = _entries(data)
-        if entries is None:
+        parsed = _entries(data)
+        if parsed is None:
             result.errors.append(LibraryError(rel, "Erwartet ein Monster-Objekt oder eine Liste"))
             continue
+        family, entries = parsed
+        family_image = _image(root, file, family.get("image"))
+        family_name = family.get("family") if isinstance(family.get("family"), str) else None
         for i, raw in enumerate(entries, start=1):
             where = rel if len(entries) == 1 else f"{rel} (Eintrag {i})"
             if not isinstance(raw, dict):
@@ -337,7 +437,9 @@ def scan(root: Path) -> ScanResult:
             try:
                 values = normalize(raw)
                 values.pop("source_rule_id", None)
-                template = StatTemplateCreate.model_validate(values)
+                template = StatTemplateCreate.model_validate(
+                    {k: v for k, v in values.items() if k in TEMPLATE_KEYS}
+                )
             except ValidationError as exc:
                 result.errors.append(LibraryError(where, _error_text(exc)))
                 continue
@@ -349,6 +451,15 @@ def scan(root: Path) -> ScanResult:
                 continue
             seen.add(mid)
             template.source_rule_id = mid
-            result.monsters.append(LibraryMonster(id=mid, file=rel, template=template))
+            template.details = _details(family, values)
+            result.monsters.append(
+                LibraryMonster(
+                    id=mid,
+                    file=rel,
+                    template=template,
+                    family=family_name,
+                    image=_image(root, file, values.get("image")) or family_image,
+                )
+            )
     result.monsters.sort(key=lambda m: (m.template.name.casefold(), m.file.casefold()))
     return result

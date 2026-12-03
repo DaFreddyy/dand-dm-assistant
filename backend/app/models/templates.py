@@ -7,7 +7,7 @@ Aktionen erbt er, solange er keine eigenen hat.
 
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
@@ -58,6 +58,12 @@ class StatTemplate(TimestampMixin, Base):
     notes: Mapped[str | None] = mapped_column(Text)
     # SRD-Kreatur, aus der die Vorlage stammt
     source_rule_id: Mapped[str | None] = mapped_column(String(200))
+    # Erweiterter Stat-Block (Merkmale, Rettungswürfe, Sinne, legendäre Aktionen, Hort, Fließtext,
+    # Tabellen …) – v. a. aus der Monster-Bibliothek kopiert; Aufbau siehe services/monster_library
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    portrait_media_id: Mapped[int | None] = mapped_column(
+        ForeignKey("media.id", ondelete="SET NULL")
+    )
 
     actions: Mapped[list["StatTemplateAction"]] = relationship(
         cascade="all, delete-orphan", order_by="StatTemplateAction.sort_order", lazy="selectin"
