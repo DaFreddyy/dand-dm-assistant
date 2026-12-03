@@ -52,7 +52,7 @@ from app.schemas import (
 from app.schemas import (
     QuestUpdate as QuestPatch,
 )
-from app.services import crud
+from app.services import crud, sheet_rest
 from app.services.backup import backup_database
 
 router = APIRouter(tags=["adventures"])
@@ -435,8 +435,9 @@ def quick_note(
 
 @router.post("/api/sessions/{session_id}/long-rest", response_model=LongRestOut)
 def long_rest(session_id: int, session: Session = Depends(get_session)) -> LongRestOut:
-    """Lange Rast (Regeln 2024) für die anwesenden SC: TP voll, temporäre TP weg.
-    Erschöpfung, Zauberplätze und Trefferwürfel verwaltet die App nicht."""
+    """Lange Rast (Regeln 2024) für die anwesenden SC: TP voll, temporäre TP weg; mit
+    Charakterbogen außerdem alle Zauberplätze, Ressourcen und Trefferwürfel zurück und
+    Erschöpfung −1."""
     game_session = crud.get_or_404(session, GameSession, session_id)
     out = []
     for pc in sorted(game_session.pcs, key=lambda p: p.name):
@@ -446,10 +447,29 @@ def long_rest(session_id: int, session: Session = Depends(get_session)) -> LongR
         if pc.hp_max is not None:
             pc.hp_current = pc.hp_max
         pc.hp_temp = 0
+        pc.sheet = sheet_rest.long_rest(pc.sheet)
         out.append(
             LongRestPc(
                 id=pc.id, name=pc.name, hp_before=before, hp_current=pc.hp_current, hp_max=pc.hp_max
             )
+        )
+    session.commit()
+    return LongRestOut(pcs=out)
+
+
+@router.post("/api/sessions/{session_id}/short-rest", response_model=LongRestOut)
+def short_rest(session_id: int, session: Session = Depends(get_session)) -> LongRestOut:
+    """Kurze Rast für die anwesenden SC: Paktmagie-Plätze und Ressourcen „kurze Rast“ zurück.
+    Trefferwürfel geben die Spieler selbst aus (am Bogen)."""
+    game_session = crud.get_or_404(session, GameSession, session_id)
+    out = []
+    for pc in sorted(game_session.pcs, key=lambda p: p.name):
+        if pc.deleted_at is not None:
+            continue
+        pc.sheet = sheet_rest.short_rest(pc.sheet)
+        hp = pc.hp_current if pc.hp_current is not None else pc.hp_max
+        out.append(
+            LongRestPc(id=pc.id, name=pc.name, hp_before=hp, hp_current=hp, hp_max=pc.hp_max)
         )
     session.commit()
     return LongRestOut(pcs=out)

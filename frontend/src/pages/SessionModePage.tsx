@@ -19,7 +19,7 @@ import { type GameSession, useCreateSession, useSessions, useUpdateSession } fro
 import { openPresentationWindow, useLocations, usePresent } from '@/api/world'
 import { useCombat, useCombatActions } from '@/api/combat'
 import { useMusicLibrary } from '@/api/music'
-import { useLongRest } from '@/api/adventures'
+import { useLongRest, useShortRest } from '@/api/adventures'
 import { EncounterPanel } from '@/components/EncounterPanel'
 import { InitiativeTracker } from '@/components/InitiativeTracker'
 import { MusicQuickBar } from '@/components/music/MusicControls'
@@ -577,18 +577,29 @@ function CloseSessionForm({ session, activeSceneId, onDone }: { session: GameSes
   )
 }
 
-/** Rast für die anwesenden SC. Lange Rast schreibt TP (mit Rückfrage), kurze Rast ist nur ein Hinweis. */
+/** Rast für die anwesenden SC. Lange Rast schreibt TP (mit Rückfrage), kurze Rast setzt Kurzrast-Ressourcen zurück. */
 export function RestButtons({ sessionId }: { sessionId: number }) {
   const longRest = useLongRest(sessionId)
+  const shortRest = useShortRest(sessionId)
   const toast = useToasts((s) => s.show)
   const [confirm, setConfirm] = useState(false)
   return (
     <>
       <Button
         variant="ghost"
-        title="Kurze Rast (1 Stunde): Hinweis auf Trefferwürfel"
+        disabled={shortRest.isPending}
+        title="Kurze Rast (1 Stunde): Paktmagie und Ressourcen „kurze Rast“ der Anwesenden zurück"
         onClick={() =>
-          toast('Kurze Rast: Jeder SC kann Trefferwürfel ausgeben – je Würfel W + KO-Modifikator TP. Trefferwürfel auf den Charakterbögen abhaken.', undefined, 10_000)
+          shortRest.mutate(undefined, {
+            onSuccess: (r) =>
+              toast(
+                r.pcs.length
+                  ? `Kurze Rast für ${r.pcs.map((p) => p.name).join(', ')}: Paktmagie und Kurzrast-Ressourcen zurück. Trefferwürfel (W + KON-Mod. je Würfel) am Bogen abhaken.`
+                  : 'Kurze Rast: Keine anwesenden Charaktere in dieser Sitzung.',
+                undefined,
+                10_000,
+              ),
+          })
         }
       >
         <Sunrise className="size-4" /> Kurze Rast
@@ -609,7 +620,7 @@ export function RestButtons({ sessionId }: { sessionId: number }) {
               const names = r.pcs.map((p) => p.name).join(', ')
               toast(
                 r.pcs.length
-                  ? `Lange Rast: TP voll für ${names}. Erschöpfung −1, Zauberplätze und Trefferwürfel auf den Bögen anpassen.`
+                  ? `Lange Rast: TP voll für ${names}. Zauberplätze, Ressourcen und Trefferwürfel zurück, Erschöpfung −1.`
                   : 'Lange Rast: Keine anwesenden Charaktere in dieser Sitzung.',
                 undefined,
                 10_000,

@@ -213,6 +213,21 @@ Bekannte Lücken, die das Feature schließen muss:
 - Schadensart, Resistenzen/Immunitäten/Anfälligkeiten bei NPCs/Vorlagen strukturiert auswerten (prüfen, was es schon gibt).
 - Zauberplätze/Ressourcen verbrauchen? → mit Fred klären.
 
+### 8b. Entscheidungen zu §8a (Fred, 2026-12-03) und Phasen
+
+- **Spielercharaktere bekommen einen vollen Charakterbogen** (Regeln 2024): Attribute, Übungsbonus, Rettungswürfe und Fertigkeiten mit Übung/Expertise, RK aus Rüstung/Schild/Formel, TP und Trefferwürfel, Bewegung, Initiative, Waffen (Angriff und Schaden berechnet), Zauberwirken (Attribut, Zauberangriff, SG), Zauberplätze, Zauberliste, Ressourcen („x/Rast“), Resistenzen/Immunitäten/Anfälligkeiten, Ausrüstung, Geld, Merkmale. Die bisherigen Felder (RK, Initiative, Rettungswürfe, passive Werte, Fertigkeiten) werden aus dem Bogen berechnet. Waffen, Rüstungen und Zauber lassen sich aus dem SRD-Regelwerk übernehmen.
+- **Zauberplätze und Ressourcen zählen bei allen** (SC und NPC): Verbrauch beim Wirken, Rast füllt auf.
+- **Resistenzen automatisch + änderbar:** Schadensart an der Aktion, Resistenzen am Ziel (SC-Bogen, NPC/Vorlage), pro Ziel umstellbar.
+- **Rettungswürfe der SC würfeln die Spieler**, Fred trägt den Würfelwert ein; die App zeigt Bonus und „geschafft ab …“.
+
+| Phase | Inhalt | Version |
+|---|---|---|
+| **E1 – Charakterbogen** ✅ | `pcs.sheet` (JSON), Berechnung in `lib/character.ts`, Bogen-Reiter am SC mit SRD-Übernahme für Waffen/Rüstung/Zauber, Zauberplätze/Ressourcen pflegen, lange/kurze Rast füllt auf | 0.23.0 |
+| **E2 – Aktionen mit Zielauswahl** | Aktion wählen (SC-Bogen bzw. NPC-Stat-Block), Ziele im Tracker/auf der Karte (Bereiche wählen Betroffene vor), Würfelwerte eintragen, Treffer/Rettung/Schaden inkl. Resistenzen, Vorschau, anwenden; NPC-Resistenzen strukturiert | 0.24.0–0.26.0 |
+| **E3 – Ressourcen im Kampf** | Zauberplätze/„x/Tag“ beim Wirken verbrauchen (SC und NPC), Hochstufen, Konzentration setzen | 0.27.0 |
+
+E2 wird in drei Teile zerlegt und einzeln gemergt: E2a Datenbasis/Rechenkern (0.24.0), E2b Tracker (0.25.0), E2c Kampfkarte (0.26.0) – Details in `docs/HANDOVER.md`, Abschnitt „Nachtauftrag“.
+
 ## 9. Betroffene Dateien (Überblick)
 
 - Backend: `app/models/world.py`, `app/schemas.py`, `app/routers/world.py` (+ ggf. `map_layouts.py`), `app/routers/player.py`, `app/services/map_layout.py` (neu), `app/services/combat.py` (Player-Karte), `app/services/campaign_io.py`, `alembic/versions/2026xxxx_kartenbau.py`, `tests/test_map_layouts.py`, `tests/test_migrations.py`, `tests/test_player.py`.

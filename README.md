@@ -128,7 +128,10 @@ Die Texturen und Gegenstandsgrafiken sind eigene Werke: Texturen erzeugt `tools/
 Seitenleiste „Zufallstabellen“: eigene Tabellen pro Kampagne (Begegnungen, Namen, Beute, Wetter, Gerüchte, Sonstiges). Eine Zeile pro Eintrag, Gewicht vorne mit „3×“, „3x“ oder „3:“ (ohne Gewicht zählt ein Eintrag einfach), `#` am Zeilenanfang = Kommentar; Verweise wie `[[npc:…]]` funktionieren. Würfeln per Klick direkt in der Liste oder in der Tabelle; daneben stehen die Chancen in Prozent. „Als Schnellnotiz“ hängt das Ergebnis mit Uhrzeit an die Notizen der neuesten Sitzung. Tabellen sind durchsuchbar und reisen beim Kampagnen-Export mit.
 
 ## Rast
-Im Sitzungsmodus oben: **Kurze Rast** zeigt nur den Hinweis auf Trefferwürfel (die App verwaltet keine Trefferwürfel). **Lange Rast** (mit Rückfrage) füllt die TP aller anwesenden Charaktere auf und entfernt temporäre TP; Erschöpfung, Zauberplätze und Trefferwürfel passt du auf den Bögen an.
+Im Sitzungsmodus oben: **Kurze Rast** setzt auf den Charakterbögen der Anwesenden Paktmagie und Ressourcen „kurze Rast“ zurück; Trefferwürfel geben die Spieler aus und du hakst sie am Bogen ab. **Lange Rast** (mit Rückfrage) füllt die TP aller anwesenden Charaktere auf, entfernt temporäre TP und setzt auf den Bögen Zauberplätze, Ressourcen und Trefferwürfel zurück; Erschöpfung sinkt um 1.
+
+## Charakterbogen
+Jeder Spielercharakter kann einen vollen Bogen nach Regeln 2024 bekommen (Reiter „Charakterbogen“): Attribute, Rettungswürfe und Fertigkeiten mit Übung/Expertise, RK aus Rüstung/Schild/Formel, TP und Trefferwürfel, Waffen und Zauber (aus dem SRD übernehmbar, Angriff/SG/Schaden berechnet), Zauberplätze, Paktmagie, Ressourcen, Resistenzen, Ausrüstung, Geld und Merkmale. RK, Initiative, Rettungswürfe, Fertigkeiten und passive Werte werden daraus berechnet und landen in den bisherigen Feldern – Tracker, Kampfkarte und Rast nutzen sie wie bisher.
 
 ## Kampfregeln im Initiative-Tracker (Regeln 2024)
 - **Konzentration:** Bekommt eine Figur mit dem Zustand „Konzentration“ Schaden, erscheint oben im Tracker „SG … Konstitutions-Rettungswurf“ (10 oder halber Schaden, höchstens 30) mit „gehalten“/„verloren“ – „verloren“ entfernt den Zustand.

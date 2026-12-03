@@ -42,7 +42,7 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 
 | Bereich | Wofür | Tipps |
 |---|---|---|
-| **Spielercharaktere** | SC mit RK, TP, passiver Wahrnehmung, Initiative, Story, Porträt | Werte reichen für Tracker und Rast; Bögen führen die Spieler selbst |
+| **Spielercharaktere** | SC mit **Charakterbogen** (Regeln 2024), TP, Story, Porträt | Bogen einmal anlegen: RK, Initiative, Rettungswürfe, Fertigkeiten und passive Werte rechnet die App; Waffen, Rüstung und Zauber aus dem Regelwerk übernehmen |
 | **NPCs** | Rollenspiel (Auftreten, Stimme, Ziele), Stat-Block, Begegnungen & Haltung, Geheimnisse, „Für Spieler“ | „Öffentlicher Name“ = was die Spieler sehen (sonst „Unbekannte Gestalt“) |
 | **Fraktionen** | Gruppen, Ziele, Mitglieder | NPCs einer Fraktion zuordnen → erscheint im Graph |
 | **Orte** | Baum Welt → Region → Stadt → Gebäude → Raum | Hinweise mit SG (z. B. Wahrnehmung 14), abhakbar wenn entdeckt |
@@ -53,6 +53,17 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 | **Zeitleiste** | Ereignisse nach In-Game-Datum | Sitzungen und Begegnungen erscheinen automatisch |
 | **Beziehungen** | Graph aus Haltungen, Fraktionen, Erwähnungen | rein zum Anschauen, pflegt sich selbst |
 | **Tags** | Schlagwörter für alles | vergeben im Kontextpanel |
+
+### Charakterbogen
+Am Spielercharakter ist **„Charakterbogen“** der erste Reiter. Ohne Bogen: „Charakterbogen anlegen“ – Trefferwürfel, geübte Rettungswürfe, Zauberattribut und Zauberplätze kommen aus Klasse und Stufe (unter „Stammdaten“ eintragen).
+- **Attribute** eintragen, Haken bei „RW“ = geübter Rettungswurf. Übungsbonus, Modifikatoren, Rettungswürfe, Fertigkeiten, Initiative und passive Werte rechnet die App.
+- **Fertigkeiten:** Klick auf das Zeichen schaltet ○ ungeübt → ● geübt → ◆ Expertise → ◐ halbe Übung (Alleskönner).
+- **RK:** Rüstung im Suchfeld aus dem Regelwerk wählen (oder Art/Grund-RK von Hand), Schild, magischer Bonus, sonstiger Bonus; Berechnung auch für Barbar/Mönch (ungerüstet) und natürliche Rüstung. „RK fest“ überschreibt alles.
+- **TP:** „Ø … übernehmen“ setzt das Maximum auf den Durchschnitt (Stufe 1 voller Würfel, danach Durchschnitt + KON). Trefferwürfel als Punkte zum Abhaken.
+- **Waffen und Zauber:** über das Suchfeld aus dem Regelwerk (Enter übernimmt den ersten Treffer) oder „Eigener Eintrag“. Angriffsbonus, Schaden, Zauberangriff und SG stehen direkt daneben. Zauber erkennen Rettungswurf, Schaden, Bereich und Konzentration selbst – unter „bearbeiten“ korrigierbar.
+- **Zauberplätze, Paktmagie, Ressourcen:** Punkte anklicken = verbraucht. „Plätze aus Klasse“ übernimmt die Tabelle für Klasse und Stufe.
+- **Resistenzen, Immunitäten, Anfälligkeiten** per Klick auf die Schadensarten (werden im Kampf später automatisch verrechnet).
+- Mit Bogen sind RK, Initiative, passive Wahrnehmung und Bewegung oben nur Anzeige; Rettungswürfe und Fertigkeiten unter „Stammdaten“ entfallen. Stufe ändern rechnet alles neu.
 
 ### Karten bauen (Kartenbau)
 
@@ -108,7 +119,7 @@ Seitenleiste → **Spieltisch** (Sitzungsmodus). Alles für den laufenden Abend 
 - **Aktive Szene** wählen → Vorlesetext, Beteiligte, Taktik und Stat-Blöcke sind da. „Vorlesetext zeigen“ / „Porträt zeigen“ schickt es an die Spieler.
 - **Offene Fäden** und **Begegnungen dieser Sitzung** im Blick; neue Begegnung mit **Alt+I**.
 - **Schnellnotiz:** kurz tippen, landet mit Uhrzeit in der Sitzung.
-- **Rast:** „Kurze Rast“ zeigt den Hinweis auf Trefferwürfel; „Lange Rast“ füllt die TP aller Anwesenden auf.
+- **Rast:** „Kurze Rast“ setzt Paktmagie und Ressourcen „kurze Rast“ der Anwesenden zurück (Trefferwürfel hakst du am Bogen ab); „Lange Rast“ füllt TP, Zauberplätze, Ressourcen und Trefferwürfel auf und senkt Erschöpfung um 1.
 - **Ungeplanter Kampf:** einfach **Alt+K** – der Tracker startet mit den anwesenden SC; Gegner über das Suchfeld dazu (auch ganz ohne Werte als freier Name).
 
 ## 7. Kampf

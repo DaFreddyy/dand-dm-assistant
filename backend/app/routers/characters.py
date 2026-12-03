@@ -147,6 +147,8 @@ def update_pc(pc_id: int, body: PCUpdate, session: Session = Depends(get_session
     crud.check_media(session, pc.campaign_id, values)
     if "skills" in values:
         _set_skills(pc, values.pop("skills"))
+    if body.sheet is not None:
+        values["sheet"] = body.sheet.model_dump()  # vollständig speichern, nicht nur Gesetztes
     crud.apply(pc, values)
     session.commit()
     return pc

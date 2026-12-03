@@ -253,7 +253,19 @@ export function useCloseSession() {
   })
 }
 
-/** Lange Rast für die anwesenden SC: TP voll, temporäre TP weg. */
+/** Kurze Rast für die anwesenden SC: Paktmagie und Ressourcen „kurze Rast“ auf den Bögen zurücksetzen. */
+export function useShortRest(sessionId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/sessions/{session_id}/short-rest', { params: { path: { session_id: sessionId } } })),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['pcs'] })
+      void qc.invalidateQueries({ queryKey: ['pc'] })
+    },
+  })
+}
+
+/** Lange Rast für die anwesenden SC: TP voll, temporäre TP weg, Bögen (Plätze, Ressourcen, Trefferwürfel, Erschöpfung) zurück. */
 export function useLongRest(sessionId: number) {
   const qc = useQueryClient()
   return useMutation({

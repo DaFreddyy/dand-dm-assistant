@@ -9,7 +9,9 @@ import { SkillsEditor } from '@/components/SkillsEditor'
 import { Timeline } from '@/components/Timeline'
 import { Button, Kbd, Label } from '@/components/ui'
 import { useCapture } from '@/stores/capture'
-import { Plus } from 'lucide-react'
+import { NotebookPen, Plus } from 'lucide-react'
+import { SheetEditor } from '@/components/character/SheetEditor'
+import { type Sheet, newSheet, pcFieldsFromSheet } from '@/lib/character'
 import { useEntityDraft } from '@/hooks/useEntityDraft'
 import { useSection } from '@/hooks/useSection'
 import { useTab } from '@/hooks/useTab'
@@ -23,15 +25,27 @@ export function PcDetailPage() {
   return <PcEditor key={pc.id} pc={pc} />
 }
 
-const SECTIONS = ['werte', 'story', 'begegnungen', 'geheim'] as const
+const SECTIONS = ['bogen', 'werte', 'story', 'begegnungen', 'geheim'] as const
 type Section = (typeof SECTIONS)[number]
 
 function PcEditor({ pc }: { pc: PC }) {
   const update = useUpdatePc(pc.id)
   const { draft, set, state } = useEntityDraft<PC>(pc, (patch) => update.mutateAsync(patch as PCPatch))
-  const [section, setSection] = useSection<Section>(SECTIONS, 'werte')
+  const [section, setSection] = useSection<Section>(SECTIONS, 'bogen')
   const openCapture = useCapture((s) => s.openCapture)
   useTab(draft.name)
+
+  const sheet = (draft.sheet ?? null) as Sheet | null
+  /** Bogen speichern und abgeleitete Werte (RK, Initiative, Rettungswürfe …) in die Felder des SC schreiben – Tracker & Co. lesen diese. */
+  const applySheet = (next: Sheet, level = draft.level ?? 1) => {
+    set('sheet', next)
+    for (const [k, v] of Object.entries(pcFieldsFromSheet(next, level))) set(k as keyof PC, v as never)
+  }
+  const setLevel = (v: number) => {
+    set('level', v)
+    if (sheet) applySheet(sheet, v)
+  }
+  const fromSheet = sheet ? 'Aus dem Charakterbogen berechnet' : undefined
 
   const hpRatio = draft.hp_max ? Math.max(0, Math.min(1, (draft.hp_current ?? 0) / draft.hp_max)) : null
 
@@ -59,7 +73,7 @@ function PcEditor({ pc }: { pc: PC }) {
 
       {/* Kampfwerte auf einen Blick – am Tisch das Wichtigste */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-        <NumberField label="RK" value={draft.ac} onChange={(v) => set('ac', v)} min={0} max={40} />
+        <NumberField label="RK" value={draft.ac} onChange={(v) => set('ac', v)} min={0} max={40} disabled={!!sheet} hint={fromSheet && 'vom Bogen'} />
         <div className="col-span-2">
           <Label>Trefferpunkte (aktuell / max / temp)</Label>
           <div className="flex gap-1.5">
@@ -76,14 +90,15 @@ function PcEditor({ pc }: { pc: PC }) {
             </div>
           )}
         </div>
-        <NumberField label="Initiative" value={draft.initiative_bonus} onChange={(v) => set('initiative_bonus', v)} />
-        <NumberField label="Pass. Wahrn." value={draft.passive_perception} onChange={(v) => set('passive_perception', v)} />
-        <TextField label="Bewegung" value={draft.speed} onChange={(v) => set('speed', v)} placeholder="9 m" />
+        <NumberField label="Initiative" value={draft.initiative_bonus} onChange={(v) => set('initiative_bonus', v)} disabled={!!sheet} hint={fromSheet && 'vom Bogen'} />
+        <NumberField label="Pass. Wahrn." value={draft.passive_perception} onChange={(v) => set('passive_perception', v)} disabled={!!sheet} hint={fromSheet && 'vom Bogen'} />
+        <TextField label="Bewegung" value={draft.speed} onChange={(v) => set('speed', v)} placeholder="9 m" disabled={!!sheet} hint={fromSheet && 'vom Bogen'} />
       </section>
 
       <SectionTabs<Section>
         tabs={[
-          { key: 'werte', label: 'Werte & Stammdaten' },
+          { key: 'bogen', label: 'Charakterbogen' },
+          { key: 'werte', label: 'Stammdaten' },
           { key: 'story', label: 'Story' },
           { key: 'begegnungen', label: 'Begegnungen' },
           { key: 'geheim', label: 'Geheimnisse & DM-Notizen', tone: 'secret' },
@@ -91,6 +106,30 @@ function PcEditor({ pc }: { pc: PC }) {
         active={section}
         onChange={setSection}
       />
+
+      {section === 'bogen' &&
+        (sheet ? (
+          <SheetEditor
+            sheet={sheet}
+            level={draft.level ?? 1}
+            className={draft.character_class}
+            hpMax={draft.hp_max}
+            onChange={(next) => applySheet(next)}
+            onHpMax={(v) => set('hp_max', v)}
+          />
+        ) : (
+          <div className="rounded-lg border border-dashed border-border p-8 text-center">
+            <NotebookPen className="mx-auto mb-2 size-8 text-muted" />
+            <p className="mb-1 font-semibold">Noch kein Charakterbogen</p>
+            <p className="mb-4 text-sm text-muted">
+              Mit Bogen werden RK, Initiative, Rettungswürfe und Fertigkeiten automatisch berechnet; Waffen, Zauber und Zauberplätze stehen im Kampf bereit.
+              Klasse und Stufe trägst du unter „Stammdaten“ ein.
+            </p>
+            <Button onClick={() => applySheet(newSheet(draft))}>
+              <Plus className="size-4" /> Charakterbogen anlegen
+            </Button>
+          </div>
+        ))}
 
       {section === 'werte' && (
         <div className="grid gap-8 lg:grid-cols-[1fr_1fr]">
@@ -100,7 +139,7 @@ function PcEditor({ pc }: { pc: PC }) {
               <NumberField
                 label="Stufe"
                 value={draft.level}
-                onChange={(v) => v !== null && set('level', v)}
+                onChange={(v) => v !== null && setLevel(v)}
                 min={1}
                 max={20}
                 hint={`Übungsbonus +${proficiencyBonus(draft.level ?? 1)}`}
@@ -109,13 +148,17 @@ function PcEditor({ pc }: { pc: PC }) {
               <TextField label="Unterklasse" value={draft.subclass} onChange={(v) => set('subclass', v)} />
               <TextField label="Spezies" value={draft.species} onChange={(v) => set('species', v)} suggestions={SPECIES} />
               <TextField label="Hintergrund" value={draft.background} onChange={(v) => set('background', v)} suggestions={BACKGROUNDS} />
-              <NumberField label="Pass. Motiv erkennen" value={draft.passive_insight} onChange={(v) => set('passive_insight', v)} />
+              <NumberField label="Pass. Motiv erkennen" value={draft.passive_insight} onChange={(v) => set('passive_insight', v)} disabled={!!sheet} />
               <NumberField
                 label="Pass. Nachforschungen"
                 value={draft.passive_investigation}
                 onChange={(v) => set('passive_investigation', v)}
+                disabled={!!sheet}
               />
             </div>
+            {sheet ? (
+              <p className="text-xs text-muted">Rettungswürfe, Fertigkeiten und passive Werte kommen aus dem Charakterbogen.</p>
+            ) : (
             <div>
               <Label>Rettungswürfe</Label>
               <div className="grid grid-cols-6 gap-1.5">
@@ -130,6 +173,7 @@ function PcEditor({ pc }: { pc: PC }) {
                 })}
               </div>
             </div>
+            )}
             <Toggle
               label="Aktiv in der Gruppe"
               hint="Ausgeschiedene Charaktere bleiben erhalten, werden aber ausgegraut."
@@ -137,10 +181,12 @@ function PcEditor({ pc }: { pc: PC }) {
               onChange={(v) => set('is_active', v)}
             />
           </div>
-          <div>
-            <Label>Fertigkeiten (Klick auf ○ = geübt/Expertise)</Label>
-            <SkillsEditor skills={draft.skills ?? []} onChange={(v) => set('skills', v)} />
-          </div>
+          {!sheet && (
+            <div>
+              <Label>Fertigkeiten (Klick auf ○ = geübt/Expertise)</Label>
+              <SkillsEditor skills={draft.skills ?? []} onChange={(v) => set('skills', v)} />
+            </div>
+          )}
         </div>
       )}
 
