@@ -156,6 +156,9 @@ Eigene Monster liegen als **JSON-Dateien in einem Ordner auf deinem Rechner** �
 - Felder wie bei den Vorlagen (nur `name` ist Pflicht): `creature_type`, `size`, `ac`, `hp_max`, `speed`, `str` … `cha`, `challenge`, `key_bonuses`, `notes`, `actions` (`kind`, `name`, `to_hit`, `damage`, `save_dc`, `save_ability`, `description`). Deutsche Kurzformen gehen auch (`rk`, `tp`, `hg`, `stä`/`ges`/`kon`/`int`/`wei`/`cha`, `größe: mittelgroß`, `art: angriff` …).
 - **„Neu einlesen“** nach Änderungen. Fehlerhafte Einträge werden mit Datei und Grund angezeigt und übersprungen.
 - **„Als Vorlage“** kopiert ein Monster in die aktuelle Kampagne, **„Als Gegner“** legt zusätzlich einen Gegnertyp an. Die Kopie merkt sich ihre Herkunft; Änderungen an der Datei wirken danach nicht zurück, Kampagnen-Export und Backups bleiben vollständig.
+- **Familien-Format:** Eine Datei kann eine ganze Monsterfamilie enthalten (`{"family": …, "monsters": [...]}`) – mit Fließtext, Würfeltabellen, Zitaten, Kästen, Hort-Abschnitt, Habitat/Schätzen, Quelle mit Seite und Bild. Monster haben zusätzlich Initiative, Trefferwürfel, Rettungswürfe, Fertigkeiten, Resistenzen/Immunitäten, Sinne, Sprachen, EP, Merkmale und legendäre Aktionen. Alles optional; der Stat-Block zeigt, was da ist. Vollständige Feldliste in der `LIESMICH.txt` im Monster-Ordner.
+- **Bilder** (WebP/PNG/JPG neben der JSON) erscheinen in der Bibliothek und werden beim Kopieren zum Porträt der Vorlage – und damit auch von daraus angelegten NPCs.
+- **Finden:** Filter nach Typ, Größe, Habitat und HG-Spanne, Sortierung nach Name (Familien gruppiert), HG oder Typ; außerdem Treffer in **Strg+K** (Gruppe „Bibliothek“).
 
 ```json
 { "name": "Moorzombie", "typ": "Mittelgroßer Untoter", "größe": "mittelgroß", "rk": 8, "tp": 22,
