@@ -210,7 +210,7 @@ def token_visible(c: Combatant, game_map: GameMap) -> bool:
     if c.kind == "pc":
         return True
     size = game_map.grid_size_px
-    width, height = game_map.media.width, game_map.media.height
+    width, height = game_map.width, game_map.height
     if not size or not width or not height:
         return False
     half = SIZE_SQUARES.get(c.size, 1) * size / 2

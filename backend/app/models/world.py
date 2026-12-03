@@ -1,13 +1,18 @@
-"""Phase 3: Orte (Baum), versteckte Hinweise, Karten mit Pins und aufgedeckten Bereichen."""
+"""Phase 3: Orte (Baum), versteckte Hinweise, Karten mit Pins und aufgedeckten Bereichen.
+Kartenbau: gebaute Karten (ohne Bild) mit Layout aus Untergrund, Wänden und Objekten."""
 
-from sqlalchemy import CheckConstraint, Float, ForeignKey, Integer, String, Text
+from datetime import datetime
+
+from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, TimestampMixin
+from app.models.base import Base, TimestampMixin, utcnow
 from app.models.media import Media
 
 LOCATION_TYPES = ("world", "region", "city", "area", "building", "dungeon", "room", "other")
 MAP_KINDS = ("overview", "battlemap")
+BUILT_CELL_PX = 70  # virtuelle Feldgröße gebauter Karten (Pixel je 1,5-m-Feld)
+LAYOUT_MAX_CELLS = 150
 
 
 class Location(TimestampMixin, Base):
@@ -61,8 +66,9 @@ class GameMap(TimestampMixin, Base):
     location_id: Mapped[int | None] = mapped_column(
         ForeignKey("locations.id", ondelete="SET NULL"), index=True
     )
-    media_id: Mapped[int] = mapped_column(ForeignKey("media.id", ondelete="RESTRICT"))
-    media: Mapped[Media] = relationship(lazy="joined")
+    # NULL = gebaute Karte (Kartenbau) – dann gibt es ein Layout statt eines Bildes
+    media_id: Mapped[int | None] = mapped_column(ForeignKey("media.id", ondelete="RESTRICT"))
+    media: Mapped[Media | None] = relationship(lazy="joined")
     name: Mapped[str] = mapped_column(String(200))
     kind: Mapped[str] = mapped_column(String(20), default="overview")
     grid_size_px: Mapped[int | None] = mapped_column(Integer)
@@ -82,14 +88,25 @@ class GameMap(TimestampMixin, Base):
     reveals: Mapped[list["MapReveal"]] = relationship(
         cascade="all, delete-orphan", order_by="MapReveal.id", lazy="selectin"
     )
+    layout: Mapped["MapLayout | None"] = relationship(
+        cascade="all, delete-orphan", lazy="selectin", uselist=False
+    )
+
+    @property
+    def has_layout(self) -> bool:
+        return self.layout is not None
 
     @property
     def width(self) -> int | None:
-        return self.media.width
+        if self.media is not None:
+            return self.media.width
+        return self.layout.cols * BUILT_CELL_PX if self.layout else None
 
     @property
     def height(self) -> int | None:
-        return self.media.height
+        if self.media is not None:
+            return self.media.height
+        return self.layout.rows * BUILT_CELL_PX if self.layout else None
 
 
 class MapPin(Base):
@@ -132,3 +149,31 @@ class MapReveal(Base):
     y1: Mapped[float] = mapped_column(Float)
     x2: Mapped[float] = mapped_column(Float)
     y2: Mapped[float] = mapped_column(Float)
+
+
+class MapLayout(Base):
+    """Gebaute Karte: Raster mit Untergrund, Wänden, Objekten und Beschriftungen.
+
+    `data` ist JSON (Format in `schemas.LayoutData`, Version 1). `revision` zählt jedes
+    Speichern hoch – so überschreibt ein zweites Fenster nicht unbemerkt den neueren Stand.
+    """
+
+    __tablename__ = "map_layouts"
+    __table_args__ = (
+        CheckConstraint(
+            f"cols BETWEEN 1 AND {LAYOUT_MAX_CELLS} AND rows BETWEEN 1 AND {LAYOUT_MAX_CELLS}",
+            name="size",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    map_id: Mapped[int] = mapped_column(
+        ForeignKey("maps.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    cols: Mapped[int] = mapped_column(Integer)
+    rows: Mapped[int] = mapped_column(Integer)
+    data: Mapped[str] = mapped_column(Text)
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )

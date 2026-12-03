@@ -519,11 +519,108 @@ class MapUpdate(MapFields):
 
 class MapOut(MapFields, _Meta):
     name: str
-    media_id: int
+    media_id: int | None  # None = gebaute Karte (Layout statt Bild)
+    has_layout: bool = False
     width: int | None = None
     height: int | None = None
     pins: list[MapPinIO] = []
     reveals: list[RevealIO] = []
+
+
+# ---------------------------------------------------------------- Kartenbau
+# Layout einer gebauten Karte. Koordinaten in Feldern; Wände liegen auf Rasterpunkten.
+
+LAYOUT_MAX = 150
+WallKind = Literal[
+    "wall", "door", "door_open", "door_locked", "secret_door", "window", "portcullis", "curtain"
+]
+CatalogId = Field(pattern=r"^[a-z0-9_]{1,40}$")
+ElementId = Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")
+
+
+class LayoutWall(BaseModel):
+    id: str = ElementId
+    x1: int = Field(ge=0, le=LAYOUT_MAX)
+    y1: int = Field(ge=0, le=LAYOUT_MAX)
+    x2: int = Field(ge=0, le=LAYOUT_MAX)
+    y2: int = Field(ge=0, le=LAYOUT_MAX)
+    kind: WallKind = "wall"
+
+    @model_validator(mode="after")
+    def _straight(self) -> "LayoutWall":
+        dx, dy = abs(self.x2 - self.x1), abs(self.y2 - self.y1)
+        if dx == dy == 0 or (dx and dy and dx != dy):
+            raise ValueError("Wände verlaufen waagerecht, senkrecht oder im 45°-Winkel")
+        return self
+
+
+class LayoutObject(BaseModel):
+    id: str = ElementId
+    type: str = CatalogId
+    col: float = Field(ge=0, le=LAYOUT_MAX)
+    row: float = Field(ge=0, le=LAYOUT_MAX)
+    w: float = Field(default=1, gt=0, le=40)
+    h: float = Field(default=1, gt=0, le=40)
+    rot: int = Field(default=0, ge=0, lt=360)
+    hidden: bool = False  # nur der DM sieht es (Falle, versteckte Truhe)
+    label: str | None = Field(default=None, max_length=200)
+
+
+class LayoutLabel(BaseModel):
+    id: str = ElementId
+    col: float = Field(ge=0, le=LAYOUT_MAX)
+    row: float = Field(ge=0, le=LAYOUT_MAX)
+    text: str = Field(min_length=1, max_length=200)
+    dm_only: bool = True
+
+
+class LayoutData(BaseModel):
+    """Inhalt einer gebauten Karte (Format-Version 1).
+
+    `terrain` hat cols*rows Einträge (zeilenweise), jeder ein Index in `palette`, -1 = leer.
+    """
+
+    version: Literal[1] = 1
+    palette: list[str] = Field(default=[], max_length=64)
+    terrain: list[int] = Field(default=[], max_length=LAYOUT_MAX * LAYOUT_MAX)
+    walls: list[LayoutWall] = Field(default=[], max_length=4000)
+    objects: list[LayoutObject] = Field(default=[], max_length=4000)
+    labels: list[LayoutLabel] = Field(default=[], max_length=500)
+
+    @model_validator(mode="after")
+    def _palette(self) -> "LayoutData":
+        for name in self.palette:
+            if not (1 <= len(name) <= 40) or not all(c.isalnum() or c == "_" for c in name):
+                raise ValueError(f"Ungültiger Untergrund: {name!r}")
+        if any(t < -1 or t >= len(self.palette) for t in self.terrain):
+            raise ValueError("Untergrund verweist auf einen unbekannten Paletteneintrag")
+        return self
+
+
+class LayoutIO(BaseModel):
+    cols: int = Field(ge=1, le=LAYOUT_MAX)
+    rows: int = Field(ge=1, le=LAYOUT_MAX)
+    data: LayoutData
+    revision: int = 0  # beim Speichern: Stand, auf dem die Änderung beruht
+
+    @model_validator(mode="after")
+    def _size(self) -> "LayoutIO":
+        if self.data.terrain and len(self.data.terrain) != self.cols * self.rows:
+            raise ValueError("Untergrund passt nicht zur Kartengröße")
+        for w in self.data.walls:
+            if max(w.x1, w.x2) > self.cols or max(w.y1, w.y2) > self.rows:
+                raise ValueError("Wand liegt außerhalb der Karte")
+        return self
+
+
+class BuiltMapCreate(BaseModel):
+    name: str = Name()
+    location_id: int | None = None
+    cols: int = Field(default=25, ge=1, le=LAYOUT_MAX)
+    rows: int = Field(default=20, ge=1, le=LAYOUT_MAX)
+    fog_enabled: bool = False
+    fill: str | None = Field(default=None, pattern=r"^[a-z0-9_]{1,40}$")  # Start-Untergrund
+    data: LayoutData | None = None  # z. B. vom Schnellkarten-Generator
 
 
 # Phase-4-Werte (auch von der Spieleransicht genutzt)
@@ -546,6 +643,12 @@ class PlayerPin(BaseModel):
     color: str | None
 
 
+class PlayerLayout(BaseModel):
+    cols: int
+    rows: int
+    data: LayoutData
+
+
 class PlayerMap(BaseModel):
     id: int
     name: str
@@ -557,6 +660,8 @@ class PlayerMap(BaseModel):
     grid_size_px: int | None
     grid_offset_x: int
     grid_offset_y: int
+    # gebaute Karte: nur aufgedeckte Felder, ohne Verborgenes, Geheimtüren als Wand
+    layout: PlayerLayout | None = None
 
 
 class PlayerPortrait(BaseModel):

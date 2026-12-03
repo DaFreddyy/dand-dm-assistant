@@ -289,3 +289,51 @@ def test_template_details_migration_keeps_templates_actions_and_npcs(settings: S
     assert con.execute("SELECT name FROM stat_template_actions").fetchall() == [("Speer",)]
     assert con.execute("SELECT template_id FROM npcs").fetchall() == [(1,)]
     con.close()
+
+
+def test_kartenbau_migration_keeps_maps_pins_reveals_and_references(settings: Settings):
+    cfg = alembic_config(settings)
+    settings.data_dir.mkdir(parents=True)
+    command.upgrade(cfg, "10265d77dc43")  # Stand vor dem Kartenbau (maps wird neu aufgebaut)
+
+    con = sqlite3.connect(settings.db_path)
+    now = "2026-01-01 00:00:00"
+    con.executescript(
+        f"""
+        PRAGMA foreign_keys=ON;
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (1, 'K', '{now}', '{now}');
+        INSERT INTO media (id, campaign_id, kind, sha256, mime, ext, width, height, bytes,
+                           has_tiles, created_at, updated_at)
+            VALUES (1, 1, 'map', 'abc', 'image/png', 'png', 700, 350, 10, 0, '{now}', '{now}');
+        INSERT INTO maps (id, campaign_id, media_id, name, kind, grid_size_px, grid_offset_x,
+                          grid_offset_y, show_grid, fog_enabled, created_at, updated_at)
+            VALUES (1, 1, 1, 'Gruft', 'battlemap', 70, 0, 0, 1, 1, '{now}', '{now}');
+        INSERT INTO map_pins (map_id, x, y, label, dm_only) VALUES (1, 0.5, 0.5, 'Altar', 1);
+        INSERT INTO map_reveals (map_id, x1, y1, x2, y2) VALUES (1, 0, 0, 0.5, 0.5);
+        INSERT INTO combats (id, campaign_id, status, round, shown_to_players, map_id,
+                             created_at, updated_at)
+            VALUES (1, 1, 'active', 1, 0, 1, '{now}', '{now}');
+        INSERT INTO adventures (id, campaign_id, title, status, created_at, updated_at)
+            VALUES (1, 1, 'A', 'running', '{now}', '{now}');
+        INSERT INTO scenes (id, campaign_id, adventure_id, title, type, map_id, status,
+                            sort_order, created_at, updated_at)
+            VALUES (1, 1, 1, 'Kampf in der Gruft', 'combat', 1, 'planned', 0, '{now}', '{now}');
+        """
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(cfg, "head")
+    con = sqlite3.connect(settings.db_path)
+    assert con.execute("SELECT id, media_id, name FROM maps").fetchall() == [(1, 1, "Gruft")]
+    assert con.execute("SELECT label FROM map_pins").fetchall() == [("Altar",)]
+    assert con.execute("SELECT COUNT(*) FROM map_reveals").fetchone()[0] == 1
+    assert con.execute("SELECT map_id FROM combats").fetchall() == [(1,)]
+    assert con.execute("SELECT map_id FROM scenes").fetchall() == [(1,)]
+    # gebaute Karte ohne Bild ist jetzt erlaubt
+    con.execute(
+        "INSERT INTO maps (campaign_id, name, kind, grid_offset_x, grid_offset_y, show_grid,"
+        f" fog_enabled, created_at, updated_at) VALUES (1, 'Neu', 'battlemap', 0, 0, 1, 0,"
+        f" '{now}', '{now}')"
+    )
+    con.close()

@@ -5,9 +5,22 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.models import NPC, GameMap, Location, LocationSecret, MapPin, MapReveal, Media
+from app.models import (
+    NPC,
+    GameMap,
+    Location,
+    LocationSecret,
+    MapLayout,
+    MapPin,
+    MapReveal,
+    Media,
+)
+from app.models.base import utcnow
+from app.models.world import BUILT_CELL_PX
 from app.routers.campaigns import get_campaign_or_404
 from app.schemas import (
+    BuiltMapCreate,
+    LayoutIO,
     LocationCreate,
     LocationOut,
     LocationUpdate,
@@ -17,7 +30,7 @@ from app.schemas import (
     MapUpdate,
     RevealIO,
 )
-from app.services import crud
+from app.services import crud, map_layout
 
 router = APIRouter(tags=["world"])
 UNPROCESSABLE = status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -167,9 +180,100 @@ def update_map(map_id: int, body: MapUpdate, session: Session = Depends(get_sess
     )
     if "location_id" in values:
         check_ref(session, Location, game_map.campaign_id, values["location_id"], "Ort")
+    if game_map.layout is not None:  # gebaute Karte: Raster liegt fest
+        for key in ("grid_size_px", "grid_offset_x", "grid_offset_y"):
+            values.pop(key, None)
     crud.apply(game_map, values)
     session.commit()
     return game_map
+
+
+# ------------------------------------------------------------------ Kartenbau
+
+
+@router.post(
+    "/api/campaigns/{campaign_id}/maps/built",
+    response_model=MapOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_built_map(
+    campaign_id: int, body: BuiltMapCreate, session: Session = Depends(get_session)
+) -> GameMap:
+    """Neue gebaute Karte (ohne Bild) – leer, mit Start-Untergrund oder fertigem Layout."""
+    get_campaign_or_404(campaign_id, session)
+    check_ref(session, Location, campaign_id, body.location_id, "Ort")
+    data = body.data or map_layout.initial_data(body.cols, body.rows, body.fill)
+    LayoutIO(cols=body.cols, rows=body.rows, data=data)  # Größe/Wände prüfen
+    game_map = GameMap(
+        campaign_id=campaign_id,
+        location_id=body.location_id,
+        name=body.name,
+        kind="battlemap",
+        grid_size_px=BUILT_CELL_PX,
+        show_grid=True,
+        fog_enabled=body.fog_enabled,
+        layout=MapLayout(cols=body.cols, rows=body.rows, data=map_layout.dump(data)),
+    )
+    session.add(game_map)
+    session.commit()
+    return game_map
+
+
+def _layout_or_404(game_map: GameMap) -> MapLayout:
+    if game_map.layout is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Karte ist keine gebaute Karte")
+    return game_map.layout
+
+
+@router.get("/api/maps/{map_id}/layout", response_model=LayoutIO)
+def get_layout(map_id: int, session: Session = Depends(get_session)) -> LayoutIO:
+    return map_layout.to_io(_layout_or_404(crud.get_or_404(session, GameMap, map_id)))
+
+
+@router.put("/api/maps/{map_id}/layout", response_model=LayoutIO)
+def save_layout(map_id: int, body: LayoutIO, session: Session = Depends(get_session)) -> LayoutIO:
+    """Ganzes Layout speichern (Autosave). `revision` muss dem gespeicherten Stand entsprechen,
+    sonst 409 – dann hat ein anderes Fenster inzwischen gespeichert."""
+    game_map = crud.get_or_404(session, GameMap, map_id)
+    layout = _layout_or_404(game_map)
+    if body.revision != layout.revision:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Die Karte wurde inzwischen an anderer Stelle geändert"
+        )
+    layout.cols, layout.rows = body.cols, body.rows
+    layout.data = map_layout.dump(body.data)
+    layout.revision += 1
+    game_map.updated_at = layout.updated_at = utcnow()
+    session.commit()
+    return map_layout.to_io(layout)
+
+
+@router.post(
+    "/api/maps/{map_id}/duplicate", response_model=MapOut, status_code=status.HTTP_201_CREATED
+)
+def duplicate_map(map_id: int, session: Session = Depends(get_session)) -> GameMap:
+    """Karte kopieren (z. B. gebaute Karte als Vorlage weiterverwenden). Nebel und Pins
+    werden nicht übernommen – die Kopie startet unaufgedeckt."""
+    src = crud.get_or_404(session, GameMap, map_id)
+    copy = GameMap(
+        campaign_id=src.campaign_id,
+        location_id=src.location_id,
+        media_id=src.media_id,
+        name=f"{src.name} (Kopie)"[:200],
+        kind=src.kind,
+        grid_size_px=src.grid_size_px,
+        grid_offset_x=src.grid_offset_x,
+        grid_offset_y=src.grid_offset_y,
+        show_grid=src.show_grid,
+        scale_note=src.scale_note,
+        dm_notes=src.dm_notes,
+        fog_enabled=src.fog_enabled,
+    )
+    if src.layout is not None:
+        copy.layout = MapLayout(cols=src.layout.cols, rows=src.layout.rows, data=src.layout.data)
+    session.add(copy)
+    session.commit()
+    return copy
 
 
 @router.delete("/api/maps/{map_id}", status_code=status.HTTP_204_NO_CONTENT)

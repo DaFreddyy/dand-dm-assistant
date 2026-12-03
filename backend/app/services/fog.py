@@ -16,7 +16,11 @@ MAX_SIDE = 4096  # Spieleransicht braucht keine 20k-Pixel – hält Erzeugung sc
 
 def fog_version(game_map: GameMap) -> str:
     """Ändert sich, sobald sich Bild, Nebel-Einstellung oder aufgedeckte Bereiche ändern."""
-    parts = [game_map.media.sha256, str(game_map.fog_enabled)]
+    if game_map.media is not None:
+        source = game_map.media.sha256
+    else:  # gebaute Karte: Layout-Stand zählt (Spieler laden das gefilterte Layout neu)
+        source = f"layout{game_map.layout.revision if game_map.layout else 0}"
+    parts = [source, str(game_map.fog_enabled)]
     parts += [f"{r.x1:.4f},{r.y1:.4f},{r.x2:.4f},{r.y2:.4f}" for r in game_map.reveals]
     return hashlib.sha1("|".join(parts).encode()).hexdigest()[:16]
 
@@ -41,6 +45,12 @@ def player_image(settings: Settings, game_map: GameMap) -> Path:
         old.unlink(missing_ok=True)
 
     media = game_map.media
+    if media is None:
+        # gebaute Karte: schwarzer Hintergrund, das (gefilterte) Layout zeichnet die Ansicht
+        img = Image.new("RGB", (max(1, game_map.width or 1), max(1, game_map.height or 1)))
+        img.thumbnail((MAX_SIDE, MAX_SIDE))
+        img.save(target, "WEBP", quality=85)
+        return target
     with Image.open(variant_path(settings, media.sha256, media.ext, "original")) as src:
         img = src.convert("RGB")
     img.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)

@@ -33,6 +33,9 @@ FORMAT = "dm-assistent-kampagne"
 VERSION = 1
 JSON_NAME = "kampagne.json"
 SKIP_TABLES = {"campaigns", "entity_links"}  # Kampagne separat, Backlinks werden neu aufgebaut
+# Optionale Spalten, ohne deren (gesetztes) Ziel die Zeile wertlos ist: Bildkarte ohne Bild.
+# Gebaute Karten haben media_id NULL und bleiben erhalten.
+REQUIRED_IF_SET = {("maps", "media_id")}
 HOUSE_RULE_RE = re.compile(r"custom:house/(\d+)")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 EXT_RE = re.compile(r"^[a-z0-9]{1,10}$")
@@ -247,7 +250,7 @@ def import_data(
                 elif target_table == table.name and fk.parent.nullable:
                     row[col] = None  # Verweis auf sich selbst: nach dem Einfügen setzen
                     later.append((col, value))
-                elif fk.parent.nullable:
+                elif fk.parent.nullable and (table.name, col) not in REQUIRED_IF_SET:
                     row[col] = None  # Ziel fehlt (z. B. Bild ohne Datei)
                 else:
                     keep = False

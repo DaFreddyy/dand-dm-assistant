@@ -32,7 +32,7 @@ from app.schemas import (
     PresentIn,
 )
 from app.services import combat as combat_svc
-from app.services import crud
+from app.services import crud, map_layout
 from app.services.combat import UNKNOWN_NAME
 from app.services.fog import fog_version, is_visible, player_image
 from app.services.indexing import plain_text
@@ -56,8 +56,8 @@ def _player_map(game_map: GameMap) -> PlayerMap:
     return PlayerMap(
         id=game_map.id,
         name=game_map.name,
-        width=game_map.media.width or 1,
-        height=game_map.media.height or 1,
+        width=game_map.width or 1,
+        height=game_map.height or 1,
         image_version=fog_version(game_map),
         pins=[
             PlayerPin(x=p.x, y=p.y, label=p.label, color=p.color)
@@ -68,6 +68,7 @@ def _player_map(game_map: GameMap) -> PlayerMap:
         grid_size_px=game_map.grid_size_px,
         grid_offset_x=game_map.grid_offset_x,
         grid_offset_y=game_map.grid_offset_y,
+        layout=map_layout.to_player(game_map),
     )
 
 

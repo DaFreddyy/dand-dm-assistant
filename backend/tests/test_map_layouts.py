@@ -1,0 +1,219 @@
+"""Kartenbau: gebaute Karten anlegen, speichern, kopieren und gefiltert an Spieler geben."""
+
+import io
+
+from PIL import Image
+
+from tests.test_combat import start, table  # noqa: F401 (Fixture)
+
+
+def build(client, cid: int, **kw) -> dict:
+    body = {"name": "Taverne", "cols": 6, "rows": 4, **kw}
+    r = client.post(f"/api/campaigns/{cid}/maps/built", json=body)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def layout(client, map_id: int) -> dict:
+    return client.get(f"/api/maps/{map_id}/layout").json()
+
+
+def save(client, map_id: int, body: dict):
+    return client.put(f"/api/maps/{map_id}/layout", json=body)
+
+
+def test_create_built_map_has_grid_and_size(client, campaign):
+    m = build(client, campaign["id"], fill="stone_floor")
+    assert m["media_id"] is None
+    assert m["has_layout"] is True
+    assert (m["kind"], m["grid_size_px"], m["show_grid"]) == ("battlemap", 70, True)
+    assert (m["width"], m["height"]) == (6 * 70, 4 * 70)
+    assert m["fog_enabled"] is False
+    lay = layout(client, m["id"])
+    assert (lay["cols"], lay["rows"], lay["revision"]) == (6, 4, 1)
+    assert lay["data"]["palette"] == ["stone_floor"]
+    assert lay["data"]["terrain"] == [0] * 24
+    # erscheint in der Kartenliste
+    names = [x["name"] for x in client.get(f"/api/campaigns/{campaign['id']}/maps").json()]
+    assert "Taverne" in names
+
+
+def test_save_layout_increments_revision_and_detects_conflicts(client, campaign):
+    m = build(client, campaign["id"])
+    data = {
+        "palette": ["grass", "water_shallow"],
+        "terrain": [0] * 20 + [1] * 4,
+        "walls": [{"id": "w1", "x1": 0, "y1": 0, "x2": 6, "y2": 0, "kind": "wall"}],
+        "objects": [{"id": "o1", "type": "tree_oak", "col": 2, "row": 1, "w": 2, "h": 2}],
+        "labels": [{"id": "l1", "col": 1, "row": 1, "text": "Brunnen", "dm_only": False}],
+    }
+    r = save(client, m["id"], {"cols": 6, "rows": 4, "data": data, "revision": 1})
+    assert r.status_code == 200, r.text
+    assert r.json()["revision"] == 2
+    assert layout(client, m["id"])["data"]["objects"][0]["type"] == "tree_oak"
+
+    # zweites Fenster mit altem Stand → Konflikt, nichts überschrieben
+    r = save(client, m["id"], {"cols": 6, "rows": 4, "data": {}, "revision": 1})
+    assert r.status_code == 409
+    assert layout(client, m["id"])["revision"] == 2
+
+    # Größe ändern
+    r = save(client, m["id"], {"cols": 8, "rows": 5, "data": {}, "revision": 2})
+    assert r.status_code == 200
+    assert client.get(f"/api/maps/{m['id']}").json()["width"] == 8 * 70
+
+
+def test_layout_validation(client, campaign):
+    m = build(client, campaign["id"])
+
+    def bad(data: dict, cols: int = 6, rows: int = 4):
+        r = save(client, m["id"], {"cols": cols, "rows": rows, "data": data, "revision": 1})
+        assert r.status_code == 422, r.text
+
+    bad({"palette": ["grass"], "terrain": [0] * 5})  # falsche Länge
+    bad({"palette": ["grass"], "terrain": [1] * 24})  # unbekannter Index
+    bad({"palette": ["Gras!"], "terrain": []})  # ungültiger Name
+    bad({"walls": [{"id": "w", "x1": 0, "y1": 0, "x2": 3, "y2": 1}]})  # schief
+    bad({"walls": [{"id": "w", "x1": 0, "y1": 0, "x2": 9, "y2": 0}]})  # außerhalb
+    bad({"walls": [{"id": "w", "x1": 0, "y1": 0, "x2": 1, "y2": 0, "kind": "laser"}]})
+    bad({}, cols=151)
+    r = client.post(
+        f"/api/campaigns/{campaign['id']}/maps/built", json={"name": "X", "cols": 0, "rows": 3}
+    )
+    assert r.status_code == 422
+    # Bildkarten haben kein Layout
+    assert client.get("/api/maps/9999/layout").status_code == 404
+
+
+def test_grid_of_built_map_cannot_be_changed(client, campaign):
+    m = build(client, campaign["id"])
+    r = client.patch(
+        f"/api/maps/{m['id']}", json={"grid_size_px": 30, "grid_offset_x": 5, "name": "Neu"}
+    )
+    assert r.json()["grid_size_px"] == 70
+    assert r.json()["grid_offset_x"] == 0
+    assert r.json()["name"] == "Neu"
+
+
+def test_duplicate_built_map(client, campaign):
+    m = build(client, campaign["id"], fill="grass")
+    client.post(f"/api/maps/{m['id']}/reveals", json={"x1": 0, "y1": 0, "x2": 1, "y2": 1})
+    copy = client.post(f"/api/maps/{m['id']}/duplicate").json()
+    assert copy["id"] != m["id"]
+    assert copy["name"] == "Taverne (Kopie)"
+    assert copy["reveals"] == []
+    assert layout(client, copy["id"])["data"]["palette"] == ["grass"]
+    # Kopie ist unabhängig
+    save(client, copy["id"], {"cols": 6, "rows": 4, "data": {}, "revision": 1})
+    assert layout(client, m["id"])["data"]["palette"] == ["grass"]
+
+
+def test_delete_and_restore_built_map(client, campaign):
+    m = build(client, campaign["id"])
+    assert client.delete(f"/api/maps/{m['id']}").status_code == 204
+    assert client.get(f"/api/maps/{m['id']}").status_code == 404
+    assert client.post(f"/api/maps/{m['id']}/restore").status_code == 200
+    assert layout(client, m["id"])["cols"] == 6
+
+
+def _secret_layout() -> dict:
+    return {
+        "palette": ["stone_floor"],
+        "terrain": [0] * 24,
+        "walls": [
+            {"id": "w1", "x1": 0, "y1": 2, "x2": 6, "y2": 2, "kind": "wall"},
+            {"id": "g1", "x1": 3, "y1": 0, "x2": 3, "y2": 1, "kind": "secret_door"},
+            {"id": "d1", "x1": 1, "y1": 0, "x2": 1, "y2": 1, "kind": "door_locked"},
+        ],
+        "objects": [
+            {"id": "o1", "type": "chest", "col": 0, "row": 0, "label": "Gold 300"},
+            {"id": "o2", "type": "trap", "col": 1, "row": 0, "hidden": True},
+            {"id": "o3", "type": "barrel", "col": 5, "row": 3},
+        ],
+        "labels": [
+            {"id": "l1", "col": 0, "row": 0, "text": "Geheimgang", "dm_only": True},
+            {"id": "l2", "col": 0, "row": 1, "text": "Schankraum", "dm_only": False},
+        ],
+    }
+
+
+def test_player_layout_hides_dm_details(client, table):
+    m = build(client, table["cid"])
+    save(client, m["id"], {"cols": 6, "rows": 4, "data": _secret_layout(), "revision": 1})
+    combat = start(client, table)
+    client.patch(f"/api/combats/{combat['id']}", json={"map_id": m["id"]})
+    client.post("/api/presentation", json={"mode": "battle", "campaign_id": table["cid"]})
+
+    state = client.get("/api/player/state")
+    battle_map = state.json()["battle"]["map"]
+    lay = battle_map["layout"]["data"]
+    assert {w["kind"] for w in lay["walls"]} == {"wall", "door"}  # Geheimtür = Wand
+    assert [o["type"] for o in lay["objects"]] == ["chest", "barrel"]
+    assert all(o["label"] is None for o in lay["objects"])
+    assert [lb["text"] for lb in lay["labels"]] == ["Schankraum"]
+    for secret in ("secret_door", "door_locked", "Geheimgang", "trap", "Gold 300"):
+        assert secret not in state.text
+
+    # Kartenbild für Spieler: schwarzer Hintergrund in Kartengröße
+    img = client.get("/api/player/map-image")
+    assert img.status_code == 200
+    with Image.open(io.BytesIO(img.content)) as im:
+        assert im.size == (6 * 70, 4 * 70)
+        assert im.getpixel((10, 10)) == (0, 0, 0)
+
+
+def test_player_layout_respects_fog(client, table):
+    m = build(client, table["cid"])
+    save(client, m["id"], {"cols": 6, "rows": 4, "data": _secret_layout(), "revision": 1})
+    client.patch(f"/api/maps/{m['id']}", json={"fog_enabled": True})
+    # linke Hälfte, obere zwei Zeilen aufdecken (Felder 0–2 × 0–1)
+    client.post(f"/api/maps/{m['id']}/reveals", json={"x1": 0, "y1": 0, "x2": 0.5, "y2": 0.5})
+    combat = start(client, table)
+    client.patch(f"/api/combats/{combat['id']}", json={"map_id": m["id"]})
+    client.post("/api/presentation", json={"mode": "battle", "campaign_id": table["cid"]})
+
+    lay = client.get("/api/player/state").json()["battle"]["map"]["layout"]["data"]
+    terrain = lay["terrain"]
+    visible = {i for i, t in enumerate(terrain) if t != -1}
+    assert visible == {0, 1, 2, 6, 7, 8}
+    # Barrel unten rechts ist verdeckt, Truhe oben links sichtbar
+    assert [o["type"] for o in lay["objects"]] == ["chest"]
+    # Wand y=2 grenzt an aufgedeckte Felder nur für x 0..3; Geheimtür bei x=3 ist sichtbar
+    bottom = sorted((w["x1"], w["x2"]) for w in lay["walls"] if w["y1"] == w["y2"] == 2)
+    assert bottom == [(0, 1), (1, 2), (2, 3)]
+    assert any(w["x1"] == w["x2"] == 3 and w["kind"] == "wall" for w in lay["walls"])
+
+    # neue Aufdeckung → neue Bildversion
+    v1 = client.get("/api/player/state").json()["battle"]["map"]["image_version"]
+    client.post(f"/api/maps/{m['id']}/reveals", json={"x1": 0.5, "y1": 0.5, "x2": 1, "y2": 1})
+    v2 = client.get("/api/player/state").json()["battle"]["map"]["image_version"]
+    assert v1 != v2
+
+
+def test_built_map_tokens_visible_with_fog(client, table):
+    """Figurensichtbarkeit rechnet bei gebauten Karten mit der Layoutgröße."""
+    m = build(client, table["cid"])
+    client.patch(f"/api/maps/{m['id']}", json={"fog_enabled": True})
+    client.post(f"/api/maps/{m['id']}/reveals", json={"x1": 0, "y1": 0, "x2": 0.5, "y2": 1})
+    combat = start(client, table)
+    client.patch(f"/api/combats/{combat['id']}", json={"map_id": m["id"]})
+    goblins = [c for c in combat["combatants"] if c["name"].startswith("Goblin")]
+    client.patch(f"/api/combatants/{goblins[0]['id']}", json={"col": 1, "row": 1})
+    client.patch(f"/api/combatants/{goblins[1]['id']}", json={"col": 5, "row": 1})
+    client.post("/api/presentation", json={"mode": "battle", "campaign_id": table["cid"]})
+    names = [t["name"] for t in client.get("/api/player/state").json()["battle"]["tokens"]]
+    assert len([n for n in names if n.startswith("Goblin")]) == 1
+
+
+def test_export_import_keeps_layout(client, campaign):
+    m = build(client, campaign["id"], fill="grass")
+    zipped = client.get(f"/api/campaigns/{campaign['id']}/export").content
+    r = client.post(
+        "/api/campaign-import", files={"file": ("k.zip", zipped, "application/zip")}
+    )
+    assert r.status_code == 201, r.text
+    new_cid = r.json()["id"]
+    maps = client.get(f"/api/campaigns/{new_cid}/maps").json()
+    assert len(maps) == 1 and maps[0]["id"] != m["id"]
+    assert maps[0]["has_layout"] is True
+    assert layout(client, maps[0]["id"])["data"]["palette"] == ["grass"]
