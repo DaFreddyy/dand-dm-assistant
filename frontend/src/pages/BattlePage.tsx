@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { CloudFog, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
+import { useMapLayout } from '@/api/mapkit'
+import { Hammer, CloudFog, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { type Combat, type Combatant, useCombat, useCombatActions } from '@/api/combat'
@@ -148,6 +149,7 @@ function MapArea({
   onMove: (id: number, cell: Cell | null) => void
 }) {
   const { data: map, isError } = useMap(mapId)
+  const { data: layout } = useMapLayout(mapId, !!map?.has_layout)
   const actions = useCombatActions(combat.campaign_id, combat.id)
   const editing = useMapEditing(mapId)
   const toast = useToasts((s) => s.show)
@@ -167,11 +169,21 @@ function MapArea({
     <BattleMap
       combat={combat}
       map={map}
+      layout={layout}
       grid={grid}
       selectedId={selectedId}
       onSelect={onSelect}
       onMove={onMove}
-      tools={<FogToggle mapId={map.id} enabled={map.fog_enabled ?? true} revealed={map.reveals.length > 0} />}
+      tools={
+        <>
+          <FogToggle mapId={map.id} enabled={map.fog_enabled ?? true} revealed={map.reveals.length > 0} />
+          {map.has_layout && (
+            <Link to={`/karten/${map.id}/bauen`} className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm hover:bg-panel-2" title="Karte im Kartenbau bearbeiten">
+              <Hammer className="size-4" /> Bearbeiten
+            </Link>
+          )}
+        </>
+      }
       onAreaCreate={(body) => actions.addArea.mutate(body)}
       onAreaDelete={(area) =>
         actions.removeArea.mutate(area.id, {

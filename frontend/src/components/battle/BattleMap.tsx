@@ -2,7 +2,9 @@ import { CloudSun, Crosshair, Flame, Grid3x3, Maximize, Minus, Plus, Ruler, Undo
 import { type DragEvent, type PointerEvent, type ReactNode, type WheelEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { mediaUrl } from '@/api/client'
 import type { Combat, CombatArea, CombatAreaIn, Combatant } from '@/api/combat'
+import type { Layout } from '@/api/mapkit'
 import type { GameMap } from '@/api/world'
+import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
 import { Button, Kbd } from '@/components/ui'
 import {
   type Cell,
@@ -78,9 +80,12 @@ export function BattleMap({
   onAreaCreate,
   onAreaDelete,
   onReveal,
+  layout,
 }: {
   combat: Combat
   map: GameMap
+  /** gebaute Karte (Kartenbau) statt Bild */
+  layout?: Layout | null
   grid: Grid
   selectedId: number | null
   onSelect: (id: number | null) => void
@@ -541,7 +546,12 @@ export function BattleMap({
             </pattern>
           </defs>
           <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
-            <image href={mediaUrl(map.media_id, 'original')} width={width} height={height} preserveAspectRatio="none" />
+            {map.media_id ? (
+              <image href={mediaUrl(map.media_id, 'original')} width={width} height={height} preserveAspectRatio="none" />
+            ) : (
+              <rect width={width} height={height} fill="rgb(20,18,16)" />
+            )}
+            {layout && <LayoutLayer layout={layout} cell={grid.size} offsetX={grid.offsetX} offsetY={grid.offsetY} dm />}
             {showGrid && (
               <rect x={grid.offsetX} y={grid.offsetY} width={gridW} height={gridH} fill="url(#battle-grid)" stroke="rgba(255,255,255,0.35)" strokeWidth={Math.max(1, grid.size / 40)} pointerEvents="none" />
             )}
