@@ -3,7 +3,7 @@
 Stand: 2026-12-03 · `main` nach PR #30 „Gegner-Suche“ · Version **0.19.0** (Release `v0.19.0` ist veröffentlicht).
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
-**Kurz:** Alle geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). Es gibt **keine offene Pflichtaufgabe** – neue Funktionen kommen auf Freds Zuruf. Kandidaten: §4 „Ideen“.
+**Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Nächste Aufgabe (von Fred gewünscht, 2026-12-03): Kartenbau nach `docs/PLAN-KARTENBAU.md`** (Phasen A–C, vorher die offenen Fragen in §8 mit Fred klären). Danach: „Angriffe und Zauber mit Zielauswahl“ (dort §8a).
 
 ### So startet eine neue Session
 1. `CLAUDE.md`, diese Datei und – für das betroffene Gebiet – `docs/ARCHITEKTUR.md` und `docs/ANLEITUNG.md` lesen.
@@ -79,6 +79,10 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 
 ### Bekannte Lücke
 - Soft Delete ist da, aber es gibt keine Papierkorb-Ansicht zum späteren Wiederherstellen (nur „Rückgängig“ direkt nach dem Löschen).
+
+### Als Nächstes geplant
+- **Kartenbau** (Karten/Kampfgebiete aus Untergründen, Wänden/Türen, Objekten bauen; Schnellkarten-Generatoren, Vorlagen, Bausteine; Kampf direkt auf der gebauten Karte): `docs/PLAN-KARTENBAU.md`.
+- Danach **Angriffe und Zauber mit Zielauswahl** (Ziele im Tracker und auf der Karte, Fred trägt Würfelwerte ein, App zeigt Bonus und benötigtes Ergebnis und rechnet Schaden): `docs/PLAN-KARTENBAU.md` §8a.
 
 ### Ideen für später (nur auf Freds Wunsch)
 - Monster-Bibliothek in der Regelsuche (Alt+R) anzeigen; „Aus Bibliothek aktualisieren“ für schon kopierte Vorlagen.
