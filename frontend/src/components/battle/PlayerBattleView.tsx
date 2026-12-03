@@ -1,4 +1,5 @@
 import type { components } from '@/api/schema'
+import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
 import { gridOf, squares } from '@/lib/battle'
 import { AreaShapeView } from './BattleMap'
 
@@ -37,6 +38,7 @@ export function PlayerBattleView({ battle }: { battle: PlayerBattle }) {
                 <path d={`M ${grid.size} 0 L 0 0 0 ${grid.size}`} fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth={Math.max(1, grid.size / 40)} />
               </pattern>
             </defs>
+            {m.layout && <LayoutLayer layout={m.layout} cell={grid.size} offsetX={grid.offsetX} offsetY={grid.offsetY} />}
             <rect x={grid.offsetX} y={grid.offsetY} width={grid.cols * grid.size} height={grid.rows * grid.size} fill="url(#player-grid)" />
             {(battle.areas ?? []).map((a, i) => (
               <AreaShapeView key={i} area={a} grid={grid} />

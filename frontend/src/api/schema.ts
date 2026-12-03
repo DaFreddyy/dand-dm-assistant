@@ -598,6 +598,69 @@ export interface paths {
         patch: operations["update_map_api_maps__map_id__patch"];
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/maps/built": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Built Map
+         * @description Neue gebaute Karte (ohne Bild) – leer, mit Start-Untergrund oder fertigem Layout.
+         */
+        post: operations["create_built_map_api_campaigns__campaign_id__maps_built_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{map_id}/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Layout */
+        get: operations["get_layout_api_maps__map_id__layout_get"];
+        /**
+         * Save Layout
+         * @description Ganzes Layout speichern (Autosave). `revision` muss dem gespeicherten Stand entsprechen,
+         *     sonst 409 – dann hat ein anderes Fenster inzwischen gespeichert.
+         */
+        put: operations["save_layout_api_maps__map_id__layout_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{map_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate Map
+         * @description Karte kopieren (z. B. gebaute Karte als Vorlage weiterverwenden). Nebel und Pins
+         *     werden nicht übernommen – die Kopie startet unaufgedeckt.
+         */
+        post: operations["duplicate_map_api_maps__map_id__duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/{map_id}/restore": {
         parameters: {
             query?: never;
@@ -2396,6 +2459,31 @@ export interface components {
              */
             kind?: "portrait" | "map" | "handout" | "other";
         };
+        /** BuiltMapCreate */
+        BuiltMapCreate: {
+            /** Name */
+            name: string;
+            /** Location Id */
+            location_id?: number | null;
+            /**
+             * Cols
+             * @default 25
+             */
+            cols?: number;
+            /**
+             * Rows
+             * @default 20
+             */
+            rows?: number;
+            /**
+             * Fog Enabled
+             * @default false
+             */
+            fog_enabled?: boolean;
+            /** Fill */
+            fill?: string | null;
+            data?: components["schemas"]["LayoutData"] | null;
+        };
         /** CampaignCreate */
         CampaignCreate: {
             /** Name */
@@ -3098,6 +3186,126 @@ export interface components {
             /** Pc Ids */
             pc_ids?: number[] | null;
         };
+        /**
+         * LayoutData
+         * @description Inhalt einer gebauten Karte (Format-Version 1).
+         *
+         *     `terrain` hat cols*rows Einträge (zeilenweise), jeder ein Index in `palette`, -1 = leer.
+         */
+        LayoutData: {
+            /**
+             * Version
+             * @default 1
+             * @constant
+             */
+            version?: 1;
+            /**
+             * Palette
+             * @default []
+             */
+            palette?: string[];
+            /**
+             * Terrain
+             * @default []
+             */
+            terrain?: number[];
+            /**
+             * Walls
+             * @default []
+             */
+            walls?: components["schemas"]["LayoutWall"][];
+            /**
+             * Objects
+             * @default []
+             */
+            objects?: components["schemas"]["LayoutObject"][];
+            /**
+             * Labels
+             * @default []
+             */
+            labels?: components["schemas"]["LayoutLabel"][];
+        };
+        /** LayoutIO */
+        LayoutIO: {
+            /** Cols */
+            cols: number;
+            /** Rows */
+            rows: number;
+            data: components["schemas"]["LayoutData"];
+            /**
+             * Revision
+             * @default 0
+             */
+            revision?: number;
+        };
+        /** LayoutLabel */
+        LayoutLabel: {
+            /** Id */
+            id: string;
+            /** Col */
+            col: number;
+            /** Row */
+            row: number;
+            /** Text */
+            text: string;
+            /**
+             * Dm Only
+             * @default true
+             */
+            dm_only?: boolean;
+        };
+        /** LayoutObject */
+        LayoutObject: {
+            /** Id */
+            id: string;
+            /** Type */
+            type: string;
+            /** Col */
+            col: number;
+            /** Row */
+            row: number;
+            /**
+             * W
+             * @default 1
+             */
+            w?: number;
+            /**
+             * H
+             * @default 1
+             */
+            h?: number;
+            /**
+             * Rot
+             * @default 0
+             */
+            rot?: number;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden?: boolean;
+            /** Label */
+            label?: string | null;
+        };
+        /** LayoutWall */
+        LayoutWall: {
+            /** Id */
+            id: string;
+            /** X1 */
+            x1: number;
+            /** Y1 */
+            y1: number;
+            /** X2 */
+            x2: number;
+            /** Y2 */
+            y2: number;
+            /**
+             * Kind
+             * @default wall
+             * @enum {string}
+             */
+            kind?: "wall" | "door" | "door_open" | "door_locked" | "secret_door" | "window" | "portcullis" | "curtain";
+        };
         /** LibraryCopyIn */
         LibraryCopyIn: {
             /** Id */
@@ -3396,7 +3604,12 @@ export interface components {
             /** Name */
             name: string;
             /** Media Id */
-            media_id: number;
+            media_id: number | null;
+            /**
+             * Has Layout
+             * @default false
+             */
+            has_layout?: boolean;
             /** Width */
             width?: number | null;
             /** Height */
@@ -4152,6 +4365,14 @@ export interface components {
             /** Combatants */
             combatants: components["schemas"]["PlayerCombatant"][];
         };
+        /** PlayerLayout */
+        PlayerLayout: {
+            /** Cols */
+            cols: number;
+            /** Rows */
+            rows: number;
+            data: components["schemas"]["LayoutData"];
+        };
         /** PlayerMap */
         PlayerMap: {
             /** Id */
@@ -4174,6 +4395,7 @@ export interface components {
             grid_offset_x: number;
             /** Grid Offset Y */
             grid_offset_y: number;
+            layout?: components["schemas"]["PlayerLayout"] | null;
         };
         /** PlayerPin */
         PlayerPin: {
@@ -7213,6 +7435,138 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_built_map_api_campaigns__campaign_id__maps_built_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuiltMapCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_layout_api_maps__map_id__layout_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutIO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_layout_api_maps__map_id__layout_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayoutIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutIO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_map_api_maps__map_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

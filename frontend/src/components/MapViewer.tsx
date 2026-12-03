@@ -1,9 +1,11 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useMemo, useState } from 'react'
-import { ImageOverlay, MapContainer, Marker, Rectangle, useMap, useMapEvents } from 'react-leaflet'
+import { ImageOverlay, MapContainer, Marker, Rectangle, SVGOverlay, useMap, useMapEvents } from 'react-leaflet'
 import { mediaUrl } from '@/api/client'
+import { useMapLayout } from '@/api/mapkit'
 import type { GameMap, MapPin } from '@/api/world'
+import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
 import { fogOverlay, fromLatLng, gridOverlay, normalizeRect, type Rect, toLatLng } from '@/lib/mapcoords'
 
 export type MapTool = 'move' | 'pin' | 'reveal'
@@ -109,6 +111,7 @@ export function MapViewer({
 }) {
   const w = map.width ?? 1000
   const h = map.height ?? 1000
+  const { data: layout } = useMapLayout(map.id, !!map.has_layout)
   const bounds: L.LatLngBoundsExpression = [
     [0, 0],
     [h, w],
@@ -122,8 +125,8 @@ export function MapViewer({
   )
   const gridUrl = useMemo(
     () =>
-      map.show_grid && map.grid_size_px ? gridOverlay(w, h, map.grid_size_px, map.grid_offset_x ?? 0, map.grid_offset_y ?? 0) : '',
-    [map.show_grid, map.grid_size_px, map.grid_offset_x, map.grid_offset_y, w, h],
+      map.show_grid && map.grid_size_px && !map.has_layout ? gridOverlay(w, h, map.grid_size_px, map.grid_offset_x ?? 0, map.grid_offset_y ?? 0) : '',
+    [map.show_grid, map.grid_size_px, map.grid_offset_x, map.grid_offset_y, map.has_layout, w, h],
   )
 
   return (
@@ -139,7 +142,26 @@ export function MapViewer({
       style={{ height: '100%', width: '100%' }}
     >
       <FitOnLoad bounds={bounds} />
-      <ImageOverlay url={mediaUrl(map.media_id, 'original')} bounds={bounds} />
+      {map.media_id ? (
+        <ImageOverlay url={mediaUrl(map.media_id, 'original')} bounds={bounds} />
+      ) : (
+        layout && (
+          <SVGOverlay bounds={bounds} attributes={{ viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none' }}>
+            <rect width={w} height={h} fill="rgb(20,18,16)" />
+            <LayoutLayer layout={layout} cell={map.grid_size_px ?? 70} dm />
+            {map.show_grid && (
+              <>
+                <defs>
+                  <pattern id={`built-grid-${map.id}`} width={map.grid_size_px ?? 70} height={map.grid_size_px ?? 70} patternUnits="userSpaceOnUse">
+                    <path d={`M ${map.grid_size_px ?? 70} 0 L 0 0 0 ${map.grid_size_px ?? 70}`} fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth={1.5} />
+                  </pattern>
+                </defs>
+                <rect width={w} height={h} fill={`url(#built-grid-${map.id})`} />
+              </>
+            )}
+          </SVGOverlay>
+        )
+      )}
       {gridUrl && <ImageOverlay url={gridUrl} bounds={bounds} />}
       {fogUrl && <ImageOverlay url={fogUrl} bounds={bounds} />}
       {draft && (

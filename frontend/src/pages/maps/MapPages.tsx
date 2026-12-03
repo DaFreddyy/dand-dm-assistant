@@ -1,8 +1,8 @@
-import { EyeOff, Hand, ImagePlus, Loader2, Map as MapIcon, MapPin as PinIcon, MonitorUp, Square, Trash2, Undo2 } from 'lucide-react'
+import { Copy, EyeOff, Hammer, Hand, ImagePlus, Loader2, Map as MapIcon, MapPin as PinIcon, MonitorUp, Square, Trash2, Undo2 } from 'lucide-react'
 import { type DragEvent, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { mediaUrl } from '@/api/client'
 import { uploadMedia, useNpcs } from '@/api/entities'
+import { useDuplicateMap } from '@/api/mapkit'
 import {
   type GameMap,
   type MapPatch,
@@ -21,6 +21,8 @@ import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { EntityHeader } from '@/components/EntityHeader'
 import { NumberField, TextField, Toggle } from '@/components/fields'
 import { LocationSelect } from '@/components/LocationSelect'
+import { MapThumb } from '@/components/mapkit/MapThumb'
+import { NewBuiltMapDialog } from '@/components/mapkit/NewBuiltMapDialog'
 import { EmptyState, ListLayout } from '@/components/ListLayout'
 import { type MapTool, MapViewer } from '@/components/MapViewer'
 import { RichTextField } from '@/components/RichText'
@@ -44,6 +46,7 @@ export function MapListPage() {
   const [params] = useSearchParams()
   const presetLocation = Number(params.get('ort')) || null
   const [uploadOpen, setUploadOpen] = useState(presetLocation !== null)
+  const [buildOpen, setBuildOpen] = useState(false)
   const [q, setQ] = useState('')
   const locationName = new Map(locations.map((l) => [l.id, l.name]))
   useHotkey('alt+n', () => setUploadOpen(true))
@@ -58,25 +61,38 @@ export function MapListPage() {
       onSearch={setQ}
       onCreate={() => setUploadOpen(true)}
       createLabel="Karte"
+      filters={
+        <Button onClick={() => setBuildOpen(true)} title="Karte aus Untergründen, Wänden und Gegenständen bauen">
+          <Hammer className="size-4" /> Karte bauen
+        </Button>
+      }
       empty={
         <>
           <EmptyState
             icon={<MapIcon />}
-            text="Noch keine Karten. Lade Übersichtskarten oder Battlemaps hoch (PNG, JPG, WebP)."
-            action={<Button onClick={() => setUploadOpen(true)}>Erste Karte hochladen</Button>}
+            text="Noch keine Karten. Lade Übersichtskarten oder Battlemaps hoch (PNG, JPG, WebP) oder baue selbst eine."
+            action={
+              <div className="flex gap-2">
+                <Button onClick={() => setUploadOpen(true)}>Erste Karte hochladen</Button>
+                <Button onClick={() => setBuildOpen(true)}>
+                  <Hammer className="size-4" /> Karte bauen
+                </Button>
+              </div>
+            }
           />
           <UploadDialog open={uploadOpen} onClose={() => setUploadOpen(false)} presetLocation={presetLocation} />
+          <NewBuiltMapDialog open={buildOpen} onClose={() => setBuildOpen(false)} presetLocation={presetLocation} />
         </>
       }
     >
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {filtered.map((m) => (
           <Link key={m.id} to={`/karten/${m.id}`} className="overflow-hidden rounded-lg border border-border bg-panel hover:border-accent">
-            <img src={mediaUrl(m.media_id, 'preview')} alt="" className="aspect-video w-full bg-black object-cover" />
+            <MapThumb map={m} className="aspect-video w-full bg-black" />
             <div className="p-3">
               <div className="truncate font-medium">{m.name}</div>
               <div className="text-xs text-muted">
-                {m.kind === 'battlemap' ? 'Battlemap' : 'Übersichtskarte'}
+                {m.has_layout ? 'Gebaute Karte' : m.kind === 'battlemap' ? 'Battlemap' : 'Übersichtskarte'}
                 {m.location_id && ` · ${locationName.get(m.location_id) ?? ''}`}
                 {` · ${m.pins?.length ?? 0} Pins`}
               </div>
@@ -85,6 +101,7 @@ export function MapListPage() {
         ))}
       </div>
       <UploadDialog open={uploadOpen} onClose={() => setUploadOpen(false)} presetLocation={presetLocation} />
+      <NewBuiltMapDialog open={buildOpen} onClose={() => setBuildOpen(false)} presetLocation={presetLocation} />
     </ListLayout>
   )
 }
@@ -202,6 +219,8 @@ function MapEditor({ map }: { map: GameMap }) {
   const { data: player } = usePlayerState(3000)
   const toast = useToasts((s) => s.show)
   const { draft, set, state } = useEntityDraft<GameMap>(map, (p) => update.mutateAsync(p as MapPatch))
+  const duplicate = useDuplicateMap()
+  const navigate = useNavigate()
   const [tool, setTool] = useState<MapTool>('move')
   const [selectedPin, setSelectedPin] = useState<number | null>(null)
   const [showFog, setShowFog] = useState(true)
@@ -257,6 +276,24 @@ function MapEditor({ map }: { map: GameMap }) {
 
       <aside className="w-80 shrink-0 space-y-5 overflow-y-auto border-l border-border bg-panel p-4">
         <EntityHeaderCompact map={map} name={draft.name} onName={(v) => set('name', v)} saveState={state} />
+
+        {map.has_layout && (
+          <section className="space-y-2 rounded-lg border border-border p-3">
+            <h3 className="flex items-center gap-2 text-sm font-semibold">
+              <Hammer className="size-4" /> Gebaute Karte
+            </h3>
+            <Link to={`/karten/${map.id}/bauen`} className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90">
+              Im Kartenbau bearbeiten
+            </Link>
+            <Button
+              size="sm"
+              className="w-full"
+              onClick={() => duplicate.mutate(map.id, { onSuccess: (m) => { toast(`Kopie „${m.name}“ angelegt`); navigate(`/karten/${m.id}`) } })}
+            >
+              <Copy className="size-4" /> Kopieren (z. B. als Vorlage)
+            </Button>
+          </section>
+        )}
 
         <section className="space-y-2 rounded-lg border border-border p-3">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
@@ -338,7 +375,7 @@ function MapEditor({ map }: { map: GameMap }) {
             <LocationSelect id="ml" value={draft.location_id} onChange={(v) => set('location_id', v)} />
           </div>
           <Toggle label="Raster anzeigen" checked={draft.show_grid ?? false} onChange={(v) => set('show_grid', v)} />
-          {draft.show_grid && (
+          {draft.show_grid && !map.has_layout && (
             <div className="grid grid-cols-3 gap-2">
               <NumberField label="Feld (px)" value={draft.grid_size_px} onChange={(v) => set('grid_size_px', v)} min={4} max={1000} />
               <NumberField label="Versatz X" value={draft.grid_offset_x} onChange={(v) => set('grid_offset_x', v ?? 0)} />
@@ -367,7 +404,15 @@ function EntityHeaderCompact({
 }) {
   return (
     <div className="[&_header]:gap-2 [&_input]:text-xl">
-      <EntityHeader kind="maps" id={map.id} listPath="/karten" name={name} onName={onName} saveState={saveState} subtitle={`${map.width} × ${map.height} px`} />
+      <EntityHeader
+        kind="maps"
+        id={map.id}
+        listPath="/karten"
+        name={name}
+        onName={onName}
+        saveState={saveState}
+        subtitle={map.has_layout && map.grid_size_px ? `${Math.round((map.width ?? 0) / map.grid_size_px)} × ${Math.round((map.height ?? 0) / map.grid_size_px)} Felder` : `${map.width} × ${map.height} px`}
+      />
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { mediaUrl } from '@/api/client'
 import { usePlayerState } from '@/api/world'
 import { PlayerBattleView } from '@/components/battle/PlayerBattleView'
 import { PlayerContent } from '@/components/PlayerContent'
+import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
 import { cn } from '@/lib/utils'
 import { otherLang } from '@/rules/rulebook'
 import { useRulebooks } from '@/rules/useRulebooks'
@@ -36,6 +37,11 @@ export function PlayerView({ banner }: { banner?: React.ReactNode }) {
             draggable={false}
             className="absolute inset-0 size-full"
           />
+          {m.layout && m.grid_size_px && (
+            <svg viewBox={`0 0 ${m.width} ${m.height}`} className="absolute inset-0 size-full" preserveAspectRatio="none" aria-hidden>
+              <LayoutLayer layout={m.layout} cell={m.grid_size_px} offsetX={m.grid_offset_x ?? 0} offsetY={m.grid_offset_y ?? 0} />
+            </svg>
+          )}
           {m.show_grid && m.grid_size_px && (
             <div
               className="pointer-events-none absolute inset-0"

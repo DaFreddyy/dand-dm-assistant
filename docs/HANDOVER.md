@@ -1,9 +1,9 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-03 · `main` nach PR #30 „Gegner-Suche“ · Version **0.19.0** (Release `v0.19.0` ist veröffentlicht).
+Stand: 2026-12-03 · Branch `feature/kartenbau` (PR offen) · Version **0.20.0** (Kartenbau Phase A).
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
-**Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Nächste Aufgabe (von Fred gewünscht, 2026-12-03): Kartenbau nach `docs/PLAN-KARTENBAU.md`** (Phasen A–C, vorher die offenen Fragen in §8 mit Fred klären). Danach: „Angriffe und Zauber mit Zielauswahl“ (dort §8a).
+**Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Kartenbau Phase A ist umgesetzt (0.20.0).** Nächste Aufgabe: **Kartenbau Phase B** (Regelwirkung auf der Kampfkarte), dann **Phase C** (Schnellkarten-Generatoren) nach `docs/PLAN-KARTENBAU.md` – Fragen dort in §8 sind geklärt. Danach: „Angriffe und Zauber mit Zielauswahl“ (dort §8a).
 
 ### So startet eine neue Session
 1. `CLAUDE.md`, diese Datei und – für das betroffene Gebiet – `docs/ARCHITEKTUR.md` und `docs/ANLEITUNG.md` lesen.
@@ -54,6 +54,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 - **Monster-Bibliothek:** `app/services/monster_library.py` + `app/routers/library.py` (`/api/library/*`), Frontend `components/MonsterLibrary.tsx` auf `/vorlagen`. Ordner liegt außerhalb von DB und Repo; Kopien als Vorlage mit `source_rule_id = "lib:<datei>#<name>"`.
   - Format 2 (Familien): `{"family": …, "monsters": [...]}` mit Fließtext, Tabellen, Zitaten, Hort usw.; Felder ohne eigene Spalte landen in `stat_templates.details` (JSON), Bilder werden beim Kopieren zum Porträt (`portrait_media_id`). Feldliste: `README_TEXT` in `monster_library.py` (wird als `LIESMICH.txt` in den Ordner geschrieben). `NPCOut.template_details` liefert die Details an NPC-Stat-Blöcke.
 - **Gegner-Suche:** `hooks/useEnemySearch.ts` sucht NPCs/Gegnertypen, Vorlagen, Bibliothek und SRD-Kreaturen (MiniSearch-Filter `kreatur`) und entdoppelt (Vorlage mit Gegnertyp → nur NPC; kopiertes Monster → nur Vorlage). `useResolveEnemy` legt Fehlendes an (Bibliothek/SRD → Vorlage → Gegnertyp, vorhandener Gegnertyp wird wiederverwendet). UI: `components/EnemyPicker.tsx` in `ScenePage` und `InitiativeTracker` (dort mit SC als Extra-Treffern und freiem Namen).
+- **Kartenbau (Phase A):** gebaute Karten (`maps.media_id` NULL + Tabelle `map_layouts`, JSON-Layout), Editor `/karten/:id/bauen` (`pages/maps/MapBuilderPage.tsx`, `components/mapkit/*`, `lib/mapkit/*`, `hooks/useLayoutEditor.ts`), Anzeige auf Kampfkarte, Kartenansicht und Spieleransicht (serverseitig gefiltert in `services/map_layout.py`). Texturen/Grafiken eigene Werke (`tools/mapkit/generate_textures.py`, `lib/mapkit/objectArt.ts`). Details: ARCHITEKTUR §5.
 - **Holz-Design:** Themen „Taverne“/„Pergament“ über Tokens in `frontend/src/index.css` (`--paper-*`/`--wood-*`, `@theme inline`), Klassen `wood` (Rahmenflächen mit Maserung) und `paper` (zurücksetzen), Schriften Cinzel/Alegreya über `@fontsource`. Neue Oberflächen nur mit Theme-Tokens bauen (`bg-panel`, `text-muted`, `text-accent` …), feste Farben nur als Hell/Dunkel-Paar (`text-amber-700 dark:text-amber-400`).
 - Details zu allem: `docs/ARCHITEKTUR.md` §3, §4 und §5, README.
 
@@ -70,6 +71,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Monster-Bibliothek | Lokaler JSON-Ordner (Standard `%APPDATA%\DM-Assistent\monster\`, änderbar) für alle Kampagnen, Abschnitt „Bibliothek“ unter Vorlagen; „Als Vorlage“/„Als Gegner“ kopiert in die Kampagne (mit Fred geklärt: Kopie statt Verweis) | 0.17.0 |
 | Monster-Bibliothek Format 2 | Familien mit Fließtext/Tabellen/Zitaten/Hort, erweiterter Stat-Block, Bilder als Porträt, Filter, Strg+K | 0.18.0 |
 | Gegner-Suche über alle Quellen | Ein Suchfeld in Szene und Tracker für Kampagne, Vorlagen, Bibliothek und SRD; Fehlendes wird automatisch angelegt | 0.19.0 |
+| Kartenbau Phase A | Karten aus Untergründen, Wänden, Türen, Gegenständen bauen; Editor mit Rückgängig/Autosave; Kampfkarte und Spieleransicht | 0.20.0 |
 | **Holz-Design** | Themen „Taverne“ (dunkel, Standard) und „Pergament“ (hell), Holz nur auf Rahmenflächen, Messing-Akzent, Cinzel/Alegreya lokal (OFL), WCAG AA per `pnpm check:contrast`, Fokus-Ringe; alle Oberflächen inkl. Kampfkarte, Würfelfeld, Zufallstabellen. Von Fred abgenommen | gemergt mit PR #8, Release 0.16.0 |
 
 Umsetzungsdetails stehen in `docs/ARCHITEKTUR.md` (§3 Design, §5 Roadmap/Abweichungen) und im README. Screenshots: `docs/screenshots/holz-design/` (vorher/nachher) und `docs/screenshots/holz-neu-*`.
@@ -81,7 +83,7 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 - Soft Delete ist da, aber es gibt keine Papierkorb-Ansicht zum späteren Wiederherstellen (nur „Rückgängig“ direkt nach dem Löschen).
 
 ### Als Nächstes geplant
-- **Kartenbau** (Karten/Kampfgebiete aus Untergründen, Wänden/Türen, Objekten bauen; Schnellkarten-Generatoren, Vorlagen, Bausteine; Kampf direkt auf der gebauten Karte): `docs/PLAN-KARTENBAU.md`.
+- **Kartenbau Phase B** (schwieriges Gelände/Hindernisse in Bewegung und Lineal, A*-Pfad, Wand-Warnung, Türen auf der Kampfkarte schalten, Deckungsanzeige, „Gelände“-Menü in der Kampfkarte) und **Phase C** (Generatoren: Gebäude/Taverne, Wald/Feld, Dungeon, Höhle, Stadt/Dorf/Burg mit Hof; Bausteine; „Schnellkarte“ aus Kampf und Szene): `docs/PLAN-KARTENBAU.md`.
 - Danach **Angriffe und Zauber mit Zielauswahl** (Ziele im Tracker und auf der Karte, Fred trägt Würfelwerte ein, App zeigt Bonus und benötigtes Ergebnis und rechnet Schaden): `docs/PLAN-KARTENBAU.md` §8a.
 
 ### Ideen für später (nur auf Freds Wunsch)
@@ -136,6 +138,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 | Begriffe | „Vorlage“ doppelt belegt | `is_generic` = **„Gegnertyp“**, Stat-Vorlagen = **„Vorlage“** |
 | Bibliothek | Feld `type` wurde als `creature_type` gelesen | Alias nur, wenn `creature_type` fehlt; sonst bleibt `type` in `details` |
 | Öffentliches Repo | Push mit Buch-Screenshots wurde blockiert | Screenshots/Testtexte nur mit Platzhaltern; vor Push `git diff --stat main` prüfen |
+| Kartenbau | Texturen neu erzeugen | `uv run --with numpy --with pillow python tools/mapkit/generate_textures.py` (deterministisch); Gegenstände: SVG ohne `id`, 100 Einheiten je Feld |
+| Kartenbau | Komponenten mit `useQuery` brechen Tests ohne QueryClient | Layout in `BattlePage` laden und als Prop an `BattleMap` geben |
 | Tests | Mock der SRD-Suche muss nach Eingabe filtern, sonst falsche Trefferzahl | siehe `EnemyPicker.test.tsx` |
 
 ## 6. Wichtige Dateien
@@ -148,8 +152,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 154 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 323 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 165 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 351 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 

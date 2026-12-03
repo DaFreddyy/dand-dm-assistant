@@ -1,7 +1,6 @@
 import { ChevronRight, Eye, Map as MapIcon, MapPin, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { mediaUrl } from '@/api/client'
 import { useNpcs } from '@/api/entities'
 import {
   CHILD_TYPE,
@@ -34,6 +33,7 @@ import { SKILLS } from '@/lib/dnd'
 import { plainText } from '@/lib/richtext'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
+import { MapThumb } from '@/components/mapkit/MapThumb'
 
 const selectClass = 'h-9 w-full rounded-md border border-border bg-panel px-2 text-sm'
 
@@ -278,7 +278,7 @@ function LocationEditor({ location }: { location: Location }) {
               <div className="grid grid-cols-2 gap-2">
                 {maps.map((m) => (
                   <Link key={m.id} to={`/karten/${m.id}`} className="overflow-hidden rounded border border-border hover:border-accent">
-                    <img src={mediaUrl(m.media_id, 'thumb')} alt="" className="aspect-video w-full object-cover" />
+                    <MapThumb map={m} variant="thumb" className="aspect-video w-full" />
                     <div className="flex items-center gap-1 truncate px-1.5 py-1 text-xs">
                       <MapIcon className="size-3 shrink-0 text-muted" /> {m.name}
                     </div>

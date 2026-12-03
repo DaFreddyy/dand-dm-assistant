@@ -21,7 +21,7 @@ from app.models.rules import HouseRule
 from app.models.tags import EntityTag, Tag
 from app.models.templates import StatTemplate, StatTemplateAction
 from app.models.timeline import TimelineEvent
-from app.models.world import GameMap, Location, LocationSecret, MapPin, MapReveal
+from app.models.world import GameMap, Location, LocationSecret, MapLayout, MapPin, MapReveal
 
 __all__ = [
     "Adventure",
@@ -42,6 +42,7 @@ __all__ = [
     "EntityTag",
     "Faction",
     "GameMap",
+    "MapLayout",
     "GameSession",
     "Handout",
     "RandomTable",

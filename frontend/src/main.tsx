@@ -13,6 +13,7 @@ import { PcListPage } from '@/pages/pcs/PcListPage'
 import { MemoryPage } from '@/pages/memory/MemoryPage'
 import { LocationDetailPage, LocationListPage } from '@/pages/locations/LocationPages'
 import { MapDetailPage, MapListPage } from '@/pages/maps/MapPages'
+import { MapBuilderPage } from '@/pages/maps/MapBuilderPage'
 import { PresentationPage } from '@/components/PlayerView'
 import { AdventureDetailPage, AdventureListPage } from '@/pages/adventures/AdventurePages'
 import { QuestDetailPage, QuestListPage } from '@/pages/adventures/QuestPages'
@@ -60,6 +61,7 @@ const router = createBrowserRouter([
       { path: 'orte/:id', element: <LocationDetailPage /> },
       { path: 'karten', element: <MapListPage /> },
       { path: 'karten/:id', element: <MapDetailPage /> },
+      { path: 'karten/:id/bauen', element: <MapBuilderPage /> },
       { path: 'abenteuer', element: <AdventureListPage /> },
       { path: 'abenteuer/:id', element: <AdventureDetailPage /> },
       { path: 'szenen/:id', element: <ScenePage /> },

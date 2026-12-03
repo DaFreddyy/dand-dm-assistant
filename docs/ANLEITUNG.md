@@ -46,13 +46,27 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 | **NPCs** | Rollenspiel (Auftreten, Stimme, Ziele), Stat-Block, Begegnungen & Haltung, Geheimnisse, „Für Spieler“ | „Öffentlicher Name“ = was die Spieler sehen (sonst „Unbekannte Gestalt“) |
 | **Fraktionen** | Gruppen, Ziele, Mitglieder | NPCs einer Fraktion zuordnen → erscheint im Graph |
 | **Orte** | Baum Welt → Region → Stadt → Gebäude → Raum | Hinweise mit SG (z. B. Wahrnehmung 14), abhakbar wenn entdeckt |
-| **Karten** | Übersichtskarten und Battlemaps | Pins setzen (P), Nebel aufdecken (A); für Kämpfe Raster einstellen („Feld (px)“) |
+| **Karten** | Übersichtskarten und Battlemaps – hochladen oder **selbst bauen** | Pins setzen (P), Nebel aufdecken (A); für Kämpfe Raster einstellen („Feld (px)“); gebaute Karten haben das Raster schon |
 | **Quests** | Haupt-/Nebenquests mit Verlauf und Belohnungen | können in der Spieleransicht gezeigt werden |
 | **Handouts** | Briefe, Bilder, Aushänge | per Klick den Spielern zeigen |
 | **Begegnungen** | Wer hat wen wann wo getroffen, Haltung, offene Fäden | schnell erfassen mit **Alt+I** |
 | **Zeitleiste** | Ereignisse nach In-Game-Datum | Sitzungen und Begegnungen erscheinen automatisch |
 | **Beziehungen** | Graph aus Haltungen, Fraktionen, Erwähnungen | rein zum Anschauen, pflegt sich selbst |
 | **Tags** | Schlagwörter für alles | vergeben im Kontextpanel |
+
+### Karten bauen (Kartenbau)
+
+Karten → **„Karte bauen“** → Name, Größe und Start-Untergrund wählen → „Anlegen und bauen“. Typischer Ablauf für ein Gebäude:
+
+1. **Raum (O)**: Untergrund rechts wählen (z. B. Holzdielen), Rechteck aufziehen – Boden und Wände entstehen zusammen. Mehrere Räume nebeneinander teilen sich die Wand.
+2. **Tür (D)**: rechts die Art wählen und auf eine Wandkante klicken. Nochmal klicken schaltet weiter (offen → verschlossen → Geheimtür → Fenster …).
+3. **Gegenstand (G)**: rechts suchen und auswählen, auf der Karte klicken. **Q/E** dreht vor dem Setzen.
+4. Draußen mit **Pinsel (P)**, **Fläche (R)** oder **Füllen (F)** Gras, Wege, Wasser malen.
+5. **Text (T)** für Beschriftungen; „nur für mich“ ist voreingestellt.
+
+Gegenstände nachträglich mit **Auswahl (V)** anklicken und ziehen; rechts lassen sie sich drehen, entfernen, **verbergen** (z. B. Falle) und mit einer Notiz versehen. **Radierer (X)**: an einer Kante die Wand, sonst Text, Gegenstand, Untergrund. **Strg+Z / Strg+Y** jederzeit. Verschieben: Leertaste oder rechte Maustaste ziehen, Mausrad zoomt.
+
+Fertige Karte einer Szene zuordnen – beim Kampfbeginn liegt sie auf der Kampfkarte, rechts die Initiative. Mit **„Kopieren“** wird eine Karte zur Vorlage für die nächste Taverne.
 
 ## 4. Gegner vorbereiten
 
@@ -106,6 +120,7 @@ Seitenleiste → **Spieltisch** (Sitzungsmodus). Alles für den laufenden Abend 
 - **M** Lineal, **B** Wirkungsbereich (Kegel, Kugel, Linie …, zeigt Betroffene), **N** Nebel aufdecken, **Strg+Z** Bewegung zurück.
 - „Spielern zeigen“ – Spieler sehen die Karte live, aber keine TP und keine verborgenen Figuren.
 - Schadenswürfe aus dem Würfelfeld lassen sich direkt auf eine Figur anwenden.
+- Bei einer gebauten Karte führt **„Bearbeiten“** in den Kartenbau (z. B. Tür öffnen, Hindernis ergänzen); die Änderung kommt nach dem Speichern auch bei den Spielern an.
 
 ## 8. Spieleransicht
 
@@ -151,6 +166,13 @@ Gezeigt wird, was du freigibst: Vorlesetext, Porträt, Handout, Karte mit Nebel,
 | Strg+Z | Letzte Bewegung zurück | Kampfkarte |
 | Entf | Gewählten Wirkungsbereich löschen | Kampfkarte |
 | Enter / Umschalt+Enter | Schaden / Heilung | TP-Feld am Spieltisch |
+| V / P / R / F / O | Auswahl / Pinsel / Fläche / Füllen / Raum | Kartenbau |
+| W / D / G / T / X | Wand / Tür / Gegenstand / Text / Radierer | Kartenbau |
+| [ / ] | Pinsel kleiner / größer | Kartenbau |
+| Q / E | Gegenstand links / rechts drehen | Kartenbau |
+| Strg+Z / Strg+Y | Rückgängig / Wiederholen | Kartenbau |
+| Strg+D / Entf | Auswahl verdoppeln / löschen | Kartenbau |
+| Leertaste + Ziehen | Karte verschieben | Kartenbau |
 | Esc | Abbrechen, Auswahl aufheben | überall |
 
 ## 12. Häufige Fragen
