@@ -1,11 +1,23 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-02 · DM-Assistent `main` nach PR „Monster-Bibliothek“ · Version in `backend/pyproject.toml`: **0.19.0** (Release `v0.19.0` entsteht automatisch nach dem Merge).
-Diese Datei ist der Einstieg für eine neue Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`.
+Stand: 2026-12-03 · `main` nach PR #30 „Gegner-Suche“ · Version **0.19.0** (Release `v0.19.0` ist veröffentlicht).
+Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
-**Kurz:** Alle geplanten Aufgaben sind fertig und auf `main`: Phase 0–5, Updates per Knopf, Kampfoberfläche mit Battlemap, Würfeln und Kampfregeln, Komfort am Tisch, das **Holz-Design** (von Fred abgenommen, Release 0.16.0) und die **Monster-Bibliothek** (0.17.0).
-Es gibt **keine offene Pflichtaufgabe**. Nächste Schritte nur nach Absprache mit Fred – Kandidaten stehen in §4 („Ideen“ und „Optional“).
-Jede Aufgabe weiter als eigener Branch + PR. Funktionale PRs nach grüner CI mergen; reine Design-Änderungen erst nach Freds Abnahme anhand von Screenshots.
+**Kurz:** Alle geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). Es gibt **keine offene Pflichtaufgabe** – neue Funktionen kommen auf Freds Zuruf. Kandidaten: §4 „Ideen“.
+
+### So startet eine neue Session
+1. `CLAUDE.md`, diese Datei und – für das betroffene Gebiet – `docs/ARCHITEKTUR.md` und `docs/ANLEITUNG.md` lesen.
+2. `git checkout main && git pull`, Branch `feature/<kurzname>` anlegen.
+3. Bei teuren oder mehrdeutigen Wünschen kurz nachfragen (AskUserQuestion), sonst loslegen.
+4. Umsetzen mit Tests, Checks aus §7 grün, Doku nachziehen (README, ARCHITEKTUR, ANLEITUNG, diese Datei).
+5. Version anheben (Funktionsänderung → Minor, z. B. 0.20.0), PR anlegen, CI abwarten, Fred berichten. **Mergen erst, wenn Fred „merge“ sagt.**
+
+### Feste Regeln von Fred
+- **Mergen nur auf ausdrückliches „merge“** von Fred (ein eigenmächtiger Merge wurde blockiert).
+- Repo ist **öffentlich**: keine Buchinhalte (Monster-JSON aus Freds Sammlung, Fotos, Screenshots mit Buchtext/-bildern) ins Repo, auch nicht in Testdaten oder Commit-Historie. Solche Ergebnisse nur als ZIP per Datei-Versand an Fred.
+- Keine Tags pushen, keine Remote-Branches löschen; pushen nur mit `git -c push.negotiate=true push`.
+- App bleibt offline; einzige Ausnahme ist die Update-Prüfung. Neue Netzzugriffe nur nach Rückfrage.
+- Bild-/Texterkennung über Helfer-Agenten: höchstens 3 parallel (Nutzungslimit), Modell sonnet reicht.
 
 ---
 
@@ -23,14 +35,14 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 - **Branch → PR → CI grün → mergen** per `gh api` (REST). GraphQL und `gh pr …` gehen nicht.
   - PR anlegen: `gh api repos/DaFreddyy/<repo>/pulls -f title=… -f head=<branch> -f base=main -F body=@datei.md`
   - CI abwarten: `gh api repos/DaFreddyy/<repo>/commits/<sha>/check-runs --jq '.check_runs[]|"\(.name)=\(.status)/\(.conclusion)"'` (Jobs `backend`, `frontend`)
-  - Mergen: `gh api -X PUT repos/DaFreddyy/<repo>/pulls/<n>/merge -f merge_method=merge`
+  - Mergen (nur nach Freds „merge“): `gh api -X PUT repos/DaFreddyy/<repo>/pulls/<n>/merge -f merge_method=merge -f sha=<head-sha>`
 - **Pushen** nur mit `git -c push.negotiate=true push`.
 - **Aus der Session nicht möglich** (Proxy 403, nicht umgehen): Tags pushen, Remote-Branches löschen. Fred klickt „Delete branch“ im PR. Releases automatisch per Workflow: **Version im PR anheben** (`backend/pyproject.toml` + `uv lock`) → nach dem Merge entsteht `v<version>`; reine Doku-PRs ohne Versionssprung erzeugen kein Release.
 - **Netz:** `api.github.com` ist aus der Session erreichbar (die Update-Prüfung lief dort gegen das echte Release). Tests mocken `urllib` trotzdem.
 - Commit-Nachrichten und PR-Texte auf Deutsch; Attribution-Zeilen laut System-Hinweis anhängen.
-- Fred: Deutsch, direkt, knapp; Windows (PowerShell), Repo-Klon unter `C:\Users\Frederick\Documents\dand-dm-assistant`. Bei mehrdeutigen, teuren Aufgaben vorher kurz fragen (AskUserQuestion), sonst loslegen.
+- Fred: Deutsch, direkt, knapp; Windows (PowerShell), Repo-Klon unter `C:\Users\Frederick\Documents\dand-dm-assistant`. Nutzt die exe und aktualisiert per „Über & Updates“.
 - **Lokal testen:** `cd frontend && pnpm build`, dann `cd backend && DM_DATA_DIR=/tmp/dmtest uv run dm-assistant --no-browser` (Port 8765). Testdaten per `curl` gegen die API anlegen. Screenshots mit Playwright (in der Cloud-Session vorinstalliert: `require('playwright')`, `chromium.launch()` ohne Optionen). HTML5-Drag & Drop klappt dort mit `locator.dragTo(...)`. Nach dem Test den Server beenden (`pkill -f "dm-assistant --no-browser"`).
-- **Ende jeder Aufgabe:** README (Funktionen), `docs/ARCHITEKTUR.md` (§2 Schema, §5 Umsetzung/Abweichungen) und diese Datei (§4 Status, §7 Testzahlen) im selben PR nachziehen.
+- **Ende jeder Aufgabe:** README (Funktionen), `docs/ANLEITUNG.md` (Bedienung, Tastenkürzel), `docs/ARCHITEKTUR.md` (§2 Schema, §5 Umsetzung/Abweichungen) und diese Datei (§4 Status, §7 Testzahlen) im selben PR nachziehen.
 
 ## 3. Was es schon gibt (alles auf `main`)
 
@@ -40,6 +52,8 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 - **Updates (4.1):** Workflow „Windows-exe“ legt bei neuer `pyproject`-Version selbst Tag + Release (exe + `.sha256`) an; in der App „Über & Updates“ (Seitenleiste unten): prüfen, Notizen, „Jetzt aktualisieren“ (Download, SHA256, Backup, exe-Tausch per `update.cmd`, Neustart), Opt-in „Beim Start nach Updates suchen“ (`einstellungen.json`, Standard aus). Einzige erlaubte Netzverbindung, dokumentiert in `ARCHITEKTUR.md` §0 und `CLAUDE.md`.
 - **Kampf und Komfort:** Kampfkarte `/kampf` (Battlemap mit Figuren, Lineal, Wirkungsbereichen, Nebel; Spieleransicht `battle`), Würfelfeld (Alt+W) und Würfeln aus dem Stat-Block, Kampfregeln im Tracker (Konzentration, Todesrettungswürfe, legendäre Aktionen, Reaktion), Rast, Zufallstabellen, Backup-Ordner.
 - **Monster-Bibliothek:** `app/services/monster_library.py` + `app/routers/library.py` (`/api/library/*`), Frontend `components/MonsterLibrary.tsx` auf `/vorlagen`. Ordner liegt außerhalb von DB und Repo; Kopien als Vorlage mit `source_rule_id = "lib:<datei>#<name>"`.
+  - Format 2 (Familien): `{"family": …, "monsters": [...]}` mit Fließtext, Tabellen, Zitaten, Hort usw.; Felder ohne eigene Spalte landen in `stat_templates.details` (JSON), Bilder werden beim Kopieren zum Porträt (`portrait_media_id`). Feldliste: `README_TEXT` in `monster_library.py` (wird als `LIESMICH.txt` in den Ordner geschrieben). `NPCOut.template_details` liefert die Details an NPC-Stat-Blöcke.
+- **Gegner-Suche:** `hooks/useEnemySearch.ts` sucht NPCs/Gegnertypen, Vorlagen, Bibliothek und SRD-Kreaturen (MiniSearch-Filter `kreatur`) und entdoppelt (Vorlage mit Gegnertyp → nur NPC; kopiertes Monster → nur Vorlage). `useResolveEnemy` legt Fehlendes an (Bibliothek/SRD → Vorlage → Gegnertyp, vorhandener Gegnertyp wird wiederverwendet). UI: `components/EnemyPicker.tsx` in `ScenePage` und `InitiativeTracker` (dort mit SC als Extra-Treffern und freiem Namen).
 - **Holz-Design:** Themen „Taverne“/„Pergament“ über Tokens in `frontend/src/index.css` (`--paper-*`/`--wood-*`, `@theme inline`), Klassen `wood` (Rahmenflächen mit Maserung) und `paper` (zurücksetzen), Schriften Cinzel/Alegreya über `@fontsource`. Neue Oberflächen nur mit Theme-Tokens bauen (`bg-panel`, `text-muted`, `text-accent` …), feste Farben nur als Hell/Dunkel-Paar (`text-amber-700 dark:text-amber-400`).
 - Details zu allem: `docs/ARCHITEKTUR.md` §3, §4 und §5, README.
 
@@ -60,18 +74,16 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 
 Umsetzungsdetails stehen in `docs/ARCHITEKTUR.md` (§3 Design, §5 Roadmap/Abweichungen) und im README. Screenshots: `docs/screenshots/holz-design/` (vorher/nachher) und `docs/screenshots/holz-neu-*`.
 
-### Noch abzunehmen durch Fred (keine Code-Arbeit, nur nachfragen)
-- Nach dem Release `v0.16.0`: in der exe einmal per „Über & Updates“ aktualisieren – prüft gleichzeitig den Update-Weg (lässt der Virenscanner `update.cmd` durch?) und das Design in der echten App unter Windows (Schriften, Holzleiste, beide Themen).
-- Falls Fred die Holzmaserung zu stark/schwach findet: Deckkraft in `frontend/src/assets/wood-grain-*.svg` (`feColorMatrix`, letzte Zeile), Holzfarben über `--wood*` in `frontend/src/index.css`; danach `pnpm check:contrast`.
+### Monster-Sammlung (erledigt)
+Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PRUEFLISTE.md` übergeben. Kommen neue Fotos: Werte auslesen, im Familienformat liefern, vorher gegen `app.services.monster_library.scan` prüfen, **nur als ZIP an Fred, nie ins Repo**.
 
-### Monster-Sammlung umwandeln (Freds Wunsch, läuft im Chat)
-**Stand 2026-12-03:** Erledigt – alle 367 Fotos umgewandelt, zusammengeführt (343 Familien, 503 Monster, 413 mit Bild) und als ZIP mit PRUEFLISTE.md an Fred geschickt. Format: Familiendateien laut LIESMICH/README (Fließtext, Tabellen usw. ausdrücklich gewünscht). Ergebnis geht als ZIP an Fred, nie ins Repo. Achtung Nutzungslimit: nie mehr als 3 Bild-Helfer parallel.
-
-Fred hat eine große eigene Monster-Sammlung. Ablauf: Fred schickt Fotos/Text/PDF in einer Session, Claude liest die Werte aus und liefert **JSON-Dateien im Bibliotheksformat** (README „Monster-Bibliothek“, Beispiel `LIESMICH.txt` im Ordner) per Datei-Versand zurück. **Nie ins Repo committen** (Material aus gekauften Büchern, Repo ist öffentlich). Nur Werte und kurze eigene Beschreibungen, keine Buchtexte abschreiben. Pro Monster eine Datei oder je Thema eine Datei mit `{"monsters": [...]}`; Dateinamen ohne Sonderzeichen. Vorher mit `StatTemplateCreate` bzw. einem kurzen Python-Check gegen `app/services/monster_library.scan` prüfen.
+### Bekannte Lücke
+- Soft Delete ist da, aber es gibt keine Papierkorb-Ansicht zum späteren Wiederherstellen (nur „Rückgängig“ direkt nach dem Löschen).
 
 ### Ideen für später (nur auf Freds Wunsch)
-- Monster-Bibliothek in der Regelsuche (Alt+R) anzeigen; „Aus Bibliothek aktualisieren“ für schon kopierte Vorlagen; Bibliotheks-Monster direkt in Szenen ziehen.
-- Vorlagen direkt im Tracker hinzufügen, Zustand pro einzelnem Gegner statt pro Gruppe.
+- Monster-Bibliothek in der Regelsuche (Alt+R) anzeigen; „Aus Bibliothek aktualisieren“ für schon kopierte Vorlagen.
+- Zustand pro einzelnem Gegner statt pro Gruppe.
+- Papierkorb-Ansicht zum Wiederherstellen gelöschter Einträge.
 - Musikwechsel bei Kampfbeginn, freier Vorlesetext im Sitzungsmodus, Tags als Listenfilter.
 - Trefferwürfel-Verwaltung für die kurze Rast (bisher nur Hinweis) – vorher mit Fred klären.
 - Design: native Auswahllisten (`<select>`-Popups) folgen dem Thema nur teilweise; bei Bedarf eigene Auswahlkomponente.
@@ -118,18 +130,21 @@ Fred hat eine große eigene Monster-Sammlung. Ablauf: Fred schickt Fotos/Text/PD
 | Tests | Node-Skripte unter `frontend/scripts/` testen: `import.meta.url` ist in jsdom kein `file:` | Kopfzeile `// @vitest-environment node` (siehe `check-contrast.test.mjs`) |
 | Spieleransicht | Hintergrund muss beim Schwarzbild (Alt+B, Modus `blank`) rein schwarz bleiben | `.player-stage` bleibt `#000`, nur Tafeln/Rahmen bekommen Holz |
 | Begriffe | „Vorlage“ doppelt belegt | `is_generic` = **„Gegnertyp“**, Stat-Vorlagen = **„Vorlage“** |
+| Bibliothek | Feld `type` wurde als `creature_type` gelesen | Alias nur, wenn `creature_type` fehlt; sonst bleibt `type` in `details` |
+| Öffentliches Repo | Push mit Buch-Screenshots wurde blockiert | Screenshots/Testtexte nur mit Platzhaltern; vor Push `git diff --stat main` prüfen |
+| Tests | Mock der SRD-Suche muss nach Eingabe filtern, sonst falsche Trefferzahl | siehe `EnemyPicker.test.tsx` |
 
 ## 6. Wichtige Dateien
 
-- Backend: `app/routers/{rules,combat,search,player,handouts,tags,timeline,graph,campaign_io,music,stat_templates,system}.py`, `app/services/{indexing,combat,ingame_dates,campaign_io,campaign_markdown,music,backup,migrations}.py`, `app/models/{characters,world,adventure,combat,templates}.py`, `app/config.py` (`FROZEN`, `BUNDLE_DIR`, Datenordner), `app/desktop.py` (exe-Start, Fenster), Migrationen `alembic/versions/2026120*_*`.
-- Frontend: `src/components/InitiativeTracker.tsx`, `src/components/MapViewer.tsx`, `src/pages/maps/MapPages.tsx`, `src/pages/SessionModePage.tsx`, `src/components/{PlayerView,PlayerContent,PresentButton,StatBlock,StatFields,TemplateDnD,EncounterPanel}.tsx`, `src/pages/templates/*`, `src/lib/{dnd,encounter,graph,timeline,music,templates}.ts`, `src/api/*` (generierter Client `schema.ts`), `src/rules/*`, `src/modules.ts` (Seitenleiste), `src/main.tsx` (Routen), `src/index.css` (Theme-Tokens).
+- Backend: `app/routers/{rules,combat,search,player,handouts,tags,timeline,graph,campaign_io,music,stat_templates,library,media,system}.py`, `app/services/{indexing,combat,ingame_dates,campaign_io,campaign_markdown,music,monster_library,backup,migrations}.py`, `app/models/{characters,world,adventure,combat,templates}.py`, `app/config.py` (`FROZEN`, `BUNDLE_DIR`, Datenordner), `app/desktop.py` (exe-Start, Fenster), Migrationen `alembic/versions/2026120*_*`.
+- Frontend: `src/components/InitiativeTracker.tsx`, `src/components/MapViewer.tsx`, `src/pages/maps/MapPages.tsx`, `src/pages/SessionModePage.tsx`, `src/components/{PlayerView,PlayerContent,PresentButton,StatBlock,StatFields,TemplateDnD,EncounterPanel,EnemyPicker,MonsterLibrary,MonsterLore}.tsx`, `src/hooks/useEnemySearch.ts`, `src/components/battle/*`, `src/pages/BattlePage.tsx`, `src/pages/templates/*`, `src/lib/{dnd,encounter,graph,timeline,music,templates,monster,battle}.ts`, `src/api/library.ts`, `src/api/*` (generierter Client `schema.ts`), `src/rules/*`, `src/modules.ts` (Seitenleiste), `src/main.tsx` (Routen), `src/index.css` (Theme-Tokens).
 - Packaging/CI: `packaging/dm-assistent.spec`, `.github/workflows/{ci,windows-exe}.yml`.
-- Doku: `docs/ARCHITEKTUR.md` (§0 Leitprinzipien, §2 Schema, §5 Roadmap/Umsetzung), README, diese Datei.
+- Doku: `docs/ARCHITEKTUR.md` (§0 Leitprinzipien, §2 Schema, §5 Roadmap/Umsetzung), `docs/ANLEITUNG.md` (Bedienung für Fred), README, diese Datei.
 
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 156 Tests
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 154 Tests
 cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 323 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
