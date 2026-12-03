@@ -215,3 +215,51 @@ def test_export_import_keeps_layout(client, campaign):
     assert len(maps) == 1 and maps[0]["id"] != m["id"]
     assert maps[0]["has_layout"] is True
     assert layout(client, maps[0]["id"])["data"]["palette"] == ["grass"]
+
+
+# ------------------------------------------------------------------ Bausteine
+
+
+def _stamp(name: str, campaign_id: int | None) -> dict:
+    return {
+        "name": name,
+        "campaign_id": campaign_id,
+        "cols": 3,
+        "rows": 2,
+        "data": {
+            "palette": ["grass"],
+            "terrain": [0, 0, 0, -1, -1, -1],
+            "walls": [{"id": "w", "x1": 0, "y1": 2, "x2": 3, "y2": 2}],
+            "objects": [{"id": "o", "type": "campfire", "col": 1, "row": 0}],
+        },
+    }
+
+
+def test_stamps_global_and_per_campaign(client, campaign):
+    cid = campaign["id"]
+    other = client.post("/api/campaigns", json={"name": "Andere"}).json()["id"]
+    g = client.post("/api/map-stamps", json=_stamp("Lagerfeuer", None))
+    assert g.status_code == 201, g.text
+    own = client.post("/api/map-stamps", json=_stamp("Altar", cid)).json()
+    client.post("/api/map-stamps", json=_stamp("Fremd", other))
+    names = [s["name"] for s in client.get("/api/map-stamps", params={"campaign_id": cid}).json()]
+    assert names == ["Altar", "Lagerfeuer"]
+    assert [s["name"] for s in client.get("/api/map-stamps").json()] == ["Lagerfeuer"]
+    stamp = client.get("/api/map-stamps", params={"campaign_id": cid}).json()[0]
+    assert stamp["data"]["objects"][0]["type"] == "campfire"
+
+    r = client.patch(f"/api/map-stamps/{own['id']}", json={"name": "Altarraum"})
+    assert r.json()["name"] == "Altarraum"
+    assert client.delete(f"/api/map-stamps/{own['id']}").status_code == 204
+    assert len(client.get("/api/map-stamps", params={"campaign_id": cid}).json()) == 1
+    assert client.post(f"/api/map-stamps/{own['id']}/restore").status_code == 200
+
+
+def test_stamp_validation(client, campaign):
+    bad = _stamp("X", campaign["id"])
+    bad["cols"] = 41
+    assert client.post("/api/map-stamps", json=bad).status_code == 422
+    bad = _stamp("X", campaign["id"])
+    bad["data"]["terrain"] = [0]
+    assert client.post("/api/map-stamps", json=bad).status_code == 422
+    assert client.post("/api/map-stamps", json=_stamp("X", 9999)).status_code == 404

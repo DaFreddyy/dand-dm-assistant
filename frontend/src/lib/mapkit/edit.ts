@@ -446,3 +446,94 @@ export function setWallKind(layout: Layout, key: string, kind: WallKind): Layout
   m.set(key, kind)
   return setWalls(layout, m)
 }
+
+// ------------------------------------------------------------------ Ausschnitte (Bausteine)
+
+export type Region = { c1: number; r1: number; c2: number; r2: number }
+
+export function normRegion(a: Cell, b: Cell): Region {
+  return { c1: Math.min(a.col, b.col), r1: Math.min(a.row, b.row), c2: Math.max(a.col, b.col), r2: Math.max(a.row, b.row) }
+}
+
+/** Ausschnitt als eigenes kleines Layout (Untergrund, Wände auf Rand und innen, Gegenstände ganz darin, Texte). */
+export function extractRegion(layout: Layout, reg: Region): Layout {
+  const cols = reg.c2 - reg.c1 + 1
+  const rows = reg.r2 - reg.r1 + 1
+  const pal = layout.data.palette ?? []
+  const ter = layout.data.terrain ?? []
+  const ids: (string | null)[] = []
+  for (let r = reg.r1; r <= reg.r2; r++)
+    for (let c = reg.c1; c <= reg.c2; c++) {
+      const t = ter[r * layout.cols + c] ?? -1
+      ids.push(t >= 0 ? pal[t] : null)
+    }
+  const palette = [...new Set(ids.filter((x): x is string => !!x))]
+  const terrain = ids.map((id) => (id ? palette.indexOf(id) : -1))
+  const m = new Map<string, WallKind>()
+  for (const [k, kind] of wallMap(layout.data.walls ?? [])) {
+    const u = parseKey(k)
+    if (Math.min(u.x1, u.x2) >= reg.c1 && Math.max(u.x1, u.x2) <= reg.c2 + 1 && Math.min(u.y1, u.y2) >= reg.r1 && Math.max(u.y1, u.y2) <= reg.r2 + 1)
+      m.set(unitKey({ x1: u.x1 - reg.c1, y1: u.y1 - reg.r1, x2: u.x2 - reg.c1, y2: u.y2 - reg.r1 }), kind)
+  }
+  const objects = (layout.data.objects ?? [])
+    .filter((o) => o.col >= reg.c1 && o.row >= reg.r1 && o.col + (o.w ?? 1) <= reg.c2 + 1 && o.row + (o.h ?? 1) <= reg.r2 + 1)
+    .map((o) => ({ ...o, col: o.col - reg.c1, row: o.row - reg.r1 }))
+  const labels = (layout.data.labels ?? [])
+    .filter((l) => l.col >= reg.c1 && l.row >= reg.r1 && l.col <= reg.c2 && l.row <= reg.r2)
+    .map((l) => ({ ...l, col: l.col - reg.c1, row: l.row - reg.r1 }))
+  return { cols, rows, data: { version: 1, palette, terrain, walls: mergeWalls(m), objects, labels } }
+}
+
+/** Ausschnitt einsetzen (linke obere Ecke `at`). Leere Felder des Ausschnitts lassen den Untergrund stehen. */
+export function pasteRegion(layout: Layout, stamp: Layout, at: Cell): Layout {
+  let next = layout
+  const pal = stamp.data.palette ?? []
+  const ter = stamp.data.terrain ?? []
+  const byTerrain = new Map<string, Cell[]>()
+  for (let r = 0; r < stamp.rows; r++)
+    for (let c = 0; c < stamp.cols; c++) {
+      const t = ter[r * stamp.cols + c] ?? -1
+      if (t < 0) continue
+      const list = byTerrain.get(pal[t]) ?? []
+      list.push({ col: at.col + c, row: at.row + r })
+      byTerrain.set(pal[t], list)
+    }
+  for (const [id, cells] of byTerrain) next = paintCells(next, cells, id)
+  const m = wallMap(next.data.walls ?? [])
+  for (const [k, kind] of wallMap(stamp.data.walls ?? [])) {
+    const u = parseKey(k)
+    const n = { x1: u.x1 + at.col, y1: u.y1 + at.row, x2: u.x2 + at.col, y2: u.y2 + at.row }
+    if (Math.min(n.x1, n.x2, n.y1, n.y2) >= 0 && Math.max(n.x1, n.x2) <= layout.cols && Math.max(n.y1, n.y2) <= layout.rows) m.set(unitKey(n), kind)
+  }
+  const objects = (stamp.data.objects ?? [])
+    .map((o) => ({ ...o, id: newId('o'), col: o.col + at.col, row: o.row + at.row }))
+    .filter((o) => o.col >= 0 && o.row >= 0 && o.col + (o.w ?? 1) <= layout.cols && o.row + (o.h ?? 1) <= layout.rows)
+  const labels = (stamp.data.labels ?? [])
+    .map((l) => ({ ...l, id: newId('l'), col: l.col + at.col, row: l.row + at.row }))
+    .filter((l) => l.col >= 0 && l.row >= 0 && l.col < layout.cols && l.row < layout.rows)
+  return {
+    ...next,
+    data: { ...next.data, walls: mergeWalls(m), objects: [...(next.data.objects ?? []), ...objects], labels: [...(next.data.labels ?? []), ...labels] },
+  }
+}
+
+/** Alles in einem Ausschnitt entfernen (Untergrund, Wände darin und auf dem Rand, Gegenstände, Texte). */
+export function clearRegion(layout: Layout, reg: Region): Layout {
+  let next = paintCells(layout, rectCells({ col: reg.c1, row: reg.r1 }, { col: reg.c2, row: reg.r2 }), null)
+  const m = wallMap(next.data.walls ?? [])
+  for (const k of [...m.keys()]) {
+    const u = parseKey(k)
+    if (Math.min(u.x1, u.x2) >= reg.c1 && Math.max(u.x1, u.x2) <= reg.c2 + 1 && Math.min(u.y1, u.y2) >= reg.r1 && Math.max(u.y1, u.y2) <= reg.r2 + 1) m.delete(k)
+  }
+  const touches = (c: number, r: number, w: number, h: number) => c < reg.c2 + 1 && c + w > reg.c1 && r < reg.r2 + 1 && r + h > reg.r1
+  next = {
+    ...next,
+    data: {
+      ...next.data,
+      walls: mergeWalls(m),
+      objects: (next.data.objects ?? []).filter((o) => !touches(o.col, o.row, o.w ?? 1, o.h ?? 1)),
+      labels: (next.data.labels ?? []).filter((l) => !touches(l.col, l.row, 1, 1)),
+    },
+  }
+  return next
+}

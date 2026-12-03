@@ -613,6 +613,35 @@ class LayoutIO(BaseModel):
         return self
 
 
+STAMP_MAX = 40
+
+
+class StampIn(BaseModel):
+    name: str = Name()
+    campaign_id: int | None = None  # None = für alle Kampagnen
+    cols: int = Field(ge=1, le=STAMP_MAX)
+    rows: int = Field(ge=1, le=STAMP_MAX)
+    data: LayoutData
+
+    @model_validator(mode="after")
+    def _size(self) -> "StampIn":
+        LayoutIO(cols=self.cols, rows=self.rows, data=self.data)
+        return self
+
+
+class StampUpdate(BaseModel):
+    name: str | None = Name(required=False)
+
+
+class StampOut(BaseModel):
+    id: int
+    name: str
+    campaign_id: int | None
+    cols: int
+    rows: int
+    data: LayoutData
+
+
 class BuiltMapCreate(BaseModel):
     name: str = Name()
     location_id: int | None = None

@@ -205,3 +205,56 @@ describe('meshTerrain', () => {
     expect(meshTerrain([0, 0], 3, 3)).toEqual([])
   })
 })
+
+describe('Ausschnitte und Bausteine', () => {
+  it('kopiert einen Bereich und setzt ihn verschoben wieder ein', async () => {
+    const { extractRegion, pasteRegion, clearRegion } = await import('./edit')
+    let l = emptyLayout(10, 8, 'grass')
+    l = addRoom(l, { col: 1, row: 1 }, { col: 3, row: 2 }, 'stone_floor')
+    l = setDoor(l, unitKey({ x1: 2, y1: 3, x2: 3, y2: 3 }), 'door')
+    l = addObject(l, 'barrel', { col: 2, row: 1 }).layout
+    l = addObject(l, 'tree_oak', { col: 3, row: 2 }).layout // ragt hinaus → nicht dabei
+    const part = extractRegion(l, { c1: 1, r1: 1, c2: 3, r2: 2 })
+    expect([part.cols, part.rows]).toEqual([3, 2])
+    expect(part.data.objects?.map((o) => o.type)).toEqual(['barrel'])
+    expect(wallMap(part.data.walls ?? []).size).toBe(10)
+    expect(wallMap(part.data.walls ?? []).get('1,2,2,2')).toBe('door')
+
+    const pasted = pasteRegion(l, part, { col: 6, row: 5 })
+    expect(terrainAt(pasted, { col: 8, row: 6 })).toBe('stone_floor')
+    expect(wallMap(pasted.data.walls ?? []).get('7,7,8,7')).toBe('door')
+    expect(pasted.data.objects?.filter((o) => o.type === 'barrel').map((o) => [o.col, o.row])).toEqual([
+      [2, 1],
+      [7, 5],
+    ])
+    // neue IDs
+    expect(new Set(pasted.data.objects?.map((o) => o.id)).size).toBe(pasted.data.objects?.length)
+
+    const cleared = clearRegion(l, { c1: 1, r1: 1, c2: 3, r2: 2 })
+    expect(terrainAt(cleared, { col: 2, row: 1 })).toBeNull()
+    expect(cleared.data.objects).toHaveLength(0) // Baum ragte hinein → ebenfalls entfernt
+    expect(wallMap(cleared.data.walls ?? []).size).toBe(0)
+  })
+
+  it('leere Felder eines Bausteins lassen den Untergrund stehen', async () => {
+    const { pasteRegion } = await import('./edit')
+    const stamp = { cols: 2, rows: 1, data: { palette: ['water_shallow'], terrain: [0, -1], walls: [], objects: [], labels: [] } }
+    const l = pasteRegion(emptyLayout(4, 4, 'grass'), stamp, { col: 1, row: 1 })
+    expect(terrainAt(l, { col: 1, row: 1 })).toBe('water_shallow')
+    expect(terrainAt(l, { col: 2, row: 1 })).toBe('grass')
+  })
+
+  it('mitgelieferte Bausteine sind gültig', async () => {
+    const { BUILTIN_STAMPS } = await import('./stamps')
+    for (const b of BUILTIN_STAMPS) {
+      expect(b.layout.cols).toBeLessThanOrEqual(40)
+      expect(b.layout.data.terrain).toHaveLength(b.layout.cols * b.layout.rows)
+      const content = (b.layout.data.objects ?? []).length + (b.layout.data.walls ?? []).length + (b.layout.data.terrain ?? []).filter((t) => t >= 0).length
+      expect(content, b.name).toBeGreaterThan(0)
+      for (const o of b.layout.data.objects ?? []) expect(o.col + (o.w ?? 1) <= b.layout.cols && o.row + (o.h ?? 1) <= b.layout.rows, `${b.name}: ${o.type}`).toBe(true)
+    }
+    // Lagerfeuer lässt den Boden frei
+    const camp = BUILTIN_STAMPS.find((b) => b.key === 'camp')!
+    expect(camp.layout.data.terrain?.every((t) => t === -1)).toBe(true)
+  })
+})

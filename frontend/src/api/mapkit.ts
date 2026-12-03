@@ -50,3 +50,41 @@ export function useDuplicateMap() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['maps'] }),
   })
 }
+
+// ------------------------------------------------------------- Bausteine
+
+export type Stamp = S['StampOut']
+
+export function useMapStamps(cid: number | null) {
+  return useQuery({
+    queryKey: ['map-stamps', cid],
+    queryFn: async () => unwrap(await api.GET('/api/map-stamps', { params: { query: cid ? { campaign_id: cid } : {} } })),
+  })
+}
+
+export function useCreateStamp() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: S['StampIn']) => unwrap(await api.POST('/api/map-stamps', { body })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['map-stamps'] }),
+  })
+}
+
+export function useDeleteStamp() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const res = await api.DELETE('/api/map-stamps/{stamp_id}', { params: { path: { stamp_id: id } } })
+      if (res.error) throw new Error('Löschen fehlgeschlagen')
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['map-stamps'] }),
+  })
+}
+
+export function useRestoreStamp() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: number) => unwrap(await api.POST('/api/map-stamps/{stamp_id}/restore', { params: { path: { stamp_id: id } } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['map-stamps'] }),
+  })
+}
