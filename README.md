@@ -4,6 +4,8 @@ Lokale Arbeitsumgebung für Dungeon Master (deutsch, 5E-kompatibel, Regeln 2024)
 
 **Stack:** Python/FastAPI · SQLite · React/TypeScript/Vite · Tailwind · Leaflet
 
+**Bedienungsanleitung:** [docs/ANLEITUNG.md](docs/ANLEITUNG.md) · Übergabe für neue Entwicklungs-Sessions: [docs/HANDOVER.md](docs/HANDOVER.md)
+
 Architektur, Datenbankschema und Roadmap: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
 
 ## Per Doppelklick starten (Windows)

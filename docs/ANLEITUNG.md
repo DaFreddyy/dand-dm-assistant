@@ -1,0 +1,166 @@
+# Anleitung – DM-Assistent
+
+Stand: Version 0.19.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
+
+**Inhalt:**
+1. [Starten, Updates, Sicherung](#1-starten-updates-sicherung)
+2. [Grundbedienung](#2-grundbedienung)
+3. [Kampagne aufbauen](#3-kampagne-aufbauen)
+4. [Gegner vorbereiten](#4-gegner-vorbereiten)
+5. [Abenteuer und Szenen](#5-abenteuer-und-szenen)
+6. [Am Spieltisch](#6-am-spieltisch)
+7. [Kampf](#7-kampf)
+8. [Spieleransicht](#8-spieleransicht)
+9. [Regeln, Würfeln, Zufallstabellen, Musik](#9-regeln-würfeln-zufallstabellen-musik)
+10. [Nach der Sitzung](#10-nach-der-sitzung)
+11. [Tastenkürzel](#11-tastenkürzel)
+12. [Häufige Fragen](#12-häufige-fragen)
+
+---
+
+## 1. Starten, Updates, Sicherung
+
+- **Starten:** `DM-Assistent.exe` doppelklicken. Die App läuft offline in einem eigenen Fenster. Beim allerersten Start warnt Windows: „Weitere Informationen → Trotzdem ausführen“.
+- **Deine Daten** liegen in `%APPDATA%\DM-Assistent` (Datenbank, Bilder, Backups, Musik, Monster) – getrennt von der exe. Die exe kannst du also austauschen oder verschieben, ohne etwas zu verlieren.
+- **Updates:** Seitenleiste unten → **Über & Updates** → „Nach Updates suchen“ → **„Jetzt aktualisieren“**. Die App lädt die neue Version, prüft sie, sichert die Datenbank und startet neu. Optional: „Beim Start nach Updates suchen“. Das ist der einzige Internetzugriff der App.
+- **Backups:** automatisch beim Start, bei „Sitzung abschließen“ und vor jedem Update. Unter **Über & Updates → Backup** kannst du einen zweiten Ordner eintragen (OneDrive, USB-Stick), dorthin geht dann zusätzlich eine Kopie. Für alles inklusive Bilder: **Kampagnen-Export** auf der Übersicht.
+- **Gelöscht ist nicht weg:** Einträge wandern in den Papierkorb (bleiben in der Datenbank). Direkt nach dem Löschen holt **„Rückgängig“** in der Meldung sie zurück.
+
+## 2. Grundbedienung
+
+- **Seitenleiste links:** alle Bereiche der Kampagne (Sitzungen, Spielercharaktere, NPCs, Vorlagen, Fraktionen, Beziehungen, Begegnungen, Zeitleiste, Orte, Karten, Abenteuer, Regeln, Quests, Handouts, Zufallstabellen, Tags). Unten: Kampagne wechseln, Thema „Taverne“ (dunkel) / „Pergament“ (hell), Spieltisch, Kampfkarte, Würfeln, Musik, Präsentationsfenster, Über & Updates.
+- **Tabs oben:** geöffnete Einträge bleiben als Tabs offen, wie im Browser.
+- **Kontextpanel rechts:** zu jedem Eintrag Verknüpfungen, Rückverweise („Wird erwähnt in“) und Tags.
+- **Alles speichert sich selbst** (Autosave). Es gibt keinen Speichern-Knopf.
+- **Neu anlegen:** in jeder Liste **Alt+N**.
+- **Suchen:** **Strg+K** durchsucht alles – NPCs, Orte, Szenen, Notizen, Regeln, Monster-Bibliothek – und springt direkt hin.
+- **Verweise im Text:** In Langtextfeldern `@` tippen und einen Namen wählen → verlinkt NPC, Ort, Quest usw. `#` tippen → verlinkt eine Regel (z. B. `#liegend`). Ein Klick darauf öffnet den Eintrag bzw. die Regelkarte.
+- **Geheimes bleibt geheim:** Alles in Tabs wie „Geheimnisse & DM-Notizen“ sehen die Spieler nie – auch nicht in der Spieleransicht.
+
+## 3. Kampagne aufbauen
+
+| Bereich | Wofür | Tipps |
+|---|---|---|
+| **Spielercharaktere** | SC mit RK, TP, passiver Wahrnehmung, Initiative, Story, Porträt | Werte reichen für Tracker und Rast; Bögen führen die Spieler selbst |
+| **NPCs** | Rollenspiel (Auftreten, Stimme, Ziele), Stat-Block, Begegnungen & Haltung, Geheimnisse, „Für Spieler“ | „Öffentlicher Name“ = was die Spieler sehen (sonst „Unbekannte Gestalt“) |
+| **Fraktionen** | Gruppen, Ziele, Mitglieder | NPCs einer Fraktion zuordnen → erscheint im Graph |
+| **Orte** | Baum Welt → Region → Stadt → Gebäude → Raum | Hinweise mit SG (z. B. Wahrnehmung 14), abhakbar wenn entdeckt |
+| **Karten** | Übersichtskarten und Battlemaps | Pins setzen (P), Nebel aufdecken (A); für Kämpfe Raster einstellen („Feld (px)“) |
+| **Quests** | Haupt-/Nebenquests mit Verlauf und Belohnungen | können in der Spieleransicht gezeigt werden |
+| **Handouts** | Briefe, Bilder, Aushänge | per Klick den Spielern zeigen |
+| **Begegnungen** | Wer hat wen wann wo getroffen, Haltung, offene Fäden | schnell erfassen mit **Alt+I** |
+| **Zeitleiste** | Ereignisse nach In-Game-Datum | Sitzungen und Begegnungen erscheinen automatisch |
+| **Beziehungen** | Graph aus Haltungen, Fraktionen, Erwähnungen | rein zum Anschauen, pflegt sich selbst |
+| **Tags** | Schlagwörter für alles | vergeben im Kontextpanel |
+
+## 4. Gegner vorbereiten
+
+Drei Begriffe, die man auseinanderhalten sollte:
+
+- **Vorlage** = ein Stat-Block zum Wiederverwenden (z. B. „Wache“). Liegt unter **Vorlagen**.
+- **Gegnertyp** = ein NPC-Eintrag für namenlose Gegner („Goblin“), der auf einer Vorlage beruht. Den setzt du in Szenen beliebig oft ein (Anzahl).
+- **NPC** = eine benannte Figur (z. B. „Hauptmann Varga“), kann ebenfalls eine Vorlage nutzen.
+
+Woher Werte kommen:
+
+1. **Regelwerk (SRD):** Alt+R → Kreatur suchen → „Als Vorlage“ oder „Als NPC“.
+2. **Monster-Bibliothek:** deine eigene Sammlung als JSON-Dateien in `%APPDATA%\DM-Assistent\monster\` (änderbar unter **Vorlagen → Bibliothek → „Ordner wählen“**). Gilt für alle Kampagnen. Mit Filtern nach Typ, Größe, Habitat, HG; Bilder und Fließtexte werden mit angezeigt. „Als Vorlage“ / „Als Gegner“ kopiert in die Kampagne. Nach neuen Dateien **„Neu einlesen“**.
+3. **Selbst anlegen:** Vorlagen → Alt+N, oder an einem fertigen NPC „Als Vorlage speichern“.
+
+**Am schnellsten:** Du musst nichts vorher in die Kampagne holen. Das Suchfeld unter **„Beteiligte & Gegner“** in einer Szene (und „Teilnehmer hinzufügen“ im Tracker) sucht in **Kampagne, Vorlagen, Bibliothek und Regelwerk gleichzeitig**. Namen tippen, Anzahl wählen, Enter – fehlt der Gegner in der Kampagne, legt die App Vorlage und Gegnertyp automatisch an. Rechts am Treffer steht die Quelle (Kampagne / Vorlage / Bibliothek / Regelwerk).
+
+**Werte anpassen:** Ein NPC mit Vorlage erbt alle Werte (kursiv). Änderst du ein Feld, gilt das nur für ihn; ↺ setzt zurück. „Lösen“ macht die Werte fest.
+
+**Stärker oder schwächer machen:** In der Szene je Gegnergruppe einen Zustand wählen – Angeschlagen (¾ TP), Verletzt (½), Schwer verletzt (¼), Gestärkt (+25 %), Elite (+50 %).
+
+## 5. Abenteuer und Szenen
+
+- **Abenteuer** = ein Handlungsbogen mit Aufhängern, beteiligten Fraktionen und Szenen.
+- **Szene** = ein Abschnitt am Spieltisch: Ort, Vorlesetext, Beteiligte & Gegner, Taktik, Karte, Stimmungsmusik und Verzweigungen („Wenn die Gruppe X tut → Szene Y“).
+- **Encounter-Schwierigkeit** (Regeln 2024) rechnet die Szene selbst aus den Gegnern und der Gruppe aus.
+- **Battlemap verknüpfen:** In der Szene eine Karte mit Raster wählen – dann startet der Kampf direkt auf dieser Karte.
+- **Musik verknüpfen:** Unter „Stimmungsmusik“ eine Stimmung wählen – sie startet, wenn die Szene am Spieltisch aktiv wird.
+
+## 6. Am Spieltisch
+
+Seitenleiste → **Spieltisch** (Sitzungsmodus). Alles für den laufenden Abend auf einer Seite:
+
+- **Sitzung** oben wählen. Die anwesenden SC stehen mit RK, passiver Wahrnehmung, Initiative und TP darunter. TP ändern: Zahl tippen, **Enter = Schaden**, **Umschalt+Enter = Heilung**.
+- **Aktive Szene** wählen → Vorlesetext, Beteiligte, Taktik und Stat-Blöcke sind da. „Vorlesetext zeigen“ / „Porträt zeigen“ schickt es an die Spieler.
+- **Offene Fäden** und **Begegnungen dieser Sitzung** im Blick; neue Begegnung mit **Alt+I**.
+- **Schnellnotiz:** kurz tippen, landet mit Uhrzeit in der Sitzung.
+- **Rast:** „Kurze Rast“ zeigt den Hinweis auf Trefferwürfel; „Lange Rast“ füllt die TP aller Anwesenden auf.
+- **Ungeplanter Kampf:** einfach **Alt+K** – der Tracker startet mit den anwesenden SC; Gegner über das Suchfeld dazu (auch ganz ohne Werte als freier Name).
+
+## 7. Kampf
+
+**Initiative-Tracker** (Alt+K am Spieltisch):
+- Teilnehmer per Suchfeld hinzufügen (SC, Kampagne, Vorlagen, Bibliothek, Regelwerk, freier Name). Initiative eintragen; „NPCs würfeln“ würfelt für alle Gegner ohne Wert.
+- **Alt+→ / Alt+←** = nächster / vorheriger Zug.
+- TP, Zustände (mit Regelkarte per Klick), Konzentrationsprüfung, Todesrettungswürfe, legendäre Aktionen und Reaktion werden mitgeführt.
+- „Spielern zeigen“ → Reihenfolge in der Spieleransicht, ohne Gegner-TP.
+
+**Kampfkarte** (Seitenleiste „Kampfkarte“ oder Alt+K bei Szene mit Battlemap):
+- Figuren aus „Nicht auf der Karte“ auf die Karte ziehen; Ziehen zeigt die Strecke (jedes Feld 1,5 m, auch diagonal).
+- **M** Lineal, **B** Wirkungsbereich (Kegel, Kugel, Linie …, zeigt Betroffene), **N** Nebel aufdecken, **Strg+Z** Bewegung zurück.
+- „Spielern zeigen“ – Spieler sehen die Karte live, aber keine TP und keine verborgenen Figuren.
+- Schadenswürfe aus dem Würfelfeld lassen sich direkt auf eine Figur anwenden.
+
+## 8. Spieleransicht
+
+Zwei Wege, den Spielern etwas zu zeigen:
+
+- **F9** schaltet das eigene Fenster zwischen DM- und Spieleransicht um (z. B. zweiter Bildschirm gespiegelt).
+- **Präsentationsfenster** (Seitenleiste) öffnet ein zweites Fenster nur für die Spieler – das ziehst du auf den Fernseher/Beamer und arbeitest im ersten weiter.
+
+Gezeigt wird, was du freigibst: Vorlesetext, Porträt, Handout, Karte mit Nebel, Kampfkarte, Initiative, Quests. **Alt+B** = Schwarzbild. DM-Daten (Geheimnisse, Notizen, Stat-Blöcke, TP der Gegner) kommen dort technisch nie an.
+
+## 9. Regeln, Würfeln, Zufallstabellen, Musik
+
+- **Regeln (Alt+R):** SRD 5.2.1 auf Deutsch und Englisch – Zustände, Aktionen, Zauber, Ausrüstung, Kreaturen, Klassen, Spezies, Talente. Präfixe filtern (z. B. `z: liegend` für Zustände, `zb: feuer` für Zauber). Regeln anpinnen für den Spieltisch; eigene **Hausregeln** pro Kampagne.
+- **Würfeln (Alt+W):** `2W6+3`, `1d20+5`, `4W6kh3`, Vorteil/Nachteil. In jedem Stat-Block sind Angriffsbonus und Schaden anklickbar (Krit bei 20).
+- **Zufallstabellen:** eigene Tabellen (eine Zeile pro Eintrag, Gewicht mit „3×“ vorne). Würfeln per Klick, Ergebnis „Als Schnellnotiz“.
+- **Musik (Alt+M):** eigene Tracks in `%APPDATA%\DM-Assistent\musik\<Stimmung>\`. Alt+1…9 wechselt die Stimmung, Alt+0 blendet aus, Alt+. nächster Titel, Alt+↑/↓ Lautstärke.
+
+## 10. Nach der Sitzung
+
+- Am Spieltisch **„Sitzung abschließen“** → Zusammenfassung schreiben, gespielte Szenen und Quests werden festgehalten, ein Backup entsteht.
+- Begegnungen und Haltungen nachtragen, offene Fäden schließen.
+- Zum Teilen oder Archivieren: Übersicht → **Kampagne exportieren** (ZIP mit Bildern, JSON oder Markdown). Import einer ZIP stellt eine Kampagne komplett wieder her.
+
+## 11. Tastenkürzel
+
+| Kürzel | Wirkung | Wo |
+|---|---|---|
+| Strg+K | Alles durchsuchen und hinspringen | überall |
+| Alt+N | Neuen Eintrag anlegen | in Listen |
+| Alt+I | Begegnung schnell erfassen | überall |
+| Alt+R | Regelsuche | überall |
+| Alt+W | Würfelfeld | überall |
+| Alt+K | Kampf beginnen / Spieltisch ↔ Kampfkarte | Spieltisch, Kampfkarte |
+| Alt+→ / Alt+← | Nächster / vorheriger Zug | Initiative-Tracker |
+| F9 | Spieleransicht an/aus | überall |
+| Alt+B | Schwarzbild für die Spieler | überall |
+| Alt+M | Musik Start/Pause | überall |
+| Alt+1…9 / Alt+0 | Stimmung wählen / Musik aus | überall |
+| Alt+. / Alt+↑ / Alt+↓ | Nächster Titel / lauter / leiser | überall |
+| V / P / A | Verschieben / Pin setzen / Aufdecken | Karte |
+| M / B / N | Lineal / Wirkungsbereich / Nebel aufdecken | Kampfkarte |
+| Pfeiltasten (Umschalt) | Figur 1 (2) Felder bewegen | Kampfkarte |
+| Strg+Z | Letzte Bewegung zurück | Kampfkarte |
+| Entf | Gewählten Wirkungsbereich löschen | Kampfkarte |
+| Enter / Umschalt+Enter | Schaden / Heilung | TP-Feld am Spieltisch |
+| Esc | Abbrechen, Auswahl aufheben | überall |
+
+## 12. Häufige Fragen
+
+**Wo kommen neue Monster rein?** Als JSON-Datei in den Monster-Ordner (Vorlagen → Bibliothek → „Ordner öffnen“), dann „Neu einlesen“. Das Format steht in der `LIESMICH.txt` dort. Die Sammlung bleibt nur auf deinem Rechner.
+
+**Ein Gegner fehlt mitten im Kampf?** Im Tracker unter „Teilnehmer hinzufügen“ den Namen tippen – auch ohne Treffer kannst du ihn mit Enter als freien Namen anlegen und TP/RK von Hand eintragen.
+
+**Die Spieler sehen den Kampf nicht?** Im Tracker bzw. auf der Kampfkarte „Spielern zeigen“ einschalten. Ohne Freigabe bleibt die Spieleransicht schwarz – das ist gewollt.
+
+**Ich habe etwas gelöscht.** Sofort „Rückgängig“ in der Meldung klicken. Später: Gelöschtes ist nur in den Papierkorb verschoben und noch in der Datenbank – eine Wiederherstellungs-Ansicht gibt es noch nicht (Claude kann das nachrüsten). Im Notfall liegt in `%APPDATA%\DM-Assistent\backups` eine ältere Datenbank.
+
+**Ich will eine neue Funktion.** Neue Claude-Session starten und sagen: „Lies `docs/HANDOVER.md` und setze … um.“
