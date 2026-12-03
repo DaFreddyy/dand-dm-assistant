@@ -14,6 +14,7 @@ import lava from '@/assets/mapkit/terrain/lava.webp'
 import moss from '@/assets/mapkit/terrain/moss.webp'
 import mud from '@/assets/mapkit/terrain/mud.webp'
 import road from '@/assets/mapkit/terrain/road.webp'
+import rockWall from '@/assets/mapkit/terrain/rock_wall.webp'
 import rubble from '@/assets/mapkit/terrain/rubble.webp'
 import sand from '@/assets/mapkit/terrain/sand.webp'
 import snow from '@/assets/mapkit/terrain/snow.webp'
@@ -79,6 +80,7 @@ export const TERRAINS: TerrainDef[] = [
   { id: 'water_shallow', label: 'Flaches Wasser', category: 'wasser', texture: waterShallow, color: '#4a8a92', difficult: true },
   { id: 'water_deep', label: 'Tiefes Wasser', category: 'wasser', texture: waterDeep, color: '#1c4266', swim: true },
   { id: 'lava', label: 'Lava', category: 'besonders', texture: lava, color: '#a8401a', hazard: 'Feuerschaden' },
+  { id: 'rock_wall', label: 'Massiver Fels', category: 'besonders', texture: rockWall, color: '#34302c', blocksMove: true, blocksSight: true },
   { id: 'chasm', label: 'Abgrund', category: 'besonders', texture: chasm, color: '#0e0d10', blocksMove: true, hazard: 'Sturz' },
 ]
 

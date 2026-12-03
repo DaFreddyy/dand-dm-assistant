@@ -431,6 +431,20 @@ def road() -> np.ndarray:
     return speckle(r, rgb, 0.2, 0.2)
 
 
+def rock_wall() -> np.ndarray:
+    """Massiver Fels (Höhlen- und Dungeonwände, nicht betretbar): dunkel, grob, kantig."""
+    r = rng(32)
+    d1, d2, idx = voronoi(r, 0, grid_points(r, 5, 0.9))
+    edge = d2 - d1
+    tone = r.random(idx.max() + 1)[idx] * 0.2
+    base = fractal(r, 30, 5) * 0.5 + tone + 0.2
+    rgb = colorize(base, [(0, (28, 26, 24)), (0.5, (52, 48, 44)), (1, (78, 72, 64))])
+    rgb = shade(rgb, relief(fractal(r, 5, 4), 3.5))
+    cracks = np.clip(1 - edge / 2.2, 0, 1)
+    rgb = blend(rgb, np.full_like(rgb, 14), cracks * 0.9)
+    return speckle(r, rgb, 0.12, 0.08)
+
+
 TEXTURES = {
     "stone_floor": stone_floor,
     "tiles": tiles,
@@ -453,6 +467,7 @@ TEXTURES = {
     "chasm": chasm,
     "forest_floor": forest_floor,
     "road": road,
+    "rock_wall": rock_wall,
 }
 
 
