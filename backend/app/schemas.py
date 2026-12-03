@@ -140,6 +140,162 @@ class PCSkillIO(_Orm):
     proficiency: Proficiency = "proficient"
 
 
+# ---------------------------------------------------------------- Charakterbogen (Regeln 2024)
+
+Ability = Literal["str", "dex", "con", "int", "wis", "cha"]
+DamageType = Literal[
+    "acid",
+    "bludgeoning",
+    "cold",
+    "fire",
+    "force",
+    "lightning",
+    "necrotic",
+    "piercing",
+    "poison",
+    "psychic",
+    "radiant",
+    "slashing",
+    "thunder",
+]
+SheetId = Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")
+Short = Field(default=None, max_length=200)
+
+
+_Score = int  # eigener Name: die Felder heißen str/int und würden die Typen überdecken
+
+
+class SheetAbilities(BaseModel):
+    str: _Score = Field(default=10, ge=1, le=30)
+    dex: _Score = Field(default=10, ge=1, le=30)
+    con: _Score = Field(default=10, ge=1, le=30)
+    int: _Score = Field(default=10, ge=1, le=30)
+    wis: _Score = Field(default=10, ge=1, le=30)
+    cha: _Score = Field(default=10, ge=1, le=30)
+
+
+class SheetArmor(BaseModel):
+    name: str | None = Short
+    kind: Literal["none", "light", "medium", "heavy"] = "none"
+    base: int = Field(default=10, ge=0, le=30)
+    bonus: int = Field(default=0, ge=-10, le=10)  # magisch (+1 …)
+    rule_id: str | None = Short
+
+
+class SheetWeapon(BaseModel):
+    id: str = SheetId
+    name: str = Field(min_length=1, max_length=200)
+    # finesse = höherer Wert aus STÄ und GES
+    ability: Literal["str", "dex", "finesse", "int", "wis", "cha"] = "str"
+    proficient: bool = True
+    bonus: int = Field(default=0, ge=-10, le=10)  # magisch / sonstiger Angriffsbonus
+    damage: str | None = Field(default=None, max_length=50)  # „1W8“
+    damage_type: DamageType | None = None
+    extra_damage: str | None = Field(default=None, max_length=100)  # „+1W6 Feuer“
+    add_modifier: bool = True  # Attributsmodifikator zum Schaden
+    range: str | None = Short
+    properties: list[str] = Field(default=[], max_length=12)
+    rule_id: str | None = Short
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+AreaShapeLit = Literal["cone", "sphere", "line", "cube", "cylinder"]
+
+
+class SheetArea(BaseModel):
+    shape: AreaShapeLit
+    size_m: float = Field(gt=0, le=300)
+
+
+class SheetSpell(BaseModel):
+    id: str = SheetId
+    name: str = Field(min_length=1, max_length=200)
+    level: int = Field(default=0, ge=0, le=9)
+    prepared: bool = True
+    kind: Literal["attack", "save", "heal", "utility"] = "utility"
+    save_ability: Ability | None = None
+    damage: str | None = Field(default=None, max_length=50)
+    damage_type: DamageType | None = None
+    half_on_save: bool = False
+    concentration: bool = False
+    ritual: bool = False
+    area: SheetArea | None = None
+    range: str | None = Short
+    rule_id: str | None = Short
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+class SheetResource(BaseModel):
+    id: str = SheetId
+    name: str = Field(min_length=1, max_length=200)
+    max: int = Field(default=1, ge=0, le=99)
+    used: int = Field(default=0, ge=0, le=99)
+    recharge: Literal["short", "long", "none"] = "long"
+
+
+class SheetSlot(BaseModel):
+    max: int = Field(default=0, ge=0, le=9)
+    used: int = Field(default=0, ge=0, le=9)
+
+
+class SheetPact(BaseModel):
+    level: int = Field(default=1, ge=1, le=5)
+    max: int = Field(default=0, ge=0, le=4)
+    used: int = Field(default=0, ge=0, le=4)
+
+
+class SheetItem(BaseModel):
+    id: str = SheetId
+    name: str = Field(min_length=1, max_length=200)
+    qty: int = Field(default=1, ge=0, le=99999)
+    notes: str | None = Short
+
+
+class SheetCurrency(BaseModel):
+    pm: int = Field(default=0, ge=0)
+    gm: int = Field(default=0, ge=0)
+    em: int = Field(default=0, ge=0)
+    sm: int = Field(default=0, ge=0)
+    km: int = Field(default=0, ge=0)
+
+
+class CharacterSheet(BaseModel):
+    """Charakterbogen eines SC. Berechnete Werte (RK, Angriffe, SG …) stehen nicht hier,
+    sondern entstehen im Frontend (`lib/character.ts`)."""
+
+    version: Literal[1] = 1
+    abilities: SheetAbilities = SheetAbilities()
+    save_proficiencies: list[Ability] = Field(default=[], max_length=6)
+    skills: dict[str, Literal["half", "proficient", "expertise"]] = Field(default={}, max_length=40)
+    armor: SheetArmor = SheetArmor()
+    shield: bool = False
+    ac_formula: Literal["armor", "barbarian", "monk", "natural"] = "armor"
+    ac_bonus: int = Field(default=0, ge=-10, le=20)
+    ac_override: int | None = Field(default=None, ge=0, le=50)
+    hit_die: Literal["W6", "W8", "W10", "W12"] | None = None
+    hit_dice_used: int = Field(default=0, ge=0, le=20)
+    speed_m: float | None = Field(default=None, ge=0, le=300)
+    initiative_extra: int = Field(default=0, ge=-10, le=20)
+    spell_ability: Ability | None = None
+    spell_bonus: int = Field(default=0, ge=-10, le=10)
+    slots: list[SheetSlot] = Field(default=[], max_length=9)
+    pact: SheetPact | None = None
+    weapons: list[SheetWeapon] = Field(default=[], max_length=40)
+    spells: list[SheetSpell] = Field(default=[], max_length=300)
+    resources: list[SheetResource] = Field(default=[], max_length=40)
+    items: list[SheetItem] = Field(default=[], max_length=300)
+    currency: SheetCurrency = SheetCurrency()
+    resistances: list[DamageType] = Field(default=[], max_length=13)
+    immunities: list[DamageType] = Field(default=[], max_length=13)
+    vulnerabilities: list[DamageType] = Field(default=[], max_length=13)
+    condition_immunities: list[str] = Field(default=[], max_length=20)
+    features: str | None = Field(default=None, max_length=50000)
+    proficiencies_text: str | None = Field(default=None, max_length=5000)
+    languages: str | None = Field(default=None, max_length=1000)
+    inspiration: bool = False
+    exhaustion: int = Field(default=0, ge=0, le=6)
+
+
 class PCFields(BaseModel):
     player_name: str | None = None
     character_class: str | None = None
@@ -169,6 +325,7 @@ class PCFields(BaseModel):
     bonds: str | None = None
     dm_notes: str | None = None
     is_active: bool = True
+    sheet: CharacterSheet | None = None
     skills: list[PCSkillIO] = []
 
 

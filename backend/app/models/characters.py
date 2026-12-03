@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
@@ -73,6 +73,9 @@ class PC(TimestampMixin, Base):
     bonds: Mapped[str | None] = mapped_column(Text)
     dm_notes: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(default=True)
+    # Charakterbogen (JSON, Format in schemas.CharacterSheet); RK, Initiative, Rettungswürfe,
+    # passive Werte und Fertigkeiten werden daraus im Frontend berechnet und mitgespeichert
+    sheet: Mapped[dict | None] = mapped_column(JSON)
 
     skills: Mapped[list["PCSkill"]] = relationship(
         cascade="all, delete-orphan", order_by="PCSkill.skill_key", lazy="selectin"

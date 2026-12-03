@@ -1076,10 +1076,32 @@ export interface paths {
         put?: never;
         /**
          * Long Rest
-         * @description Lange Rast (Regeln 2024) für die anwesenden SC: TP voll, temporäre TP weg.
-         *     Erschöpfung, Zauberplätze und Trefferwürfel verwaltet die App nicht.
+         * @description Lange Rast (Regeln 2024) für die anwesenden SC: TP voll, temporäre TP weg; mit
+         *     Charakterbogen außerdem alle Zauberplätze, Ressourcen und Trefferwürfel zurück und
+         *     Erschöpfung −1.
          */
         post: operations["long_rest_api_sessions__session_id__long_rest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{session_id}/short-rest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Short Rest
+         * @description Kurze Rast für die anwesenden SC: Paktmagie-Plätze und Ressourcen „kurze Rast“ zurück.
+         *     Trefferwürfel geben die Spieler selbst aus (am Bogen).
+         */
+        post: operations["short_rest_api_sessions__session_id__short_rest_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2578,6 +2600,161 @@ export interface components {
             description?: string | null;
             /** Ingame Calendar */
             ingame_calendar?: string | null;
+        };
+        /**
+         * CharacterSheet
+         * @description Charakterbogen eines SC. Berechnete Werte (RK, Angriffe, SG …) stehen nicht hier,
+         *     sondern entstehen im Frontend (`lib/character.ts`).
+         */
+        CharacterSheet: {
+            /**
+             * Version
+             * @default 1
+             * @constant
+             */
+            version?: 1;
+            /**
+             * @default {
+             *       "str": 10,
+             *       "dex": 10,
+             *       "con": 10,
+             *       "int": 10,
+             *       "wis": 10,
+             *       "cha": 10
+             *     }
+             */
+            abilities?: components["schemas"]["SheetAbilities"];
+            /**
+             * Save Proficiencies
+             * @default []
+             */
+            save_proficiencies?: ("str" | "dex" | "con" | "int" | "wis" | "cha")[];
+            /**
+             * Skills
+             * @default {}
+             */
+            skills?: {
+                [key: string]: "half" | "proficient" | "expertise";
+            };
+            /**
+             * @default {
+             *       "kind": "none",
+             *       "base": 10,
+             *       "bonus": 0
+             *     }
+             */
+            armor?: components["schemas"]["SheetArmor"];
+            /**
+             * Shield
+             * @default false
+             */
+            shield?: boolean;
+            /**
+             * Ac Formula
+             * @default armor
+             * @enum {string}
+             */
+            ac_formula?: "armor" | "barbarian" | "monk" | "natural";
+            /**
+             * Ac Bonus
+             * @default 0
+             */
+            ac_bonus?: number;
+            /** Ac Override */
+            ac_override?: number | null;
+            /** Hit Die */
+            hit_die?: ("W6" | "W8" | "W10" | "W12") | null;
+            /**
+             * Hit Dice Used
+             * @default 0
+             */
+            hit_dice_used?: number;
+            /** Speed M */
+            speed_m?: number | null;
+            /**
+             * Initiative Extra
+             * @default 0
+             */
+            initiative_extra?: number;
+            /** Spell Ability */
+            spell_ability?: ("str" | "dex" | "con" | "int" | "wis" | "cha") | null;
+            /**
+             * Spell Bonus
+             * @default 0
+             */
+            spell_bonus?: number;
+            /**
+             * Slots
+             * @default []
+             */
+            slots?: components["schemas"]["SheetSlot"][];
+            pact?: components["schemas"]["SheetPact"] | null;
+            /**
+             * Weapons
+             * @default []
+             */
+            weapons?: components["schemas"]["SheetWeapon"][];
+            /**
+             * Spells
+             * @default []
+             */
+            spells?: components["schemas"]["SheetSpell"][];
+            /**
+             * Resources
+             * @default []
+             */
+            resources?: components["schemas"]["SheetResource"][];
+            /**
+             * Items
+             * @default []
+             */
+            items?: components["schemas"]["SheetItem"][];
+            /**
+             * @default {
+             *       "pm": 0,
+             *       "gm": 0,
+             *       "em": 0,
+             *       "sm": 0,
+             *       "km": 0
+             *     }
+             */
+            currency?: components["schemas"]["SheetCurrency"];
+            /**
+             * Resistances
+             * @default []
+             */
+            resistances?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[];
+            /**
+             * Immunities
+             * @default []
+             */
+            immunities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[];
+            /**
+             * Vulnerabilities
+             * @default []
+             */
+            vulnerabilities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[];
+            /**
+             * Condition Immunities
+             * @default []
+             */
+            condition_immunities?: string[];
+            /** Features */
+            features?: string | null;
+            /** Proficiencies Text */
+            proficiencies_text?: string | null;
+            /** Languages */
+            languages?: string | null;
+            /**
+             * Inspiration
+             * @default false
+             */
+            inspiration?: boolean;
+            /**
+             * Exhaustion
+             * @default 0
+             */
+            exhaustion?: number;
         };
         /** CombatAreaFields */
         CombatAreaFields: {
@@ -4177,6 +4354,7 @@ export interface components {
              * @default true
              */
             is_active?: boolean;
+            sheet?: components["schemas"]["CharacterSheet"] | null;
             /**
              * Skills
              * @default []
@@ -4266,6 +4444,7 @@ export interface components {
              * @default true
              */
             is_active?: boolean;
+            sheet?: components["schemas"]["CharacterSheet"] | null;
             /**
              * Skills
              * @default []
@@ -4345,6 +4524,7 @@ export interface components {
             dm_notes?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+            sheet?: components["schemas"]["CharacterSheet"] | null;
             /** Skills */
             skills?: components["schemas"]["PCSkillIO"][] | null;
             /** Name */
@@ -5159,6 +5339,264 @@ export interface components {
             pc_ids?: number[] | null;
             /** Number */
             number?: number | null;
+        };
+        /** SheetAbilities */
+        SheetAbilities: {
+            /**
+             * Str
+             * @default 10
+             */
+            str?: number;
+            /**
+             * Dex
+             * @default 10
+             */
+            dex?: number;
+            /**
+             * Con
+             * @default 10
+             */
+            con?: number;
+            /**
+             * Int
+             * @default 10
+             */
+            int?: number;
+            /**
+             * Wis
+             * @default 10
+             */
+            wis?: number;
+            /**
+             * Cha
+             * @default 10
+             */
+            cha?: number;
+        };
+        /** SheetArea */
+        SheetArea: {
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "cone" | "sphere" | "line" | "cube" | "cylinder";
+            /** Size M */
+            size_m: number;
+        };
+        /** SheetArmor */
+        SheetArmor: {
+            /** Name */
+            name?: string | null;
+            /**
+             * Kind
+             * @default none
+             * @enum {string}
+             */
+            kind?: "none" | "light" | "medium" | "heavy";
+            /**
+             * Base
+             * @default 10
+             */
+            base?: number;
+            /**
+             * Bonus
+             * @default 0
+             */
+            bonus?: number;
+            /** Rule Id */
+            rule_id?: string | null;
+        };
+        /** SheetCurrency */
+        SheetCurrency: {
+            /**
+             * Pm
+             * @default 0
+             */
+            pm?: number;
+            /**
+             * Gm
+             * @default 0
+             */
+            gm?: number;
+            /**
+             * Em
+             * @default 0
+             */
+            em?: number;
+            /**
+             * Sm
+             * @default 0
+             */
+            sm?: number;
+            /**
+             * Km
+             * @default 0
+             */
+            km?: number;
+        };
+        /** SheetItem */
+        SheetItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Qty
+             * @default 1
+             */
+            qty?: number;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** SheetPact */
+        SheetPact: {
+            /**
+             * Level
+             * @default 1
+             */
+            level?: number;
+            /**
+             * Max
+             * @default 0
+             */
+            max?: number;
+            /**
+             * Used
+             * @default 0
+             */
+            used?: number;
+        };
+        /** SheetResource */
+        SheetResource: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Max
+             * @default 1
+             */
+            max?: number;
+            /**
+             * Used
+             * @default 0
+             */
+            used?: number;
+            /**
+             * Recharge
+             * @default long
+             * @enum {string}
+             */
+            recharge?: "short" | "long" | "none";
+        };
+        /** SheetSlot */
+        SheetSlot: {
+            /**
+             * Max
+             * @default 0
+             */
+            max?: number;
+            /**
+             * Used
+             * @default 0
+             */
+            used?: number;
+        };
+        /** SheetSpell */
+        SheetSpell: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Level
+             * @default 0
+             */
+            level?: number;
+            /**
+             * Prepared
+             * @default true
+             */
+            prepared?: boolean;
+            /**
+             * Kind
+             * @default utility
+             * @enum {string}
+             */
+            kind?: "attack" | "save" | "heal" | "utility";
+            /** Save Ability */
+            save_ability?: ("str" | "dex" | "con" | "int" | "wis" | "cha") | null;
+            /** Damage */
+            damage?: string | null;
+            /** Damage Type */
+            damage_type?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder") | null;
+            /**
+             * Half On Save
+             * @default false
+             */
+            half_on_save?: boolean;
+            /**
+             * Concentration
+             * @default false
+             */
+            concentration?: boolean;
+            /**
+             * Ritual
+             * @default false
+             */
+            ritual?: boolean;
+            area?: components["schemas"]["SheetArea"] | null;
+            /** Range */
+            range?: string | null;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** SheetWeapon */
+        SheetWeapon: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Ability
+             * @default str
+             * @enum {string}
+             */
+            ability?: "str" | "dex" | "finesse" | "int" | "wis" | "cha";
+            /**
+             * Proficient
+             * @default true
+             */
+            proficient?: boolean;
+            /**
+             * Bonus
+             * @default 0
+             */
+            bonus?: number;
+            /** Damage */
+            damage?: string | null;
+            /** Damage Type */
+            damage_type?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder") | null;
+            /** Extra Damage */
+            extra_damage?: string | null;
+            /**
+             * Add Modifier
+             * @default true
+             */
+            add_modifier?: boolean;
+            /** Range */
+            range?: string | null;
+            /**
+             * Properties
+             * @default []
+             */
+            properties?: string[];
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Notes */
+            notes?: string | null;
         };
         /** StampIn */
         StampIn: {
@@ -8873,6 +9311,37 @@ export interface operations {
         };
     };
     long_rest_api_sessions__session_id__long_rest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LongRestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    short_rest_api_sessions__session_id__short_rest_post: {
         parameters: {
             query?: never;
             header?: never;
