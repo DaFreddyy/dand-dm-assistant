@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  BoxSelect,
   BrickWall,
   Copy,
   DoorOpen,
@@ -16,6 +17,7 @@ import {
   RotateCw,
   Scaling,
   Search,
+  Stamp,
   Square,
   SquareDashed,
   Swords,
@@ -27,7 +29,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, unwrap } from '@/api/client'
-import { type LayoutIO, useDuplicateMap, useMapLayout } from '@/api/mapkit'
+import { type Layout, type LayoutIO, useCreateStamp, useDeleteStamp, useDuplicateMap, useMapLayout, useMapStamps, useRestoreStamp } from '@/api/mapkit'
 import { type GameMap, useMap, useUpdateMap } from '@/api/world'
 import { BuilderCanvas, type BuilderCanvasHandle, type BuilderTool } from '@/components/mapkit/BuilderCanvas'
 import { Button, Input, Kbd, Label, Modal } from '@/components/ui'
@@ -46,7 +48,10 @@ import {
 } from '@/lib/mapkit/catalog'
 import {
   MAX_CELLS,
+  type Region,
+  clearRegion,
   duplicateObjects,
+  extractRegion,
   removeLabels,
   removeObjects,
   removeWalls,
@@ -56,6 +61,9 @@ import {
   updateObjects,
 } from '@/lib/mapkit/edit'
 import { OBJECT_ART } from '@/lib/mapkit/objectArt'
+import { BUILTIN_STAMPS } from '@/lib/mapkit/stamps'
+import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
+import { useApp } from '@/stores/app'
 import { cn } from '@/lib/utils'
 import { useToasts } from '@/stores/toast'
 
@@ -72,6 +80,8 @@ const TOOLS: { key: BuilderTool; label: string; key_: string; icon: typeof Hand;
   { key: 'object', label: 'Gegenstand', key_: 'G', icon: SquareDashed, hint: 'Klicken = platzieren · Q/E = drehen' },
   { key: 'label', label: 'Text', key_: 'T', icon: Type, hint: 'Beschriftung setzen (standardmäßig nur für dich)' },
   { key: 'erase', label: 'Radierer', key_: 'X', icon: Eraser, hint: 'Wand an der Kante, sonst Text, Gegenstand, Untergrund entfernen' },
+  { key: 'region', label: 'Ausschnitt', key_: 'A', icon: BoxSelect, hint: 'Rechteck ziehen · Strg+C kopieren, Strg+X ausschneiden, Entf leeren, als Baustein speichern' },
+  { key: 'stamp', label: 'Baustein', key_: 'B', icon: Stamp, hint: 'Baustein wählen und auf die Karte klicken · Strg+V setzt die Zwischenablage' },
 ]
 
 function isTyping(target: EventTarget | null) {
@@ -107,6 +117,18 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
   const [selection, setSelection] = useState<Set<string>>(new Set())
   const [resizeOpen, setResizeOpen] = useState(false)
   const labelInput = useRef<HTMLInputElement>(null)
+  const [region, setRegion] = useState<Region | null>(null)
+  const [clipboard, setClipboard] = useState<Layout | null>(null)
+  const [stamp, setStamp] = useState<{ key: string; layout: Layout } | null>(null)
+
+  function copyRegion(cut = false) {
+    if (!region) return
+    const part = extractRegion(layout, region)
+    setClipboard(part)
+    setStamp({ key: 'clipboard', layout: part })
+    if (cut) apply((l) => clearRegion(l, region))
+    toast(cut ? 'Ausgeschnitten – mit dem Baustein-Werkzeug (B) einsetzen' : 'Kopiert – mit dem Baustein-Werkzeug (B) einsetzen')
+  }
 
   const objects = layout.data.objects ?? []
   const labels = layout.data.labels ?? []
@@ -126,7 +148,7 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
   }
 
   // Tastatur
-  const state = { tool, selection, selObjects, brushSize }
+  const state = { tool, selection, selObjects, brushSize, region, clipboard }
   const stateRef = useRef(state)
   useEffect(() => {
     stateRef.current = state
@@ -144,18 +166,26 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
           apply(() => r.layout)
           setSelection(r.ids)
         } else if (k === 's') void editor.save()
-        else return
+        else if ((k === 'c' || k === 'x') && s.region) copyRegion(k === 'x')
+        else if (k === 'v' && s.clipboard) {
+          setStamp({ key: 'clipboard', layout: s.clipboard })
+          setTool('stamp')
+        } else return
         e.preventDefault()
         return
       }
       if (e.altKey) return
       if (k === 'delete' || k === 'backspace') {
         e.preventDefault()
-        deleteSelection()
+        if (s.tool === 'region' && s.region) {
+          const r = s.region
+          apply((l) => clearRegion(l, r))
+        } else deleteSelection()
         return
       }
       if (k === 'escape') {
         setSelection(new Set())
+        setRegion(null)
         setTool('select')
         return
       }
@@ -279,6 +309,9 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
             beginStroke={editor.beginStroke}
             endStroke={editor.endStroke}
             onLabelCreated={() => requestAnimationFrame(() => labelInput.current?.select())}
+            region={region}
+            onRegion={setRegion}
+            stamp={stamp?.layout ?? null}
           />
           <div className="pointer-events-none absolute bottom-2 left-1/2 max-w-[70%] -translate-x-1/2 rounded bg-black/70 px-3 py-1 text-center text-xs text-white" data-testid="tool-hint">
             <b>{activeTool.label}</b> · {activeTool.hint}
@@ -343,6 +376,16 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
               Klicke einen Gegenstand, eine Wand oder eine Beschriftung an. <Kbd>Entf</Kbd> löscht, <Kbd>Q</Kbd>/<Kbd>E</Kbd> dreht, <Kbd>Strg D</Kbd> verdoppelt.
             </p>
           )}
+          {tool === 'region' && (
+            <RegionPanel
+              region={region}
+              onCopy={() => copyRegion(false)}
+              onCut={() => copyRegion(true)}
+              onClear={() => region && apply((l) => clearRegion(l, region))}
+              extract={() => (region ? extractRegion(layout, region) : null)}
+            />
+          )}
+          {tool === 'stamp' && <StampPalette value={stamp?.key ?? null} clipboard={clipboard} onChange={setStamp} />}
           {tool === 'erase' && <p className="text-xs text-muted">Nah an einer Kante entfernt der Radierer die Wand, sonst Text, Gegenstand und zuletzt den Untergrund.</p>}
         </aside>
       </div>
@@ -596,5 +639,130 @@ function ResizeDialog({ open, onClose, cols, rows, onApply }: { open: boolean; o
         </div>
       </div>
     </Modal>
+  )
+}
+
+function MiniLayout({ layout, className }: { layout: Layout; className?: string }) {
+  return (
+    <svg viewBox={`0 0 ${layout.cols * 70} ${layout.rows * 70}`} className={cn('rounded border border-black/30 bg-[rgb(46,44,41)]', className)} aria-hidden>
+      <LayoutLayer layout={layout} cell={70} dm />
+    </svg>
+  )
+}
+
+function RegionPanel({ region, onCopy, onCut, onClear, extract }: { region: Region | null; onCopy: () => void; onCut: () => void; onClear: () => void; extract: () => Layout | null }) {
+  const cid = useApp((s) => s.campaignId)
+  const create = useCreateStamp()
+  const toast = useToasts((s) => s.show)
+  const [name, setName] = useState('')
+  const [global, setGlobal] = useState(true)
+  if (!region) return <p className="text-xs text-muted">Ziehe ein Rechteck über den Bereich, den du kopieren oder als Baustein speichern willst.</p>
+  const w = region.c2 - region.c1 + 1
+  const h = region.r2 - region.r1 + 1
+  const tooBig = w > 40 || h > 40
+  return (
+    <section className="space-y-3 rounded-lg border border-sky-500/40 p-3 text-sm">
+      <h3 className="font-semibold">
+        Ausschnitt {w} × {h} Felder
+      </h3>
+      <div className="flex flex-wrap gap-1">
+        <Button size="sm" onClick={onCopy} title="Strg+C">
+          Kopieren
+        </Button>
+        <Button size="sm" onClick={onCut} title="Strg+X">
+          Ausschneiden
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onClear} title="Entf">
+          <Trash2 className="size-4" /> Leeren
+        </Button>
+      </div>
+      <form
+        className="space-y-2 border-t border-border pt-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const part = extract()
+          if (!part || tooBig) return
+          create.mutate(
+            { name: name.trim() || 'Baustein', campaign_id: global ? null : cid, cols: part.cols, rows: part.rows, data: part.data },
+            {
+              onSuccess: (st) => {
+                toast(`Baustein „${st.name}“ gespeichert`)
+                setName('')
+              },
+              onError: (err) => toast(err.message),
+            },
+          )
+        }}
+      >
+        <Label htmlFor="stamp-name">Als Baustein speichern</Label>
+        <Input id="stamp-name" placeholder="z. B. Wachposten" value={name} maxLength={200} onChange={(e) => setName(e.target.value)} />
+        <label className="flex items-center gap-2 text-xs">
+          <input type="checkbox" checked={global} onChange={(e) => setGlobal(e.target.checked)} />
+          in allen Kampagnen verfügbar
+        </label>
+        <Button type="submit" size="sm" variant="primary" disabled={tooBig || create.isPending}>
+          <Stamp className="size-4" /> Speichern
+        </Button>
+        {tooBig && <p className="text-xs text-red-700 dark:text-red-400">Bausteine dürfen höchstens 40 × 40 Felder groß sein.</p>}
+      </form>
+    </section>
+  )
+}
+
+function StampPalette({ value, clipboard, onChange }: { value: string | null; clipboard: Layout | null; onChange: (s: { key: string; layout: Layout } | null) => void }) {
+  const cid = useApp((s) => s.campaignId)
+  const { data: saved = [] } = useMapStamps(cid)
+  const remove = useDeleteStamp()
+  const restore = useRestoreStamp()
+  const toast = useToasts((s) => s.show)
+  const item = (key: string, name: string, layout: Layout, extra?: ReactNode) => (
+    <div key={key} className={cn('flex items-center gap-2 rounded-md p-1', value === key ? 'bg-accent/20 ring-2 ring-accent' : 'hover:bg-panel-2')}>
+      <button className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm" onClick={() => onChange({ key, layout })} aria-pressed={value === key}>
+        <MiniLayout layout={layout} className="h-10 w-14 shrink-0" />
+        <span className="min-w-0">
+          <span className="block truncate">{name}</span>
+          <span className="text-[10px] text-muted">
+            {layout.cols} × {layout.rows}
+          </span>
+        </span>
+      </button>
+      {extra}
+    </div>
+  )
+  return (
+    <div className="space-y-3">
+      {clipboard && (
+        <section>
+          <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Zwischenablage</h4>
+          {item('clipboard', 'Kopierter Ausschnitt', clipboard)}
+        </section>
+      )}
+      <section>
+        <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Eigene Bausteine</h4>
+        {saved.length === 0 && <p className="text-xs text-muted">Noch keine – mit dem Ausschnitt-Werkzeug (A) einen Bereich wählen und speichern.</p>}
+        {saved.map((st) =>
+          item(
+            `saved-${st.id}`,
+            `${st.name}${st.campaign_id ? '' : ' ·  alle'}`,
+            { cols: st.cols, rows: st.rows, data: st.data },
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={`Baustein ${st.name} löschen`}
+              onClick={() =>
+                remove.mutate(st.id, { onSuccess: () => toast(`Baustein „${st.name}“ gelöscht`, { label: 'Rückgängig', run: () => restore.mutate(st.id) }) })
+              }
+            >
+              <Trash2 className="size-4" />
+            </Button>,
+          ),
+        )}
+      </section>
+      <section>
+        <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Mitgeliefert</h4>
+        {BUILTIN_STAMPS.map((b) => item(`builtin-${b.key}`, b.name, b.layout))}
+      </section>
+      <p className="text-xs text-muted">Leere Felder eines Bausteins lassen den Untergrund darunter stehen.</p>
+    </div>
   )
 }

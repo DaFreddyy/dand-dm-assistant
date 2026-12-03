@@ -13,6 +13,7 @@ from app.models import (
     MapLayout,
     MapPin,
     MapReveal,
+    MapStamp,
     Media,
 )
 from app.models.base import utcnow
@@ -20,6 +21,7 @@ from app.models.world import BUILT_CELL_PX
 from app.routers.campaigns import get_campaign_or_404
 from app.schemas import (
     BuiltMapCreate,
+    LayoutData,
     LayoutIO,
     LocationCreate,
     LocationOut,
@@ -29,6 +31,9 @@ from app.schemas import (
     MapPinIO,
     MapUpdate,
     RevealIO,
+    StampIn,
+    StampOut,
+    StampUpdate,
 )
 from app.services import crud, map_layout
 
@@ -274,6 +279,70 @@ def duplicate_map(map_id: int, session: Session = Depends(get_session)) -> GameM
     session.add(copy)
     session.commit()
     return copy
+
+
+# ------------------------------------------------------------------ Bausteine
+
+
+def _stamp_out(stamp: MapStamp) -> StampOut:
+    return StampOut(
+        id=stamp.id,
+        name=stamp.name,
+        campaign_id=stamp.campaign_id,
+        cols=stamp.cols,
+        rows=stamp.rows,
+        data=LayoutData.model_validate_json(stamp.data),
+    )
+
+
+@router.get("/api/map-stamps", response_model=list[StampOut])
+def list_stamps(
+    campaign_id: int | None = None, session: Session = Depends(get_session)
+) -> list[StampOut]:
+    """Bausteine für alle Kampagnen plus die der angegebenen Kampagne."""
+    owner = MapStamp.campaign_id.is_(None)
+    if campaign_id is not None:
+        owner = owner | (MapStamp.campaign_id == campaign_id)
+    stmt = select(MapStamp).where(owner, MapStamp.deleted_at.is_(None))
+    return [_stamp_out(s) for s in session.scalars(stmt.order_by(func.lower(MapStamp.name)))]
+
+
+@router.post("/api/map-stamps", response_model=StampOut, status_code=status.HTTP_201_CREATED)
+def create_stamp(body: StampIn, session: Session = Depends(get_session)) -> StampOut:
+    if body.campaign_id is not None:
+        get_campaign_or_404(body.campaign_id, session)
+    stamp = MapStamp(
+        campaign_id=body.campaign_id,
+        name=body.name,
+        cols=body.cols,
+        rows=body.rows,
+        data=map_layout.dump(body.data),
+    )
+    session.add(stamp)
+    session.commit()
+    return _stamp_out(stamp)
+
+
+@router.patch("/api/map-stamps/{stamp_id}", response_model=StampOut)
+def update_stamp(
+    stamp_id: int, body: StampUpdate, session: Session = Depends(get_session)
+) -> StampOut:
+    stamp = crud.get_or_404(session, MapStamp, stamp_id)
+    crud.apply(stamp, crud.patch_values(body, {"name"}))
+    session.commit()
+    return _stamp_out(stamp)
+
+
+@router.delete("/api/map-stamps/{stamp_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_stamp(stamp_id: int, session: Session = Depends(get_session)) -> None:
+    crud.soft_delete(session, crud.get_or_404(session, MapStamp, stamp_id))
+
+
+@router.post("/api/map-stamps/{stamp_id}/restore", response_model=StampOut)
+def restore_stamp(stamp_id: int, session: Session = Depends(get_session)) -> StampOut:
+    stamp = crud.get_or_404(session, MapStamp, stamp_id, deleted=True)
+    crud.restore(session, stamp)
+    return _stamp_out(stamp)
 
 
 @router.delete("/api/maps/{map_id}", status_code=status.HTTP_204_NO_CONTENT)

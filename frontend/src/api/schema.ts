@@ -661,6 +661,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/map-stamps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Stamps
+         * @description Bausteine für alle Kampagnen plus die der angegebenen Kampagne.
+         */
+        get: operations["list_stamps_api_map_stamps_get"];
+        put?: never;
+        /** Create Stamp */
+        post: operations["create_stamp_api_map_stamps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/map-stamps/{stamp_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Stamp */
+        delete: operations["delete_stamp_api_map_stamps__stamp_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Stamp */
+        patch: operations["update_stamp_api_map_stamps__stamp_id__patch"];
+        trace?: never;
+    };
+    "/api/map-stamps/{stamp_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Stamp */
+        post: operations["restore_stamp_api_map_stamps__stamp_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/{map_id}/restore": {
         parameters: {
             query?: never;
@@ -5104,6 +5160,37 @@ export interface components {
             /** Number */
             number?: number | null;
         };
+        /** StampIn */
+        StampIn: {
+            /** Name */
+            name: string;
+            /** Campaign Id */
+            campaign_id?: number | null;
+            /** Cols */
+            cols: number;
+            /** Rows */
+            rows: number;
+            data: components["schemas"]["LayoutData"];
+        };
+        /** StampOut */
+        StampOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Campaign Id */
+            campaign_id: number | null;
+            /** Cols */
+            cols: number;
+            /** Rows */
+            rows: number;
+            data: components["schemas"]["LayoutData"];
+        };
+        /** StampUpdate */
+        StampUpdate: {
+            /** Name */
+            name?: string | null;
+        };
         /** StatTemplateCreate */
         StatTemplateCreate: {
             /** Creature Type */
@@ -7572,6 +7659,165 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_stamps_api_map_stamps_get: {
+        parameters: {
+            query?: {
+                campaign_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StampOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_stamp_api_map_stamps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StampIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StampOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_stamp_api_map_stamps__stamp_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stamp_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_stamp_api_map_stamps__stamp_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stamp_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StampUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StampOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_stamp_api_map_stamps__stamp_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stamp_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StampOut"];
                 };
             };
             /** @description Validation Error */

@@ -13,6 +13,9 @@ import {
   eraseAt,
   floodFill,
   labelAt,
+  normRegion,
+  pasteRegion,
+  type Region,
   moveObjects,
   objectAt,
   paintCells,
@@ -24,7 +27,7 @@ import {
 import { cn } from '@/lib/utils'
 import { LayoutLayer } from './LayoutLayer'
 
-export type BuilderTool = 'select' | 'brush' | 'rect' | 'fill' | 'room' | 'wall' | 'door' | 'object' | 'label' | 'erase'
+export type BuilderTool = 'select' | 'brush' | 'rect' | 'fill' | 'room' | 'wall' | 'door' | 'object' | 'label' | 'erase' | 'region' | 'stamp'
 
 export type BuilderCanvasHandle = { fit: () => void; zoom: (factor: number) => void }
 
@@ -34,6 +37,7 @@ type Gesture =
   | { kind: 'paint'; pointerId: number }
   | { kind: 'erase'; pointerId: number }
   | { kind: 'rect'; pointerId: number; from: Cell; to: Cell; room: boolean }
+  | { kind: 'region'; pointerId: number; from: Cell; to: Cell }
   | { kind: 'wall'; pointerId: number; from: Point; to: Point }
   | { kind: 'move'; pointerId: number; base: Layout; ids: Set<string>; start: Cell; delta: Cell }
 
@@ -56,11 +60,16 @@ type Props = {
   endStroke: () => void
   /** nach dem Anlegen einer Beschriftung (Text im Seitenfeld bearbeiten) */
   onLabelCreated?: (id: string) => void
+  /** gewählter Ausschnitt (Werkzeug Ausschnitt) */
+  region?: Region | null
+  onRegion?: (r: Region | null) => void
+  /** einzusetzender Baustein (Werkzeug Baustein) */
+  stamp?: Layout | null
 }
 
 /** Zeichenfläche des Kartenbaus: Pan/Zoom, Werkzeuge, Vorschau. */
 export const BuilderCanvas = forwardRef<BuilderCanvasHandle, Props>(function BuilderCanvas(props, ref) {
-  const { layout, cell, tool, brushSize, terrain, wallKind, objectType, objectRot, selection, onSelect, apply, beginStroke, endStroke, onLabelCreated } = props
+  const { layout, cell, tool, brushSize, terrain, wallKind, objectType, objectRot, selection, onSelect, apply, beginStroke, endStroke, onLabelCreated, region, onRegion, stamp } = props
   const boxRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 })
   const [gesture, setGesture] = useState<Gesture | null>(null)
@@ -200,6 +209,18 @@ export const BuilderCanvas = forwardRef<BuilderCanvasHandle, Props>(function Bui
         onSelect(new Set([r.id]))
         return
       }
+      case 'region': {
+        const from = clampCell(c)
+        setGesture({ kind: 'region', pointerId: e.pointerId, from, to: from })
+        onRegion?.(normRegion(from, from))
+        return capture()
+      }
+      case 'stamp': {
+        if (!stamp) return
+        const at = { col: Math.round(p.x - stamp.cols / 2), row: Math.round(p.y - stamp.rows / 2) }
+        apply((l) => pasteRegion(l, stamp, at))
+        return
+      }
       case 'label': {
         if (!inMap) return
         const r = addLabel(layout, c, 'Beschriftung')
@@ -238,6 +259,14 @@ export const BuilderCanvas = forwardRef<BuilderCanvasHandle, Props>(function Bui
       case 'wall': {
         const to = nearestPoint(p)
         if (to.x !== g.to.x || to.y !== g.to.y) setGesture({ ...g, to })
+        return
+      }
+      case 'region': {
+        const to = clampCell(c)
+        if (to.col !== g.to.col || to.row !== g.to.row) {
+          setGesture({ ...g, to })
+          onRegion?.(normRegion(g.from, to))
+        }
         return
       }
       case 'move': {
@@ -303,6 +332,14 @@ export const BuilderCanvas = forwardRef<BuilderCanvasHandle, Props>(function Bui
         preview = <line x1={x1 * cell} y1={y1 * cell} x2={x2 * cell} y2={y2 * cell} stroke="rgb(250,204,21)" strokeWidth={cell * 0.24} strokeLinecap="round" opacity={0.7} />
       }
     }
+  } else if (hover && tool === 'stamp' && stamp) {
+    const at = { col: Math.round(hover.x - stamp.cols / 2), row: Math.round(hover.y - stamp.rows / 2) }
+    preview = (
+      <g opacity={0.65} transform={`translate(${at.col * cell} ${at.row * cell})`}>
+        <LayoutLayer layout={stamp} cell={cell} dm />
+        <rect width={stamp.cols * cell} height={stamp.rows * cell} fill="none" stroke="rgb(250,204,21)" strokeWidth={cell / 20} strokeDasharray={`${cell / 6} ${cell / 10}`} />
+      </g>
+    )
   } else if (hover && hc && tool === 'object' && objectType) {
     const o = objectOrigin(hover)
     const { w, h } = objectSize()
@@ -349,6 +386,20 @@ export const BuilderCanvas = forwardRef<BuilderCanvasHandle, Props>(function Bui
           <rect width={width} height={height} fill="url(#builder-empty)" />
           <LayoutLayer layout={layout} cell={cell} dm selected={selection} />
           <rect width={width} height={height} fill="url(#builder-grid)" stroke="rgba(255,255,255,0.45)" strokeWidth={cell / 30} pointerEvents="none" />
+          {region && (tool === 'region' || tool === 'select') && (
+            <rect
+              x={region.c1 * cell}
+              y={region.r1 * cell}
+              width={(region.c2 - region.c1 + 1) * cell}
+              height={(region.r2 - region.r1 + 1) * cell}
+              fill="rgba(56,189,248,0.12)"
+              stroke="rgb(56,189,248)"
+              strokeWidth={cell / 18}
+              strokeDasharray={`${cell / 6} ${cell / 10}`}
+              pointerEvents="none"
+              data-testid="region"
+            />
+          )}
           <g pointerEvents="none">{preview}</g>
         </g>
       </svg>

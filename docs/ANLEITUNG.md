@@ -66,6 +66,10 @@ Karten → **„Karte bauen“** → Name, Größe und Start-Untergrund wählen 
 
 Gegenstände nachträglich mit **Auswahl (V)** anklicken und ziehen; rechts lassen sie sich drehen, entfernen, **verbergen** (z. B. Falle) und mit einer Notiz versehen. **Radierer (X)**: an einer Kante die Wand, sonst Text, Gegenstand, Untergrund. **Strg+Z / Strg+Y** jederzeit. Verschieben: Leertaste oder rechte Maustaste ziehen, Mausrad zoomt.
 
+**Schnell eine Karte für den Kampf:** „Schnellkarte“ (in Karten, auf der Kampfkarte oder in der Szene neben der Kartenauswahl) → Art (Taverne, Dungeon, Höhle, Wald, Feld, Dorf, Stadt, Burg), Größe und Dichte wählen, **R** würfelt neu, übernehmen. Auf der Kampfkarte danach „Alle platzieren“.
+
+**Bausteine:** **A** (Ausschnitt) Rechteck ziehen → Strg+C / Strg+X / Entf oder rechts „Als Baustein speichern“. **B** (Baustein) wählen und klicken – auch die mitgelieferten (Lagerfeuer, Marktstand, Altarraum …). **Strg+V** setzt die Zwischenablage.
+
 Fertige Karte einer Szene zuordnen – beim Kampfbeginn liegt sie auf der Kampfkarte, rechts die Initiative. Mit **„Kopieren“** wird eine Karte zur Vorlage für die nächste Taverne.
 
 ## 4. Gegner vorbereiten
@@ -173,6 +177,9 @@ Gezeigt wird, was du freigibst: Vorlesetext, Porträt, Handout, Karte mit Nebel,
 | Q / E | Gegenstand links / rechts drehen | Kartenbau |
 | Strg+Z / Strg+Y | Rückgängig / Wiederholen | Kartenbau |
 | Strg+D / Entf | Auswahl verdoppeln / löschen | Kartenbau |
+| A / B | Ausschnitt / Baustein | Kartenbau |
+| Strg+C / Strg+X / Strg+V | Ausschnitt kopieren / ausschneiden / einsetzen | Kartenbau |
+| R | Neu würfeln | Schnellkarte |
 | Leertaste + Ziehen | Karte verschieben | Kartenbau |
 | Esc | Abbrechen, Auswahl aufheben | überall |
 

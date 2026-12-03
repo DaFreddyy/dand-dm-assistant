@@ -1,4 +1,4 @@
-import { ChevronRight, LayoutTemplate, MonitorUp, NotebookPen, Plus, Trash2 } from 'lucide-react'
+import { ChevronRight, Dices, LayoutTemplate, MonitorUp, NotebookPen, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
@@ -23,6 +23,7 @@ import { EncounterPanel } from '@/components/EncounterPanel'
 import { EnemyPicker } from '@/components/EnemyPicker'
 import { EntityHeader } from '@/components/EntityHeader'
 import { LocationSelect } from '@/components/LocationSelect'
+import { QuickMapDialog } from '@/components/mapkit/QuickMapDialog'
 import { Portrait } from '@/components/Portrait'
 import { RewardsEditor } from '@/components/RewardsEditor'
 import { RichTextField } from '@/components/RichText'
@@ -61,6 +62,7 @@ function SceneEditor({ scene }: { scene: Scene }) {
   const openCapture = useCapture((s) => s.openCapture)
   const toast = useToasts((s) => s.show)
   const { draft, set, state } = useEntityDraft<Scene>(scene, (p) => update.mutateAsync(p as ScenePatch))
+  const [quickMap, setQuickMap] = useState(false)
   useTab(draft.title)
 
   const npcById = new Map(npcs.map((n) => [n.id, n]))
@@ -115,7 +117,22 @@ function SceneEditor({ scene }: { scene: Scene }) {
           <LocationSelect id="sc-loc" value={draft.location_id} onChange={(v) => set('location_id', v)} />
         </div>
         <div>
-          <Label htmlFor="sc-map">Karte / Battlemap</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="sc-map">Karte / Battlemap</Label>
+            <button type="button" onClick={() => setQuickMap(true)} className="mb-1 inline-flex items-center gap-1 text-xs text-accent hover:underline" title="Karte per Zufall erzeugen (Taverne, Dungeon, Höhle, Wald …)">
+              <Dices className="size-3.5" /> Schnellkarte
+            </button>
+          </div>
+          <QuickMapDialog
+            open={quickMap}
+            onClose={() => setQuickMap(false)}
+            presetLocation={draft.location_id ?? null}
+            confirmLabel="Für diese Szene übernehmen"
+            onCreated={(m) => {
+              set('map_id', m.id)
+              toast(`„${m.name}“ ist jetzt die Karte der Szene`)
+            }}
+          />
           <select id="sc-map" className={selectClass} value={draft.map_id ?? ''} onChange={(e) => set('map_id', e.target.value ? Number(e.target.value) : null)}>
             <option value="">– keine –</option>
             {maps.map((m) => (

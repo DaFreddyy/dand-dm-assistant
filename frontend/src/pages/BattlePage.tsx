@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useMapLayout } from '@/api/mapkit'
 import { useLayoutSaver } from '@/hooks/useLayoutSaver'
-import { Hammer, CloudFog, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
+import { Hammer, CloudFog, Dices, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { type Combat, type Combatant, useCombat, useCombatActions } from '@/api/combat'
@@ -12,6 +12,7 @@ import { useCombatNotices } from '@/stores/combatNotices'
 import { useDice } from '@/stores/dice'
 import { useMap, useMapEditing, useMaps, useUpdateMap } from '@/api/world'
 import { PresentButton } from '@/components/PresentButton'
+import { QuickMapDialog } from '@/components/mapkit/QuickMapDialog'
 import { BattleMap } from '@/components/battle/BattleMap'
 import { InitiativeTracker } from '@/components/InitiativeTracker'
 import { Portrait } from '@/components/Portrait'
@@ -52,6 +53,8 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
   const actions = useCombatActions(cid, combat.id)
   const { data: maps = [] } = useMaps(cid)
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [quickMap, setQuickMap] = useState(false)
+  const showToast = useToasts((s) => s.show)
   const selected = combat.combatants.find((c) => c.id === selectedId) ?? null
   const setTargets = useDice((s) => s.setTargets)
 
@@ -106,6 +109,15 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
               </option>
             ))}
           </select>
+          <Button size="sm" onClick={() => setQuickMap(true)} title="Karte per Zufall erzeugen und gleich verwenden">
+            <Dices className="size-4" /> Schnellkarte
+          </Button>
+          <QuickMapDialog
+            open={quickMap}
+            onClose={() => setQuickMap(false)}
+            confirmLabel="Für den Kampf übernehmen"
+            onCreated={(m) => actions.patch.mutate({ map_id: m.id }, { onSuccess: () => showToast(`Kampf auf „${m.name}“ – Figuren mit „Alle platzieren“ aufstellen`) })}
+          />
           <PresentButton
             body={{ mode: 'battle', campaign_id: cid }}
             label="Spielern zeigen"
@@ -123,7 +135,10 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
           ) : (
             <Hint>
               <MapIcon className="mx-auto size-8" />
-              <p>Wähle oben eine Karte. Battlemaps lädst du unter „Karten“ hoch und hinterlegst sie an der Szene.</p>
+              <p>Wähle oben eine Karte. Battlemaps lädst du unter „Karten“ hoch oder baust sie selbst und hinterlegst sie an der Szene.</p>
+              <Button className="mt-3" onClick={() => setQuickMap(true)}>
+                <Dices className="size-4" /> Schnellkarte erzeugen
+              </Button>
             </Hint>
           )}
         </div>

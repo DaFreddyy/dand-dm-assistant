@@ -177,3 +177,24 @@ class MapLayout(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
+
+
+class MapStamp(TimestampMixin, Base):
+    """Baustein für den Kartenbau: wiederverwendbarer Ausschnitt (Layout-JSON wie `MapLayout.data`).
+
+    `campaign_id` NULL = in allen Kampagnen verfügbar.
+    """
+
+    __tablename__ = "map_stamps"
+    __table_args__ = (
+        CheckConstraint("cols BETWEEN 1 AND 40 AND rows BETWEEN 1 AND 40", name="size"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int | None] = mapped_column(
+        ForeignKey("campaigns.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(200))
+    cols: Mapped[int] = mapped_column(Integer)
+    rows: Mapped[int] = mapped_column(Integer)
+    data: Mapped[str] = mapped_column(Text)

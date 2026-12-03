@@ -1,9 +1,9 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-03 · Branch `feature/kartenbau-regeln` (PR offen) · Version **0.21.0** (Kartenbau Phase B); 0.20.0 (Phase A) ist gemergt.
+Stand: 2026-12-03 · Branch `feature/kartenbau-schnellkarten` (PR offen) · Version **0.22.0** (Kartenbau Phase C); 0.20.0 und 0.21.0 sind gemergt.
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
-**Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Kartenbau Phasen A und B sind umgesetzt (0.20.0, 0.21.0).** Nächste Aufgabe: **Kartenbau Phase C** (Schnellkarten-Generatoren, Bausteine, „Schnellkarte“ aus Kampf/Szene) nach `docs/PLAN-KARTENBAU.md` – Fragen dort in §8 sind geklärt. Danach: „Angriffe und Zauber mit Zielauswahl“ (dort §8a).
+**Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Kartenbau Phasen A–C sind umgesetzt (0.20.0–0.22.0).** Nächste Aufgabe: **„Angriffe und Zauber mit Zielauswahl“** (`docs/PLAN-KARTENBAU.md` §8a – vorher mit Fred klären). Kartenbau Phase D nur auf Wunsch nach `docs/PLAN-KARTENBAU.md` – Fragen dort in §8 sind geklärt. Danach: „Angriffe und Zauber mit Zielauswahl“ (dort §8a).
 
 ### So startet eine neue Session
 1. `CLAUDE.md`, diese Datei und – für das betroffene Gebiet – `docs/ARCHITEKTUR.md` und `docs/ANLEITUNG.md` lesen.
@@ -71,6 +71,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Monster-Bibliothek | Lokaler JSON-Ordner (Standard `%APPDATA%\DM-Assistent\monster\`, änderbar) für alle Kampagnen, Abschnitt „Bibliothek“ unter Vorlagen; „Als Vorlage“/„Als Gegner“ kopiert in die Kampagne (mit Fred geklärt: Kopie statt Verweis) | 0.17.0 |
 | Monster-Bibliothek Format 2 | Familien mit Fließtext/Tabellen/Zitaten/Hort, erweiterter Stat-Block, Bilder als Porträt, Filter, Strg+K | 0.18.0 |
 | Gegner-Suche über alle Quellen | Ein Suchfeld in Szene und Tracker für Kampagne, Vorlagen, Bibliothek und SRD; Fehlendes wird automatisch angelegt | 0.19.0 |
+| Kartenbau Phase C | Schnellkarten (8 Arten, Vorschau, Neu würfeln) aus Kartenliste, Kampfkarte und Szene; Bausteine (Ausschnitt kopieren/speichern, 8 mitgelieferte) | 0.22.0 |
 | Kartenbau Phase B | Weg/Bewegungskosten mit schwierigem Gelände, Warnungen, Deckung, Türen per Klick, Gelände-Werkzeug (G) auf der Kampfkarte | 0.21.0 |
 | Kartenbau Phase A | Karten aus Untergründen, Wänden, Türen, Gegenständen bauen; Editor mit Rückgängig/Autosave; Kampfkarte und Spieleransicht | 0.20.0 |
 | **Holz-Design** | Themen „Taverne“ (dunkel, Standard) und „Pergament“ (hell), Holz nur auf Rahmenflächen, Messing-Akzent, Cinzel/Alegreya lokal (OFL), WCAG AA per `pnpm check:contrast`, Fokus-Ringe; alle Oberflächen inkl. Kampfkarte, Würfelfeld, Zufallstabellen. Von Fred abgenommen | gemergt mit PR #8, Release 0.16.0 |
@@ -84,8 +85,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 - Soft Delete ist da, aber es gibt keine Papierkorb-Ansicht zum späteren Wiederherstellen (nur „Rückgängig“ direkt nach dem Löschen).
 
 ### Als Nächstes geplant
-- **Kartenbau Phase C** (Generatoren: Gebäude/Taverne, Wald/Feld, Dungeon, Höhle, Stadt/Dorf/Burg mit Hof; Bausteine; „Schnellkarte“ aus Kampf und Szene): `docs/PLAN-KARTENBAU.md`.
-- Danach **Angriffe und Zauber mit Zielauswahl** (Ziele im Tracker und auf der Karte, Fred trägt Würfelwerte ein, App zeigt Bonus und benötigtes Ergebnis und rechnet Schaden): `docs/PLAN-KARTENBAU.md` §8a.
+- **Als Nächstes: Angriffe und Zauber mit Zielauswahl** (Ziele im Tracker und auf der Karte, Fred trägt Würfelwerte ein, App zeigt Bonus und benötigtes Ergebnis und rechnet Schaden): `docs/PLAN-KARTENBAU.md` §8a. SC haben noch keine gespeicherten Angriffe/Zauber.
+- Kartenbau Phase D nur auf Wunsch: Layout über Bildkarten, PNG-Export, eigener Asset-Ordner, Sichtlinien/dynamischer Nebel, Stockwerke, Deckung durch Figuren.
 
 ### Ideen für später (nur auf Freds Wunsch)
 - Monster-Bibliothek in der Regelsuche (Alt+R) anzeigen; „Aus Bibliothek aktualisieren“ für schon kopierte Vorlagen.
@@ -153,8 +154,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 165 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 366 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 167 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 451 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 

@@ -1,4 +1,4 @@
-import { Copy, EyeOff, Hammer, Hand, ImagePlus, Loader2, Map as MapIcon, MapPin as PinIcon, MonitorUp, Square, Trash2, Undo2 } from 'lucide-react'
+import { Copy, Dices, EyeOff, Hammer, Hand, ImagePlus, Loader2, Map as MapIcon, MapPin as PinIcon, MonitorUp, Square, Trash2, Undo2 } from 'lucide-react'
 import { type DragEvent, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { uploadMedia, useNpcs } from '@/api/entities'
@@ -23,6 +23,7 @@ import { NumberField, TextField, Toggle } from '@/components/fields'
 import { LocationSelect } from '@/components/LocationSelect'
 import { MapThumb } from '@/components/mapkit/MapThumb'
 import { NewBuiltMapDialog } from '@/components/mapkit/NewBuiltMapDialog'
+import { QuickMapDialog } from '@/components/mapkit/QuickMapDialog'
 import { EmptyState, ListLayout } from '@/components/ListLayout'
 import { type MapTool, MapViewer } from '@/components/MapViewer'
 import { RichTextField } from '@/components/RichText'
@@ -47,6 +48,8 @@ export function MapListPage() {
   const presetLocation = Number(params.get('ort')) || null
   const [uploadOpen, setUploadOpen] = useState(presetLocation !== null)
   const [buildOpen, setBuildOpen] = useState(false)
+  const [quickOpen, setQuickOpen] = useState(false)
+  const navigate = useNavigate()
   const [q, setQ] = useState('')
   const locationName = new Map(locations.map((l) => [l.id, l.name]))
   useHotkey('alt+n', () => setUploadOpen(true))
@@ -62,9 +65,15 @@ export function MapListPage() {
       onCreate={() => setUploadOpen(true)}
       createLabel="Karte"
       filters={
-        <Button onClick={() => setBuildOpen(true)} title="Karte aus Untergründen, Wänden und Gegenständen bauen">
-          <Hammer className="size-4" /> Karte bauen
-        </Button>
+        <>
+          <Button onClick={() => setQuickOpen(true)} title="Taverne, Dungeon, Höhle, Wald, Feld, Dorf, Stadt oder Burg per Zufall erzeugen">
+            <Dices className="size-4" /> Schnellkarte
+          </Button>
+          <Button onClick={() => setBuildOpen(true)} title="Karte aus Untergründen, Wänden und Gegenständen bauen">
+            <Hammer className="size-4" /> Karte bauen
+          </Button>
+          <QuickMapDialog open={quickOpen} onClose={() => setQuickOpen(false)} presetLocation={presetLocation} confirmLabel="Anlegen und bearbeiten" onCreated={(m) => navigate(`/karten/${m.id}/bauen`)} />
+        </>
       }
       empty={
         <>

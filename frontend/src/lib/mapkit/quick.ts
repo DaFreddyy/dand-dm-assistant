@@ -10,13 +10,15 @@ export const DEFAULT_TERRAIN_DRAFT: TerrainDraft = { mode: 'object', object: 'ro
 
 /**
  * Türen auf der Kampfkarte per Klick: zu ↔ offen; verschlossene Türen und entdeckte
- * Geheimtüren gehen auf. Andere Wandarten bleiben unverändert (null).
+ * Geheimtüren gehen auf, Fallgitter werden hochgezogen. Andere Wandarten bleiben unverändert (null).
  */
 export function toggledDoor(kind: WallKind | undefined): WallKind | null {
   switch (kind) {
     case 'door':
     case 'door_locked':
     case 'secret_door':
+      return 'door_open'
+    case 'portcullis':
       return 'door_open'
     case 'door_open':
       return 'door'
@@ -30,4 +32,5 @@ export const DOOR_TOAST: Partial<Record<WallKind, string>> = {
   door_open: 'Tür geschlossen',
   door_locked: 'Verschlossene Tür geöffnet',
   secret_door: 'Geheimtür entdeckt und geöffnet',
+  portcullis: 'Fallgitter hochgezogen',
 }
