@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-02 · DM-Assistent `main` nach PR „Monster-Bibliothek“ · Version in `backend/pyproject.toml`: **0.18.0** (Release `v0.18.0` entsteht automatisch nach dem Merge).
+Stand: 2026-12-02 · DM-Assistent `main` nach PR „Monster-Bibliothek“ · Version in `backend/pyproject.toml`: **0.19.0** (Release `v0.19.0` entsteht automatisch nach dem Merge).
 Diese Datei ist der Einstieg für eine neue Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`.
 
 **Kurz:** Alle geplanten Aufgaben sind fertig und auf `main`: Phase 0–5, Updates per Knopf, Kampfoberfläche mit Battlemap, Würfeln und Kampfregeln, Komfort am Tisch, das **Holz-Design** (von Fred abgenommen, Release 0.16.0) und die **Monster-Bibliothek** (0.17.0).
@@ -55,6 +55,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Komfort am Tisch | Kurze/lange Rast, öffentlicher NPC-Name überall gleich, Zufallstabellen, Backup in eigenen Ordner | 0.13.0–0.15.0, PR #24–#26 |
 | Monster-Bibliothek | Lokaler JSON-Ordner (Standard `%APPDATA%\DM-Assistent\monster\`, änderbar) für alle Kampagnen, Abschnitt „Bibliothek“ unter Vorlagen; „Als Vorlage“/„Als Gegner“ kopiert in die Kampagne (mit Fred geklärt: Kopie statt Verweis) | 0.17.0 |
 | Monster-Bibliothek Format 2 | Familien mit Fließtext/Tabellen/Zitaten/Hort, erweiterter Stat-Block, Bilder als Porträt, Filter, Strg+K | 0.18.0 |
+| Gegner-Suche über alle Quellen | Ein Suchfeld in Szene und Tracker für Kampagne, Vorlagen, Bibliothek und SRD; Fehlendes wird automatisch angelegt | 0.19.0 |
 | **Holz-Design** | Themen „Taverne“ (dunkel, Standard) und „Pergament“ (hell), Holz nur auf Rahmenflächen, Messing-Akzent, Cinzel/Alegreya lokal (OFL), WCAG AA per `pnpm check:contrast`, Fokus-Ringe; alle Oberflächen inkl. Kampfkarte, Würfelfeld, Zufallstabellen. Von Fred abgenommen | gemergt mit PR #8, Release 0.16.0 |
 
 Umsetzungsdetails stehen in `docs/ARCHITEKTUR.md` (§3 Design, §5 Roadmap/Abweichungen) und im README. Screenshots: `docs/screenshots/holz-design/` (vorher/nachher) und `docs/screenshots/holz-neu-*`.
@@ -64,12 +65,12 @@ Umsetzungsdetails stehen in `docs/ARCHITEKTUR.md` (§3 Design, §5 Roadmap/Abwei
 - Falls Fred die Holzmaserung zu stark/schwach findet: Deckkraft in `frontend/src/assets/wood-grain-*.svg` (`feColorMatrix`, letzte Zeile), Holzfarben über `--wood*` in `frontend/src/index.css`; danach `pnpm check:contrast`.
 
 ### Monster-Sammlung umwandeln (Freds Wunsch, läuft im Chat)
-**Stand 2026-12-03:** 367 Fotos (Monsterbuch S. 10–373 inkl. Anhang Tiere) liegen in der Cloud-Session; Pakete 1–13 sind umgewandelt, 14–19 folgen. Format: Familiendateien laut LIESMICH/README (Fließtext, Tabellen usw. ausdrücklich gewünscht). Ergebnis geht als ZIP an Fred, nie ins Repo. Achtung Nutzungslimit: nie mehr als 3 Bild-Helfer parallel.
+**Stand 2026-12-03:** Erledigt – alle 367 Fotos umgewandelt, zusammengeführt (343 Familien, 503 Monster, 413 mit Bild) und als ZIP mit PRUEFLISTE.md an Fred geschickt. Format: Familiendateien laut LIESMICH/README (Fließtext, Tabellen usw. ausdrücklich gewünscht). Ergebnis geht als ZIP an Fred, nie ins Repo. Achtung Nutzungslimit: nie mehr als 3 Bild-Helfer parallel.
 
 Fred hat eine große eigene Monster-Sammlung. Ablauf: Fred schickt Fotos/Text/PDF in einer Session, Claude liest die Werte aus und liefert **JSON-Dateien im Bibliotheksformat** (README „Monster-Bibliothek“, Beispiel `LIESMICH.txt` im Ordner) per Datei-Versand zurück. **Nie ins Repo committen** (Material aus gekauften Büchern, Repo ist öffentlich). Nur Werte und kurze eigene Beschreibungen, keine Buchtexte abschreiben. Pro Monster eine Datei oder je Thema eine Datei mit `{"monsters": [...]}`; Dateinamen ohne Sonderzeichen. Vorher mit `StatTemplateCreate` bzw. einem kurzen Python-Check gegen `app/services/monster_library.scan` prüfen.
 
 ### Ideen für später (nur auf Freds Wunsch)
-- Monster-Bibliothek in der Regelsuche (Alt+R/Strg+K) anzeigen; „Aus Bibliothek aktualisieren“ für schon kopierte Vorlagen; Bibliotheks-Monster direkt in Szenen ziehen.
+- Monster-Bibliothek in der Regelsuche (Alt+R) anzeigen; „Aus Bibliothek aktualisieren“ für schon kopierte Vorlagen; Bibliotheks-Monster direkt in Szenen ziehen.
 - Vorlagen direkt im Tracker hinzufügen, Zustand pro einzelnem Gegner statt pro Gruppe.
 - Musikwechsel bei Kampfbeginn, freier Vorlesetext im Sitzungsmodus, Tags als Listenfilter.
 - Trefferwürfel-Verwaltung für die kurze Rast (bisher nur Hinweis) – vorher mit Fred klären.
@@ -129,7 +130,7 @@ Fred hat eine große eigene Monster-Sammlung. Ablauf: Fred schickt Fotos/Text/PD
 
 ```bash
 cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 156 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 317 Tests (inkl. Kontrastprüfung)
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 323 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 
