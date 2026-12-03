@@ -1,10 +1,15 @@
-import { CloudSun, Crosshair, Flame, Grid3x3, Maximize, Minus, Plus, Ruler, Undo2 } from 'lucide-react'
-import { type DragEvent, type PointerEvent, type ReactNode, type WheelEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { CloudSun, Crosshair, Flame, Grid3x3, Maximize, Minus, Mountain, Plus, Ruler, Undo2 } from 'lucide-react'
+import { type DragEvent, type PointerEvent, type ReactNode, type WheelEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { mediaUrl } from '@/api/client'
 import type { Combat, CombatArea, CombatAreaIn, Combatant } from '@/api/combat'
 import type { Layout } from '@/api/mapkit'
 import type { GameMap } from '@/api/world'
 import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
+import { addObject, addWall, edgeAt, eraseAt, paintCells, setWallKind, snapLine, wallMap } from '@/lib/mapkit/edit'
+import { DEFAULT_TERRAIN_DRAFT, DOOR_TOAST, type TerrainDraft, toggledDoor } from '@/lib/mapkit/quick'
+import { COVER_LABEL, coverBetween, findPath, footprintCost, moveRules } from '@/lib/mapkit/rules'
+import { OBJECT_BY_ID } from '@/lib/mapkit/catalog'
+import { TerrainTools } from './TerrainTools'
 import { Button, Kbd } from '@/components/ui'
 import {
   type Cell,
@@ -45,7 +50,10 @@ type Drag = { id: number; start: Cell; cell: Cell; pointerId: number; moved: boo
 type Pan = { pointerId: number; startX: number; startY: number; view: View }
 type Measure = { from: Cell; to: Cell; pointerId: number }
 type KeyMove = { id: number; start: Cell }
-type Tool = 'select' | 'ruler' | 'area' | 'reveal'
+type Tool = 'select' | 'ruler' | 'area' | 'reveal' | 'terrain'
+type HistoryEntry = { id: number; from: Cell | null } | { layout: Layout }
+type Point = { x: number; y: number }
+type TerrainGesture = { kind: 'paint'; pointerId: number } | { kind: 'wall'; pointerId: number; from: Point; to: Point }
 type AreaDraft = { shape: AreaShape; size_m: number; width_m: number; color: string; label: string; hidden: boolean }
 type Placing = { origin_x: number; origin_y: number; direction: number; pointerId: number }
 type RevealDrag = { from: Cell; to: Cell; pointerId: number }
@@ -81,6 +89,7 @@ export function BattleMap({
   onAreaDelete,
   onReveal,
   layout,
+  onLayoutChange,
 }: {
   combat: Combat
   map: GameMap
@@ -96,6 +105,8 @@ export function BattleMap({
   onAreaDelete?: (area: CombatArea) => void
   /** Rechteck aufdecken (normierte Bildkoordinaten 0..1) */
   onReveal?: (rect: RevealRect) => void
+  /** gebaute Karte ändern (Tür öffnen, Gelände); message = kurze Rückmeldung */
+  onLayoutChange?: (next: Layout, message?: string) => void
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 })
@@ -111,7 +122,12 @@ export function BattleMap({
   const [hover, setHover] = useState<Cell | null>(null)
   const [showGrid, setShowGrid] = useState(true)
   const [keyMove, setKeyMove] = useState<KeyMove | null>(null)
-  const [history, setHistory] = useState<{ id: number; from: Cell | null }[]>([])
+  const [history, setHistory] = useState<HistoryEntry[]>([])
+  const [terrainDraft, setTerrainDraft] = useState<TerrainDraft>(DEFAULT_TERRAIN_DRAFT)
+  const [terrainGesture, setTerrainGesture] = useState<TerrainGesture | null>(null)
+  const [hoverPoint, setHoverPoint] = useState<Point | null>(null)
+  const rules = useMemo(() => (layout ? moveRules(layout) : null), [layout])
+  const canEditLayout = !!layout && !!onLayoutChange
   const width = map.width ?? 1
   const height = map.height ?? 1
   const tokens = combat.combatants
@@ -124,6 +140,14 @@ export function BattleMap({
     setMeasure(null)
     setPlacing(null)
     setRevealDrag(null)
+    setTerrainGesture(null)
+  }
+
+  /** Kartenänderung mit Eintrag im Verlauf (Strg+Z) */
+  function changeLayout(next: Layout, message?: string, record = true) {
+    if (!layout || !onLayoutChange || next === layout) return
+    if (record) setHistory((h) => [...h.slice(-49), { layout }])
+    onLayoutChange(next, message)
   }
 
   function gridUnits(p: { x: number; y: number }) {
@@ -209,7 +233,8 @@ export function BattleMap({
     const last = history.at(-1)
     if (!last) return
     setHistory((h) => h.slice(0, -1))
-    onMove(last.id, last.from)
+    if ('layout' in last) onLayoutChange?.(last.layout, 'Kartenänderung zurückgenommen')
+    else onMove(last.id, last.from)
     setKeyMove(null)
   }
 
@@ -220,6 +245,34 @@ export function BattleMap({
 
   function onBackgroundDown(e: PointerEvent<SVGSVGElement>) {
     const p = toImage(e.clientX, e.clientY)
+    if (e.button === 0 && tool === 'terrain' && layout) {
+      const g = gridUnits(p)
+      const c = { col: Math.floor(g.x), row: Math.floor(g.y) }
+      const inMap = c.col >= 0 && c.row >= 0 && c.col < layout.cols && c.row < layout.rows
+      if (terrainDraft.mode === 'object' && inMap) {
+        const def = OBJECT_BY_ID.get(terrainDraft.object)
+        const at = { col: Math.round(g.x - (def?.w ?? 1) / 2), row: Math.round(g.y - (def?.h ?? 1) / 2) }
+        changeLayout(addObject(layout, terrainDraft.object, at).layout, `${def?.label ?? 'Hindernis'} gesetzt`)
+      } else if (terrainDraft.mode === 'erase') {
+        changeLayout(eraseAt(layout, g))
+      } else if (terrainDraft.mode === 'paint' && inMap) {
+        changeLayout(paintCells(layout, [c], terrainDraft.terrain))
+        setTerrainGesture({ kind: 'paint', pointerId: e.pointerId })
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+      } else if (terrainDraft.mode === 'wall') {
+        const from = { x: Math.max(0, Math.min(layout.cols, Math.round(g.x))), y: Math.max(0, Math.min(layout.rows, Math.round(g.y))) }
+        setTerrainGesture({ kind: 'wall', pointerId: e.pointerId, from, to: from })
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+      }
+      return
+    }
+    if (e.button === 0 && tool === 'select' && hoverDoor) {
+      const next = toggledDoor(hoverDoor.kind)
+      if (next && layout) {
+        changeLayout(setWallKind(layout, hoverDoor.key, next), DOOR_TOAST[hoverDoor.kind])
+        return
+      }
+    }
     if (e.button === 0 && tool === 'area') {
       const g = gridUnits(p)
       setPlacing({ origin_x: snapHalf(g.x), origin_y: snapHalf(g.y), direction: 0, pointerId: e.pointerId })
@@ -256,6 +309,19 @@ export function BattleMap({
   function onPointerMove(e: PointerEvent<SVGSVGElement>) {
     const p = toImage(e.clientX, e.clientY)
     setHover(cellAt(grid, p.x, p.y))
+    if (layout) setHoverPoint(gridUnits(p))
+    if (terrainGesture && e.pointerId === terrainGesture.pointerId && layout) {
+      const g = gridUnits(p)
+      if (terrainGesture.kind === 'paint') {
+        const c = { col: Math.floor(g.x), row: Math.floor(g.y) }
+        // ein Strich = ein Schritt im Verlauf
+        changeLayout(paintCells(layout, [c], terrainDraft.terrain), undefined, false)
+      } else {
+        const to = { x: Math.max(0, Math.min(layout.cols, Math.round(g.x))), y: Math.max(0, Math.min(layout.rows, Math.round(g.y))) }
+        if (to.x !== terrainGesture.to.x || to.y !== terrainGesture.to.y) setTerrainGesture({ ...terrainGesture, to })
+      }
+      return
+    }
     if (placing && e.pointerId === placing.pointerId) {
       const g = gridUnits(p)
       const direction = directionTo(placing.origin_x, placing.origin_y, g.x, g.y)
@@ -278,6 +344,11 @@ export function BattleMap({
   }
 
   function onPointerUp(e: PointerEvent<SVGSVGElement>) {
+    if (terrainGesture && e.pointerId === terrainGesture.pointerId) {
+      if (terrainGesture.kind === 'wall' && layout) changeLayout(addWall(layout, terrainGesture.from, terrainGesture.to), 'Wand gezogen')
+      setTerrainGesture(null)
+      return
+    }
     if (placing && e.pointerId === placing.pointerId) {
       const { pointerId: _, ...geometry } = placing
       onAreaCreate?.({
@@ -376,6 +447,7 @@ export function BattleMap({
       if (e.ctrlKey || e.metaKey || e.altKey) return
       if (e.key === 'Escape') {
         if (s.drag) setDrag(null)
+        else if (terrainGesture) setTerrainGesture(null)
         else if (s.placing || s.revealDrag) {
           setPlacing(null)
           setRevealDrag(null)
@@ -396,9 +468,9 @@ export function BattleMap({
         return
       }
       const letter = e.key.toLowerCase()
-      if (letter === 'm' || (letter === 'b' && onAreaCreate) || (letter === 'n' && onReveal)) {
+      if (letter === 'm' || (letter === 'b' && onAreaCreate) || (letter === 'n' && onReveal) || (letter === 'g' && canEditLayout)) {
         e.preventDefault()
-        setTool(letter === 'm' ? 'ruler' : letter === 'b' ? 'area' : 'reveal')
+        setTool(letter === 'm' ? 'ruler' : letter === 'b' ? 'area' : letter === 'g' ? 'terrain' : 'reveal')
         return
       }
       const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]
@@ -419,23 +491,52 @@ export function BattleMap({
   // ------------------------------------------------------------ Anzeige
 
   const dragToken = drag ? tokens.find((t) => t.id === drag.id) : null
-  let hud: { x: number; y: number; text: string } | null = null
+  let hud: { x: number; y: number; text: string; warn?: boolean } | null = null
+  let route: Cell[] | null = null
+  let routeSize = 1
+  /** Bewegung von a nach b – auf gebauten Karten über den günstigsten Weg (schwieriges Gelände, Wände) */
+  const moveInfo = (c: Combatant, a: Cell, b: Cell) => {
+    const n = squares(c.size)
+    const speed = parseSpeed(c.speed)
+    if (!rules) return { text: movementLabel(squaresBetween(a, b), speed), warn: false, path: null }
+    if (footprintCost(rules, b, n) === Infinity) return { text: 'nicht betretbar', warn: true, path: null }
+    const path = findPath(rules, a, b, n)
+    if (!path) return { text: `kein Weg (Wand) · ${movementLabel(squaresBetween(a, b), speed)}`, warn: true, path: null }
+    const over = speed !== null && meters(path.cost) > speed
+    return { text: `${movementLabel(path.cost, speed)}${path.difficult ? ' · schwieriges Gelände' : ''}`, warn: over, path }
+  }
   if (drag && dragToken && drag.moved) {
     const n = squares(dragToken.size)
     const p = toScreen(cellCenter(drag.cell, n).x, cellOrigin(grid, drag.cell).y)
-    hud = { ...p, text: movementLabel(squaresBetween(drag.start, drag.cell), parseSpeed(dragToken.speed)) }
+    const info = moveInfo(dragToken, drag.start, drag.cell)
+    hud = { ...p, text: info.text, warn: info.warn }
+    route = info.path?.cells ?? null
+    routeSize = n
   } else if (keyMove && selected && placed(selected) && selected.id === keyMove.id) {
     const cell = { col: selected.col, row: selected.row }
     const p = toScreen(cellCenter(cell, squares(selected.size)).x, cellOrigin(grid, cell).y)
-    hud = { ...p, text: movementLabel(squaresBetween(keyMove.start, cell), parseSpeed(selected.speed)) }
-  } else if (!measure && hover && selected && placed(selected) && !pan) {
-    const d = tokenDistance({ col: selected.col, row: selected.row }, squares(selected.size), hover, 1)
+    const info = moveInfo(selected, keyMove.start, cell)
+    hud = { ...p, text: info.text, warn: info.warn }
+  } else if (!measure && hover && selected && placed(selected) && !pan && tool === 'select') {
+    const target = tokens.find((t) => t.id !== selected.id && placed(t) && hover.col >= t.col! && hover.col < t.col! + squares(t.size) && hover.row >= t.row! && hover.row < t.row! + squares(t.size))
+    const d = target
+      ? tokenDistance({ col: selected.col, row: selected.row }, squares(selected.size), { col: target.col!, row: target.row! }, squares(target.size))
+      : tokenDistance({ col: selected.col, row: selected.row }, squares(selected.size), hover, 1)
     if (d > 0) {
       const o = cellOrigin(grid, hover)
       const p = toScreen(o.x + grid.size / 2, o.y)
-      hud = { ...p, text: formatMeters(meters(d)) }
+      let text = formatMeters(meters(d))
+      if (target && layout) {
+        const cov = coverBetween(layout, { col: selected.col, row: selected.row }, squares(selected.size), { col: target.col!, row: target.row! }, squares(target.size))
+        if (cov.cover !== 'none') text += ` · ${COVER_LABEL[cov.cover]}${cov.source && cov.source !== 'Wand' ? ` (${cov.source})` : ''}`
+      }
+      hud = { ...p, text }
     }
   }
+  // Tür unter dem Mauszeiger (Auswahl-Werkzeug: Klick öffnet/schließt)
+  const hoverEdge = layout && onLayoutChange && hoverPoint && tool === 'select' && !drag && !pan ? edgeAt(layout, hoverPoint, 0.22) : null
+  const hoverDoorKind = hoverEdge ? wallMap(layout?.data.walls ?? []).get(hoverEdge) : undefined
+  const hoverDoor = hoverEdge && toggledDoor(hoverDoorKind) ? { key: hoverEdge, kind: hoverDoorKind! } : null
 
   const placingArea: (AreaGeometry & { color: string }) | null = placing
     ? { shape: areaDraft.shape, origin_x: placing.origin_x, origin_y: placing.origin_y, direction: placing.direction, size_m: areaDraft.size_m, width_m: areaDraft.width_m, color: areaDraft.color }
@@ -464,10 +565,15 @@ export function BattleMap({
             <CloudSun className="size-4" /> Aufdecken <Kbd>N</Kbd>
           </Button>
         )}
+        {canEditLayout && (
+          <Button size="sm" variant={tool === 'terrain' ? 'primary' : 'secondary'} onClick={() => setTool('terrain')} title="Gelände ändern (G): Hindernisse, Wände, Untergrund">
+            <Mountain className="size-4" /> Gelände <Kbd>G</Kbd>
+          </Button>
+        )}
         <Button size="sm" variant={showGrid ? 'primary' : 'secondary'} onClick={() => setShowGrid((g) => !g)} aria-pressed={showGrid} title="Raster ein/aus">
           <Grid3x3 className="size-4" /> Raster
         </Button>
-        <Button size="sm" onClick={undo} disabled={!history.length} title="Letzte Bewegung zurück (Strg+Z)">
+        <Button size="sm" onClick={undo} disabled={!history.length} title="Letzte Bewegung oder Kartenänderung zurück (Strg+Z)">
           <Undo2 className="size-4" /> Zurück
         </Button>
         {tools}
@@ -490,6 +596,7 @@ export function BattleMap({
       </div>
 
       {tool === 'area' && <AreaOptions draft={areaDraft} onChange={setAreaDraft} />}
+      {tool === 'terrain' && <TerrainTools draft={terrainDraft} onChange={setTerrainDraft} />}
 
       {unplaced.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-3 py-2 text-xs" aria-label="Nicht platziert">
@@ -532,7 +639,7 @@ export function BattleMap({
         <svg
           role="application"
           aria-label="Kampfkarte"
-          className={cn('size-full touch-none select-none', tool !== 'select' ? 'cursor-crosshair' : pan ? 'cursor-grabbing' : 'cursor-grab')}
+          className={cn('size-full touch-none select-none', tool !== 'select' ? 'cursor-crosshair' : hoverDoor ? 'cursor-pointer' : pan ? 'cursor-grabbing' : 'cursor-grab')}
           onPointerDown={onBackgroundDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -586,18 +693,41 @@ export function BattleMap({
             {hover && (rulerTool || drag || tool === 'reveal') && (
               <rect {...cellOrigin(grid, hover)} width={grid.size} height={grid.size} fill="rgba(255,255,255,0.12)" pointerEvents="none" />
             )}
-            {drag && dragToken && drag.moved && (
+            {route && route.length > 1 && (
+              <polyline
+                points={route.map((c) => { const q = cellCenter(c, routeSize); return `${q.x},${q.y}` }).join(' ')}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth={grid.size / 12}
+                strokeLinejoin="round"
+                strokeDasharray={`${grid.size / 5} ${grid.size / 8}`}
+                pointerEvents="none"
+                data-testid="move-path"
+              />
+            )}
+            {drag && dragToken && drag.moved && !route && (
               <line
                 x1={cellCenter(drag.start, squares(dragToken.size)).x}
                 y1={cellCenter(drag.start, squares(dragToken.size)).y}
                 x2={cellCenter(drag.cell, squares(dragToken.size)).x}
                 y2={cellCenter(drag.cell, squares(dragToken.size)).y}
-                stroke="var(--accent)"
+                stroke={hud?.warn ? 'rgb(248,113,113)' : 'var(--accent)'}
                 strokeWidth={grid.size / 12}
                 strokeDasharray={`${grid.size / 5} ${grid.size / 8}`}
                 pointerEvents="none"
               />
             )}
+            {hoverDoor && (
+              <line
+                {...(() => { const [x1, y1, x2, y2] = hoverDoor.key.split(',').map(Number); return { x1: grid.offsetX + x1 * grid.size, y1: grid.offsetY + y1 * grid.size, x2: grid.offsetX + x2 * grid.size, y2: grid.offsetY + y2 * grid.size } })()}
+                stroke="rgb(250,204,21)"
+                strokeWidth={grid.size * 0.26}
+                strokeOpacity={0.55}
+                strokeLinecap="round"
+                pointerEvents="none"
+              />
+            )}
+            {tool === 'terrain' && layout && <TerrainPreview draft={terrainDraft} gesture={terrainGesture} hover={hoverPoint} grid={grid} />}
             {order.map((c) => {
               const ghost = drag?.id === c.id && drag.moved
               return (
@@ -625,7 +755,10 @@ export function BattleMap({
               text={formatMeters(meters(squaresBetween(measure.from, measure.to)))}
             />
           )}
-          {hud && !measure && !focusArea && <HudLabel {...hud} text={hud.text} />}
+          {hud && !measure && !focusArea && <HudLabel {...hud} text={hud.text} warn={hud.warn} />}
+          {hoverDoor && hoverPoint && !hud && (
+            <HudLabel {...toScreen(grid.offsetX + hoverPoint.x * grid.size, grid.offsetY + hoverPoint.y * grid.size)} text={hoverDoor.kind === 'door_open' ? 'Klick: Tür schließen' : 'Klick: Tür öffnen'} />
+          )}
           {focusArea && (
             <HudLabel
               {...toScreen(grid.offsetX + focusArea.origin_x * grid.size, grid.offsetY + focusArea.origin_y * grid.size)}
@@ -656,11 +789,11 @@ function MeasureLine({ grid, from, to }: { grid: Grid; from: Cell; to: Cell }) {
   )
 }
 
-function HudLabel({ x, y, text }: { x: number; y: number; text: string }) {
+function HudLabel({ x, y, text, warn }: { x: number; y: number; text: string; warn?: boolean }) {
   const w = text.length * 7.5 + 14
   return (
     <g transform={`translate(${x} ${y - 12})`} pointerEvents="none" aria-live="polite">
-      <rect x={-w / 2} y={-20} width={w} height={22} rx={5} fill="rgba(0,0,0,0.8)" />
+      <rect x={-w / 2} y={-20} width={w} height={22} rx={5} fill={warn ? 'rgba(153,27,27,0.92)' : 'rgba(0,0,0,0.8)'} />
       <text textAnchor="middle" y={-5} fill="white" fontSize={13} fontWeight={600} data-testid="battle-hud">
         {text}
       </text>
@@ -898,4 +1031,29 @@ function FogShade({ id, width, height, reveals }: { id: string; width: number; h
       <rect width={width} height={height} fill="black" opacity={0.45} mask={`url(#${id})`} />
     </g>
   )
+}
+
+function TerrainPreview({ draft, gesture, hover, grid }: { draft: TerrainDraft; gesture: TerrainGesture | null; hover: Point | null; grid: Grid }) {
+  const px = (v: number) => v * grid.size
+  if (gesture?.kind === 'wall') {
+    const end = snapLine(gesture.from, gesture.to)
+    return <line x1={grid.offsetX + px(gesture.from.x)} y1={grid.offsetY + px(gesture.from.y)} x2={grid.offsetX + px(end.x)} y2={grid.offsetY + px(end.y)} stroke="rgb(250,204,21)" strokeWidth={grid.size * 0.2} strokeLinecap="round" opacity={0.8} pointerEvents="none" />
+  }
+  if (!hover) return null
+  if (draft.mode === 'wall') return <circle cx={grid.offsetX + px(Math.round(hover.x))} cy={grid.offsetY + px(Math.round(hover.y))} r={grid.size * 0.12} fill="rgb(250,204,21)" pointerEvents="none" />
+  if (draft.mode === 'object') {
+    const def = OBJECT_BY_ID.get(draft.object)
+    const w = def?.w ?? 1
+    const h = def?.h ?? 1
+    const col = Math.round(hover.x - w / 2)
+    const row = Math.round(hover.y - h / 2)
+    const ghost: Layout = { cols: grid.cols, rows: grid.rows, data: { objects: [{ id: 'ghost', type: draft.object, col, row, w, h, rot: 0 }] } }
+    return (
+      <g opacity={0.6} pointerEvents="none">
+        <LayoutLayer layout={ghost} cell={grid.size} offsetX={grid.offsetX} offsetY={grid.offsetY} dm />
+      </g>
+    )
+  }
+  const c = { col: Math.floor(hover.x), row: Math.floor(hover.y) }
+  return <rect x={grid.offsetX + px(c.col)} y={grid.offsetY + px(c.row)} width={grid.size} height={grid.size} fill={draft.mode === 'erase' ? 'rgba(248,113,113,0.3)' : 'rgba(255,255,255,0.18)'} stroke="white" strokeOpacity={0.6} strokeWidth={grid.size / 30} pointerEvents="none" />
 }

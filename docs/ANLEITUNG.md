@@ -120,7 +120,8 @@ Seitenleiste → **Spieltisch** (Sitzungsmodus). Alles für den laufenden Abend 
 - **M** Lineal, **B** Wirkungsbereich (Kegel, Kugel, Linie …, zeigt Betroffene), **N** Nebel aufdecken, **Strg+Z** Bewegung zurück.
 - „Spielern zeigen“ – Spieler sehen die Karte live, aber keine TP und keine verborgenen Figuren.
 - Schadenswürfe aus dem Würfelfeld lassen sich direkt auf eine Figur anwenden.
-- Bei einer gebauten Karte führt **„Bearbeiten“** in den Kartenbau (z. B. Tür öffnen, Hindernis ergänzen); die Änderung kommt nach dem Speichern auch bei den Spielern an.
+- **Gebaute Karten** rechnen mit: Beim Ziehen siehst du den Weg und die Kosten inkl. schwierigem Gelände (rot = zu weit, „kein Weg (Wand)“, „nicht betretbar“ – ablegen darfst du trotzdem). Figur wählen und auf ein Ziel zeigen → Abstand und **Deckung**. **Türen** per Klick öffnen/schließen (auch verschlossene und Geheimtüren). **G** = Gelände ändern: Hindernis, Untergrund, Wand, Entfernen. Alles mit **Strg+Z** zurück.
+- „Bearbeiten“ führt in den Kartenbau für größere Umbauten.
 
 ## 8. Spieleransicht
 
@@ -161,9 +162,9 @@ Gezeigt wird, was du freigibst: Vorlesetext, Porträt, Handout, Karte mit Nebel,
 | Alt+1…9 / Alt+0 | Stimmung wählen / Musik aus | überall |
 | Alt+. / Alt+↑ / Alt+↓ | Nächster Titel / lauter / leiser | überall |
 | V / P / A | Verschieben / Pin setzen / Aufdecken | Karte |
-| M / B / N | Lineal / Wirkungsbereich / Nebel aufdecken | Kampfkarte |
+| M / B / N / G | Lineal / Wirkungsbereich / Nebel aufdecken / Gelände | Kampfkarte |
 | Pfeiltasten (Umschalt) | Figur 1 (2) Felder bewegen | Kampfkarte |
-| Strg+Z | Letzte Bewegung zurück | Kampfkarte |
+| Strg+Z | Letzte Bewegung oder Kartenänderung zurück | Kampfkarte |
 | Entf | Gewählten Wirkungsbereich löschen | Kampfkarte |
 | Enter / Umschalt+Enter | Schaden / Heilung | TP-Feld am Spieltisch |
 | V / P / R / F / O | Auswahl / Pinsel / Fläche / Füllen / Raum | Kartenbau |
