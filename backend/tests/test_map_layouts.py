@@ -208,9 +208,7 @@ def test_built_map_tokens_visible_with_fog(client, table):
 def test_export_import_keeps_layout(client, campaign):
     m = build(client, campaign["id"], fill="grass")
     zipped = client.get(f"/api/campaigns/{campaign['id']}/export").content
-    r = client.post(
-        "/api/campaign-import", files={"file": ("k.zip", zipped, "application/zip")}
-    )
+    r = client.post("/api/campaign-import", files={"file": ("k.zip", zipped, "application/zip")})
     assert r.status_code == 201, r.text
     new_cid = r.json()["id"]
     maps = client.get(f"/api/campaigns/{new_cid}/maps").json()

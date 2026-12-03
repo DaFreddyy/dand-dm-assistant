@@ -75,6 +75,7 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Kampfregeln im Tracker: Konzentration, Todesrettungswürfe, legendäre Aktionen, Reaktion
 - [x] Würfelfeld (Alt+W) und Würfeln aus dem Stat-Block mit Krit und „Schaden anwenden“
 - [x] Kampfkarte mit Battlemap: Figuren platzieren und ziehen, Raster, Lineal, Spieleransicht der Karte, Wirkungsbereiche und Nebel aufdecken
+- [x] Kartenbau (Phase A): Karten und Kampfgebiete aus Untergründen, Wänden, Türen und Gegenständen selbst bauen, direkt als Kampfkarte nutzen (Plan und weitere Phasen: `docs/PLAN-KARTENBAU.md`)
 
 ## Kampfkarte (Battlemap)
 Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf beginnen – die App wechselt auf die **Kampfkarte** (`/kampf`, auch über die Seitenleiste). Die Karte der Szene ist schon eingestellt; oben lässt sie sich wechseln. Die Karte braucht ein Raster (Karten → Karte öffnen → „Feld (px)“).
@@ -99,6 +100,17 @@ Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf be
 | Entf | gewählten Wirkungsbereich entfernen |
 | Esc | Ziehen/Lineal/Bereich abbrechen, Auswahl aufheben |
 | Mausrad / Ziehen auf freier Fläche | zoomen / Karte verschieben |
+
+## Kartenbau
+Karten → **„Karte bauen“**: Name, Größe (Klein 15×12, Mittel 25×20, Groß 40×30 oder eigene bis 150×150 Felder) und Start-Untergrund wählen – der Editor öffnet sich (`/karten/<id>/bauen`). Eine gebaute Karte hat immer ein Raster (1 Feld = 1,5 m) und funktioniert überall wie eine hochgeladene Battlemap: Szene zuordnen, Kampfkarte, Spieleransicht, Nebel, Pins.
+
+- **Werkzeuge** links: Auswahl (V), Pinsel (P, Größe mit `[` `]`), Fläche (R), Füllen (F), **Raum** (O – Rechteck ziehen = Boden + Wände rundum), Wand (W – von Rasterpunkt zu Rasterpunkt, gerade oder 45°), Tür (D – Klick auf eine Kante; erneut klicken schaltet weiter: offen, verschlossen, Geheimtür, Fenster, Fallgitter, Vorhang), Gegenstand (G, Q/E drehen), Text (T), Radierer (X).
+- **21 Untergründe** (Steinplatten, Fliesen, Holzdielen, Teppich, Pflaster, Höhlenboden, Gras, hohes Gras, Waldboden, Erde, Feldweg, Sand, Schlamm, Schnee, Eis, flaches/tiefes Wasser, Lava, Abgrund …) und **40 Gegenstände** (Bäume, Felsen, Tische, Theke, Fässer, Kisten, Truhe, Säulen, Statuen, Altar, Sarkophag, Treppen, Falltür, Falle, Lagerfeuer, Zelt, Wagen, Brunnen, Boot …). Die Palette nennt die Regelwirkung (schwieriges Gelände, Deckung, nicht betretbar); auf der Kampfkarte ausgewertet wird sie ab Phase B.
+- **Nur für dich:** verborgene Gegenstände (z. B. Falle), Notizen an Gegenständen, Beschriftungen „nur für mich“, verschlossene Türen und Geheimtüren. Die Spieleransicht bekommt die Karte serverseitig gefiltert – Geheimtüren als Wand, verschlossene Türen als Tür, mit Nebel nur aufgedeckte Felder.
+- Automatisch gespeichert; Strg+Z / Strg+Y, Entf, Strg+D (verdoppeln), Größe ändern (Rand oben/links anfügen), „Kopieren“ (z. B. als Vorlage). Hat ein zweites Fenster inzwischen gespeichert, fragt der Editor, welcher Stand gelten soll.
+- Auf der Kampfkarte führt „Bearbeiten“ direkt in den Kartenbau.
+
+Die Texturen und Gegenstandsgrafiken sind eigene Werke: Texturen erzeugt `tools/mapkit/generate_textures.py` (nahtlos, deterministisch: `uv run --with numpy --with pillow python tools/mapkit/generate_textures.py`), die Gegenstände sind SVG in `frontend/src/lib/mapkit/objectArt.ts`. Stil angelehnt an frei lizenzierte (CC0) Battlemap-Vorlagen, aber ohne deren Dateien.
 
 ## Zufallstabellen
 Seitenleiste „Zufallstabellen“: eigene Tabellen pro Kampagne (Begegnungen, Namen, Beute, Wetter, Gerüchte, Sonstiges). Eine Zeile pro Eintrag, Gewicht vorne mit „3×“, „3x“ oder „3:“ (ohne Gewicht zählt ein Eintrag einfach), `#` am Zeilenanfang = Kommentar; Verweise wie `[[npc:…]]` funktionieren. Würfeln per Klick direkt in der Liste oder in der Tabelle; daneben stehen die Chancen in Prozent. „Als Schnellnotiz“ hängt das Ergebnis mit Uhrzeit an die Notizen der neuesten Sitzung. Tabellen sind durchsuchbar und reisen beim Kampagnen-Export mit.

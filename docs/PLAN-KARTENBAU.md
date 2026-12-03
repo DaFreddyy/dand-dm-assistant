@@ -1,6 +1,6 @@
 # Plan: Kartenbau – Kampfgebiete und Orte selbst bauen
 
-Stand: 2026-12-03 · Basis `main` 0.19.0 · **Nur Plan, noch nichts umgesetzt.**
+Stand: 2026-12-03 · **Phase A umgesetzt (Version 0.20.0)**, Phasen B–D offen. Umsetzungsdetails: `docs/ARCHITEKTUR.md` §5 „Kartenbau Phase A“.
 Einstieg für die Umsetzung: erst `CLAUDE.md`, `docs/HANDOVER.md`, `docs/ARCHITEKTUR.md` (§2, §5 Kampfkarte) lesen, dann diese Datei.
 
 ## 0. Ziel
@@ -143,7 +143,8 @@ Eingaben: **Art**, **Größe** (S 15×15, M 25×25, L 40×30), **Dichte** (wenig
 | Feld / Straße | Grasfläche, Weg (Zufallslauf), Zäune, Wagen, Felsen |
 | Fluss / Brücke | Fluss als Band (flach/tief), Brücke, Ufer mit Schilf |
 | Lager | Zelte, Lagerfeuer, Palisade, Kisten |
-| Dorfplatz | Pflaster, Brunnen, Marktstände, Häuserkanten |
+| Dorfplatz / Stadt | Pflaster, Brunnen, Marktstände, Häuserblöcke mit Gassen |
+| Burg mit Hof | Ringmauer mit Türmen und Tor, Innenhof (Pflaster/Erde), Bergfried, Stallungen, Brunnen |
 
 - Alle Generatoren liefern ein normales Layout → danach frei im Editor änderbar.
 - Ergebnis: neue Karte der Kampagne (Name „Schnellkarte Höhle 14:32“, umbenennbar).
@@ -164,7 +165,7 @@ Eingaben: **Art**, **Größe** (S 15×15, M 25×25, L 40×30), **Dichte** (wenig
 
 | Phase | Inhalt | Version |
 |---|---|---|
-| **A – Fundament** | Migration (`media_id` nullable, `map_layouts`), API, Pydantic-Validierung, Player-Filter + Tests; Renderer `LayoutLayer`; Editor mit Pinsel/Rechteck/Füllen/Raum/Wand/Tür/Objekt/Radierer, Undo, Autosave; ~10 Untergründe, ~15 Objekte; Anzeige in `/kampf` und Spieleransicht | 0.20.0 |
+| **A – Fundament** ✅ | Migration (`media_id` nullable, `map_layouts`), API, Pydantic-Validierung, Player-Filter + Tests; Renderer `LayoutLayer`; Editor mit Pinsel/Rechteck/Füllen/Raum/Wand/Tür/Objekt/Radierer, Undo, Autosave; ~10 Untergründe, ~15 Objekte; Anzeige in `/kampf` und Spieleransicht | 0.20.0 |
 | **B – Regeln & Katalog** | Katalog voll (~20/~35), Drehen/Größe, Labels (DM-only), Ebenen; schwieriges Gelände in Bewegung + A*-Pfad, Wand-Warnung, Türen im Kampf schalten, Deckungsanzeige, „Gelände“-Menü in der Kampfkarte | 0.21.0 |
 | **C – Ad hoc** | Generatoren (Höhle, Dungeon, Gebäude, Wald, Feld, Fluss, Lager, Dorf), Dialog mit Vorschau, Vorlagen + Beispielvorlagen, Bausteine (`map_stamps`), „Schnellkarte“ in Kampf und Szene | 0.22.0 |
 | **D – Komfort (nur auf Wunsch)** | Layout über Bildkarten legen, PNG-Export/Druck, lokaler Asset-Ordner für eigene Tilesets, Sichtlinien/dynamischer Nebel aus Wänden, Wirkungsbereiche an Wänden kappen, Stockwerke über verlinkte Karten (Treppe → andere Karte) | 0.23.0+ |
@@ -179,7 +180,15 @@ Jede Phase schließt mit: Tests grün (HANDOVER §7), README, `ANLEITUNG.md` (Be
 - **E2E/Screenshot** (Playwright): Karte bauen → Kampf starten → Spieleransicht zeigt keine Geheimtür.
 - `pnpm check:contrast` für neue Farb-Tokens.
 
-## 8. Vor dem Start mit Fred klären (mit Vorschlag)
+## 8. Mit Fred geklärt (2026-12-03)
+
+- **Optik:** Grafiken selbst erzeugen – Texturen per Skript (`tools/mapkit/generate_textures.py`), Gegenstände als eigene SVGs; frei lizenzierte (CC0) Quellen wie Poly Haven, ambientCG, Kenney nur als Stilvorbild. Eigener Asset-Ordner für gekaufte Tilesets bleibt Phase D.
+- **Wände blockieren:** nur Warnung.
+- **Sichtlinien/dynamischer Nebel:** Phase D.
+- **Generatoren (Phase C), alle gewünscht:** Gebäude/Taverne, Wald/Feld, Dungeon (Räume + Gänge), Höhle, **Stadt/Dorf/Burg mit Hof**.
+- Ohne Rückfrage übernommen (Vorschläge): eine Ebene pro Karte, max. 150×150 Felder, Änderungen im Kampf nach dem Speichern sofort bei den Spielern (außer Verborgenem).
+
+### Ursprüngliche Fragen
 
 1. **Optik:** stilisiert/flach mit eigenen Mustern (Vorschlag) oder später gekaufte Tilesets über lokalen Ordner?
 2. **Wände blockieren** nur als Warnung (Vorschlag) oder hart?
