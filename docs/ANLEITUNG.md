@@ -162,6 +162,10 @@ Woher Werte kommen:
 - **Battlemap verknüpfen:** In der Szene eine Karte mit Raster wählen – dann startet der Kampf direkt auf dieser Karte.
 - **Musik verknüpfen:** Unter „Stimmungsmusik“ eine Stimmung wählen – sie startet, wenn die Szene am Spieltisch aktiv wird.
 
+**Abenteuer importieren (0.53.0):** In der Abenteuerliste „Importieren“ → „Datei wählen…“. Eine JSON-Datei im Abenteuer-Format legt in der aktiven Kampagne ein ganzes Abenteuer an: Fraktionen, Orte und Räume mit Vorlesetexten und Geheimnissen, NSC mit Dialogen und Werten (auch aus Kreaturen des Regelwerks), Karten aus den Kartenvorlagen samt Stockwerken, Szenen mit Gegnern (auch einzeln eingestellt), Verzweigungen und Belohnungen, Quests, Handouts und Zufallstabellen. Zuerst zeigt ein Probelauf, was entsteht, und listet Hinweise (z. B. unbekannte Felder oder Verweise, die es nicht gibt); erst „Importieren“ speichert – alles oder nichts. „Format-Blueprint“ und „Beispiel-Abenteuer“ laden die Beschreibung (`docs/ABENTEUER-FORMAT.md`) und ein Beispiel herunter – beides kannst du Claude geben, um ein Abenteuer in genau diesem Format entwerfen zu lassen (Vorlage für die Anfrage im Blueprint, §1). Verweise auf Einträge, die es in der Kampagne schon gibt, gehen über den Namen.
+
+**Dialoge bei NSC:** Im NSC unter „Rollenspiel“ steht das Feld „Dialoge & typische Sätze“ (nur für dich). Im Sitzungsmodus erscheint es bei NSC, die nicht Gegner sind, unter Stimme und Motivation.
+
 ## 6. Am Spieltisch
 
 Seitenleiste → **Spieltisch** (Sitzungsmodus). Alles für den laufenden Abend auf einer Seite:

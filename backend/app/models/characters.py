@@ -117,6 +117,8 @@ class NPC(TimestampMixin, Base):
 
     appearance: Mapped[str | None] = mapped_column(Text)
     voice: Mapped[str | None] = mapped_column(Text)
+    # mögliche Dialoge und typische Sätze (nur DM)
+    dialogue: Mapped[str | None] = mapped_column(Text)
     motivation: Mapped[str | None] = mapped_column(Text)
     secrets: Mapped[str | None] = mapped_column(Text)
     backstory: Mapped[str | None] = mapped_column(Text)

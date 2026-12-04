@@ -191,6 +191,16 @@ function NpcEditor({ npc }: { npc: NPC }) {
           />
           <RichTextField label="Motivation" value={draft.motivation} onChange={(v) => set('motivation', v)} />
           <RichTextField label="Hintergrundgeschichte" value={draft.backstory} onChange={(v) => set('backstory', v)} />
+          <div className="md:col-span-2">
+            <RichTextField
+              label="Dialoge & typische Sätze"
+              rows={6}
+              tone="secret"
+              value={draft.dialogue}
+              onChange={(v) => set('dialogue', v)}
+              placeholder={'**Begrüßung**\n- „Ihr seid nicht von hier. Gut.“\n\n**Wenn bedroht** _(lügt)_\n- „Ich weiß von nichts!“'}
+            />
+          </div>
         </div>
       )}
 

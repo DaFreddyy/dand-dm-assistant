@@ -1,0 +1,1946 @@
+{
+  "$defs": {
+    "AdventureFactionIn": {
+      "additionalProperties": true,
+      "properties": {
+        "faction": {
+          "title": "Faction",
+          "type": "string"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        }
+      },
+      "required": [
+        "faction"
+      ],
+      "title": "AdventureFactionIn",
+      "type": "object"
+    },
+    "AdventureIn": {
+      "additionalProperties": true,
+      "properties": {
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Summary"
+        },
+        "main_goal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Main Goal"
+        },
+        "possible_outcomes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Possible Outcomes"
+        },
+        "dm_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Dm Notes"
+        },
+        "status": {
+          "default": "planned",
+          "enum": [
+            "planned",
+            "running",
+            "finished",
+            "abandoned"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "hooks": {
+          "default": [],
+          "description": "Aufhänger, je einer ein Eintrag",
+          "items": {
+            "type": "string"
+          },
+          "title": "Hooks",
+          "type": "array"
+        },
+        "factions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AdventureFactionIn"
+          },
+          "title": "Factions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "AdventureIn",
+      "type": "object"
+    },
+    "BranchIn": {
+      "additionalProperties": true,
+      "properties": {
+        "condition": {
+          "description": "Wenn die Gruppe …",
+          "minLength": 1,
+          "title": "Condition",
+          "type": "string"
+        },
+        "to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Schlüssel der nächsten Szene",
+          "title": "To"
+        }
+      },
+      "required": [
+        "condition"
+      ],
+      "title": "BranchIn",
+      "type": "object"
+    },
+    "DialogueIn": {
+      "additionalProperties": true,
+      "description": "Mögliche Gesprächssituation eines NSC mit typischen Sätzen.",
+      "properties": {
+        "situation": {
+          "description": "z. B. „Begrüßung“, „Wenn bedroht“",
+          "minLength": 1,
+          "title": "Situation",
+          "type": "string"
+        },
+        "lines": {
+          "default": [],
+          "description": "wörtliche Sätze, je ein Eintrag",
+          "items": {
+            "type": "string"
+          },
+          "title": "Lines",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hinweis für den DM (Ton, Bedingung)",
+          "title": "Note"
+        }
+      },
+      "required": [
+        "situation"
+      ],
+      "title": "DialogueIn",
+      "type": "object"
+    },
+    "FactionIn": {
+      "additionalProperties": true,
+      "properties": {
+        "key": {
+          "description": "Eigener Schlüssel für Verweise (klein, ohne Leerzeichen), z. B. „schmied-brann“",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Description"
+        },
+        "goals": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Goals"
+        },
+        "secrets": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Secrets"
+        },
+        "known_to_players": {
+          "default": false,
+          "title": "Known To Players",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "name"
+      ],
+      "title": "FactionIn",
+      "type": "object"
+    },
+    "FloorIn": {
+      "additionalProperties": true,
+      "properties": {
+        "level": {
+          "description": "1 = erstes Obergeschoss, -1 = Keller",
+          "maximum": 20,
+          "minimum": -20,
+          "title": "Level",
+          "type": "integer"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/LayoutData"
+        }
+      },
+      "required": [
+        "level",
+        "name",
+        "data"
+      ],
+      "title": "FloorIn",
+      "type": "object"
+    },
+    "HandoutIn": {
+      "additionalProperties": true,
+      "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Text, den die Spieler sehen",
+          "title": "Text"
+        },
+        "dm_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Dm Notes"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "HandoutIn",
+      "type": "object"
+    },
+    "LayoutData": {
+      "description": "Inhalt einer gebauten Karte (Format-Version 1).\n\n`terrain` hat cols*rows Einträge (zeilenweise), jeder ein Index in `palette`, -1 = leer.",
+      "properties": {
+        "version": {
+          "const": 1,
+          "default": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "palette": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Palette",
+          "type": "array"
+        },
+        "terrain": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 22500,
+          "title": "Terrain",
+          "type": "array"
+        },
+        "walls": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LayoutWall"
+          },
+          "maxItems": 4000,
+          "title": "Walls",
+          "type": "array"
+        },
+        "objects": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LayoutObject"
+          },
+          "maxItems": 4000,
+          "title": "Objects",
+          "type": "array"
+        },
+        "labels": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LayoutLabel"
+          },
+          "maxItems": 500,
+          "title": "Labels",
+          "type": "array"
+        },
+        "ambient": {
+          "default": "bright",
+          "enum": [
+            "bright",
+            "dim",
+            "dark"
+          ],
+          "title": "Ambient",
+          "type": "string"
+        }
+      },
+      "title": "LayoutData",
+      "type": "object"
+    },
+    "LayoutLabel": {
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,40}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "col": {
+          "maximum": 150,
+          "minimum": 0,
+          "title": "Col",
+          "type": "number"
+        },
+        "row": {
+          "maximum": 150,
+          "minimum": 0,
+          "title": "Row",
+          "type": "number"
+        },
+        "text": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "dm_only": {
+          "default": true,
+          "title": "Dm Only",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "col",
+        "row",
+        "text"
+      ],
+      "title": "LayoutLabel",
+      "type": "object"
+    },
+    "LayoutObject": {
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,40}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "pattern": "^[a-z0-9_]{1,40}$",
+          "title": "Type",
+          "type": "string"
+        },
+        "col": {
+          "maximum": 150,
+          "minimum": 0,
+          "title": "Col",
+          "type": "number"
+        },
+        "row": {
+          "maximum": 150,
+          "minimum": 0,
+          "title": "Row",
+          "type": "number"
+        },
+        "w": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 40,
+          "title": "W",
+          "type": "number"
+        },
+        "h": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 40,
+          "title": "H",
+          "type": "number"
+        },
+        "rot": {
+          "default": 0,
+          "exclusiveMaximum": 360,
+          "minimum": 0,
+          "title": "Rot",
+          "type": "integer"
+        },
+        "hidden": {
+          "default": false,
+          "title": "Hidden",
+          "type": "boolean"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        },
+        "light_m": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Light M"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "col",
+        "row"
+      ],
+      "title": "LayoutObject",
+      "type": "object"
+    },
+    "LayoutWall": {
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,40}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "x1": {
+          "maximum": 150,
+          "minimum": 0,
+          "title": "X1",
+          "type": "integer"
+        },
+        "y1": {
+          "maximum": 150,
+          "minimum": 0,
+          "title": "Y1",
+          "type": "integer"
+        },
+        "x2": {
+          "maximum": 150,
+          "minimum": 0,
+          "title": "X2",
+          "type": "integer"
+        },
+        "y2": {
+          "maximum": 150,
+          "minimum": 0,
+          "title": "Y2",
+          "type": "integer"
+        },
+        "kind": {
+          "default": "wall",
+          "enum": [
+            "wall",
+            "door",
+            "door_open",
+            "door_locked",
+            "secret_door",
+            "window",
+            "portcullis",
+            "curtain",
+            "railing"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "x1",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "title": "LayoutWall",
+      "type": "object"
+    },
+    "LocationIn": {
+      "additionalProperties": true,
+      "description": "Ort oder Raum. Räume eines Dungeons: `type: room` mit `parent` auf den Dungeon.",
+      "properties": {
+        "key": {
+          "description": "Eigener Schlüssel für Verweise (klein, ohne Leerzeichen), z. B. „schmied-brann“",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "default": "other",
+          "enum": [
+            "world",
+            "region",
+            "city",
+            "area",
+            "building",
+            "dungeon",
+            "room",
+            "other"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags",
+          "title": "Parent"
+        },
+        "read_aloud": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Vorlesetext (Raumbeschreibung)",
+          "title": "Read Aloud"
+        },
+        "visible_details": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Visible Details"
+        },
+        "dm_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Dm Notes"
+        },
+        "known_to_players": {
+          "default": false,
+          "title": "Known To Players",
+          "type": "boolean"
+        },
+        "secrets": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SecretIn"
+          },
+          "title": "Secrets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "name"
+      ],
+      "title": "LocationIn",
+      "type": "object"
+    },
+    "MapIn": {
+      "additionalProperties": true,
+      "description": "Gebaute Karte: Vorlage über `template` oder eigenes Layout (`cols`, `rows`, `data`).",
+      "properties": {
+        "key": {
+          "description": "Eigener Schlüssel für Verweise (klein, ohne Leerzeichen), z. B. „schmied-brann“",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags",
+          "title": "Location"
+        },
+        "template": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kartenvorlage der App, z. B. „tavern_village“ (Liste in der Doku)",
+          "title": "Template"
+        },
+        "fog": {
+          "default": true,
+          "description": "Nebel: Spieler sehen nur Aufgedecktes",
+          "title": "Fog",
+          "type": "boolean"
+        },
+        "cols": {
+          "anyOf": [
+            {
+              "maximum": 150,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cols"
+        },
+        "rows": {
+          "anyOf": [
+            {
+              "maximum": 150,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rows"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayoutData"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "floors": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FloorIn"
+          },
+          "title": "Floors",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "name"
+      ],
+      "title": "MapIn",
+      "type": "object"
+    },
+    "NPCActionIO": {
+      "properties": {
+        "kind": {
+          "default": "attack",
+          "enum": [
+            "attack",
+            "ability",
+            "reaction",
+            "bonus",
+            "legendary"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "to_hit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "To Hit"
+        },
+        "damage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Damage"
+        },
+        "save_dc": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Save Dc"
+        },
+        "save_ability": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Save Ability"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "NPCActionIO",
+      "type": "object"
+    },
+    "NpcIn": {
+      "additionalProperties": true,
+      "description": "NSC oder Gegnertyp. Werte entweder direkt oder über `creature` (Kreatur aus dem\nRegelwerk, z. B. „Goblin-Krieger“ – die App übernimmt deren Werte).",
+      "properties": {
+        "key": {
+          "description": "Eigener Schlüssel für Verweise (klein, ohne Leerzeichen), z. B. „schmied-brann“",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "faction": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags",
+          "title": "Faction"
+        },
+        "home_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags",
+          "title": "Home Location"
+        },
+        "current_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags",
+          "title": "Current Location"
+        },
+        "status": {
+          "default": "alive",
+          "enum": [
+            "alive",
+            "missing",
+            "dead",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "is_generic": {
+          "default": false,
+          "description": "Gegnertyp (z. B. „Wolf“), der mehrfach vorkommt",
+          "title": "Is Generic",
+          "type": "boolean"
+        },
+        "appearance": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Appearance"
+        },
+        "voice": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Voice"
+        },
+        "motivation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Motivation"
+        },
+        "secrets": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Secrets"
+        },
+        "backstory": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Backstory"
+        },
+        "dm_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Dm Notes"
+        },
+        "dialogue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dialoge als freier Markdown-Text",
+          "title": "Dialogue"
+        },
+        "dialogues": {
+          "default": [],
+          "description": "Dialoge strukturiert (werden an `dialogue` angehängt)",
+          "items": {
+            "$ref": "#/$defs/DialogueIn"
+          },
+          "title": "Dialogues",
+          "type": "array"
+        },
+        "known_to_players": {
+          "default": false,
+          "title": "Known To Players",
+          "type": "boolean"
+        },
+        "public_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Public Name"
+        },
+        "public_description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Public Description"
+        },
+        "creature": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kreatur aus dem Regelwerk als Grundlage für die Werte",
+          "title": "Creature"
+        },
+        "ac": {
+          "anyOf": [
+            {
+              "maximum": 40,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ac"
+        },
+        "hp_max": {
+          "anyOf": [
+            {
+              "maximum": 2000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hp Max"
+        },
+        "speed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speed"
+        },
+        "size": {
+          "anyOf": [
+            {
+              "enum": [
+                "tiny",
+                "small",
+                "medium",
+                "large",
+                "huge",
+                "gargantuan"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size"
+        },
+        "str_score": {
+          "anyOf": [
+            {
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Str Score"
+        },
+        "dex_score": {
+          "anyOf": [
+            {
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dex Score"
+        },
+        "con_score": {
+          "anyOf": [
+            {
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Con Score"
+        },
+        "int_score": {
+          "anyOf": [
+            {
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Int Score"
+        },
+        "wis_score": {
+          "anyOf": [
+            {
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wis Score"
+        },
+        "cha_score": {
+          "anyOf": [
+            {
+              "maximum": 30,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cha Score"
+        },
+        "challenge": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Herausforderungsgrad, z. B. „1/4“",
+          "title": "Challenge"
+        },
+        "key_bonuses": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Rettungswürfe, Fertigkeiten, Sinne, Sprachen …",
+          "title": "Key Bonuses"
+        },
+        "damage_resistances": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "acid",
+                  "bludgeoning",
+                  "cold",
+                  "fire",
+                  "force",
+                  "lightning",
+                  "necrotic",
+                  "piercing",
+                  "poison",
+                  "psychic",
+                  "radiant",
+                  "slashing",
+                  "thunder"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Damage Resistances"
+        },
+        "damage_immunities": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "acid",
+                  "bludgeoning",
+                  "cold",
+                  "fire",
+                  "force",
+                  "lightning",
+                  "necrotic",
+                  "piercing",
+                  "poison",
+                  "psychic",
+                  "radiant",
+                  "slashing",
+                  "thunder"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Damage Immunities"
+        },
+        "damage_vulnerabilities": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "acid",
+                  "bludgeoning",
+                  "cold",
+                  "fire",
+                  "force",
+                  "lightning",
+                  "necrotic",
+                  "piercing",
+                  "poison",
+                  "psychic",
+                  "radiant",
+                  "slashing",
+                  "thunder"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Damage Vulnerabilities"
+        },
+        "actions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/NPCActionIO"
+          },
+          "title": "Actions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "name"
+      ],
+      "title": "NpcIn",
+      "type": "object"
+    },
+    "ParticipantIn": {
+      "additionalProperties": true,
+      "properties": {
+        "npc": {
+          "description": "Schlüssel des NSC",
+          "title": "Npc",
+          "type": "string"
+        },
+        "role": {
+          "default": "enemy",
+          "enum": [
+            "enemy",
+            "ally",
+            "neutral",
+            "quest_giver"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "count": {
+          "default": 1,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "hp_percent": {
+          "default": 100,
+          "maximum": 300,
+          "minimum": 10,
+          "title": "Hp Percent",
+          "type": "integer"
+        },
+        "members": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SceneMemberIO"
+              },
+              "maxItems": 100,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Members"
+        }
+      },
+      "required": [
+        "npc"
+      ],
+      "title": "ParticipantIn",
+      "type": "object"
+    },
+    "QuestIn": {
+      "additionalProperties": true,
+      "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "type": {
+          "default": "side",
+          "enum": [
+            "main",
+            "side",
+            "personal"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "giver": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags",
+          "title": "Giver"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags",
+          "title": "Location"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Description"
+        },
+        "player_description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "So kennen die Spieler sie",
+          "title": "Player Description"
+        },
+        "dm_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Dm Notes"
+        },
+        "rewards": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RewardIn"
+          },
+          "title": "Rewards",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "QuestIn",
+      "type": "object"
+    },
+    "RandomTableIn": {
+      "additionalProperties": true,
+      "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "category": {
+          "default": "other",
+          "enum": [
+            "names",
+            "encounters",
+            "loot",
+            "weather",
+            "rumors",
+            "other"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "entries": {
+          "default": [],
+          "description": "je Eintrag eine Zeile; „3x Text“ = Gewicht",
+          "items": {
+            "type": "string"
+          },
+          "title": "Entries",
+          "type": "array"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "RandomTableIn",
+      "type": "object"
+    },
+    "RewardIn": {
+      "additionalProperties": true,
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt",
+          "title": "Description"
+        },
+        "value_gp": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value Gp"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "RewardIn",
+      "type": "object"
+    },
+    "SceneIn": {
+      "additionalProperties": true,
+      "properties": {
+        "key": {
+          "description": "Eigener Schlüssel für Verweise (klein, ohne Leerzeichen), z. B. „schmied-brann“",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,59}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "type": {
+          "default": "combat",
+          "enum": [
+            "combat",
+            "social",
+            "exploration",
+            "mixed"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags",
+          "title": "Location"
+        },
+        "map": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags",
+          "title": "Map"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Beschreibung/Vorlesetext",
+          "title": "Description"
+        },
+        "tactics": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Taktik und Ablauf (nur DM)",
+          "title": "Tactics"
+        },
+        "music_mood": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Music Mood"
+        },
+        "participants": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ParticipantIn"
+          },
+          "title": "Participants",
+          "type": "array"
+        },
+        "branches": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/BranchIn"
+          },
+          "title": "Branches",
+          "type": "array"
+        },
+        "rewards": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RewardIn"
+          },
+          "title": "Rewards",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "title"
+      ],
+      "title": "SceneIn",
+      "type": "object"
+    },
+    "SceneMemberIO": {
+      "description": "Ein einzelner Gegner einer Gruppe zu Kampfbeginn.",
+      "properties": {
+        "hp_percent": {
+          "default": 100,
+          "maximum": 300,
+          "minimum": 10,
+          "title": "Hp Percent",
+          "type": "integer"
+        },
+        "conditions": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 15,
+          "title": "Conditions",
+          "type": "array"
+        }
+      },
+      "title": "SceneMemberIO",
+      "type": "object"
+    },
+    "SecretIn": {
+      "additionalProperties": true,
+      "description": "Geheimnis eines Orts (nur DM), optional mit Fertigkeitsprobe.",
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "skill": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fertigkeit (englischer Schlüssel, z. B. perception, insight)",
+          "title": "Skill"
+        },
+        "dc": {
+          "anyOf": [
+            {
+              "maximum": 40,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dc"
+        }
+      },
+      "required": [
+        "description"
+      ],
+      "title": "SecretIn",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "description": "Ein Abenteuer zum Import in eine Kampagne.",
+  "properties": {
+    "format": {
+      "const": "dm-assistent/abenteuer",
+      "default": "dm-assistent/abenteuer",
+      "title": "Format",
+      "type": "string"
+    },
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "adventure": {
+      "$ref": "#/$defs/AdventureIn"
+    },
+    "factions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/FactionIn"
+      },
+      "title": "Factions",
+      "type": "array"
+    },
+    "locations": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/LocationIn"
+      },
+      "title": "Locations",
+      "type": "array"
+    },
+    "npcs": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/NpcIn"
+      },
+      "title": "Npcs",
+      "type": "array"
+    },
+    "maps": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/MapIn"
+      },
+      "title": "Maps",
+      "type": "array"
+    },
+    "scenes": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SceneIn"
+      },
+      "title": "Scenes",
+      "type": "array"
+    },
+    "quests": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/QuestIn"
+      },
+      "title": "Quests",
+      "type": "array"
+    },
+    "handouts": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/HandoutIn"
+      },
+      "title": "Handouts",
+      "type": "array"
+    },
+    "random_tables": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RandomTableIn"
+      },
+      "title": "Random Tables",
+      "type": "array"
+    }
+  },
+  "required": [
+    "adventure"
+  ],
+  "title": "DM-Assistent: Abenteuer-Datei (Version 1)",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

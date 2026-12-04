@@ -3,9 +3,11 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.adventure_format import AdventureFile, AdventureImportResult
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.models import (
@@ -52,7 +54,7 @@ from app.schemas import (
 from app.schemas import (
     QuestUpdate as QuestPatch,
 )
-from app.services import crud, sheet_rest
+from app.services import adventure_import, crud, sheet_rest
 from app.services.backup import backup_database
 
 router = APIRouter(tags=["adventures"])
@@ -501,3 +503,23 @@ def close_session(
         session=SessionOut.model_validate(game_session),
         backup_file=backup.name if backup else None,
     )
+
+
+# ------------------------------------------------------------------ Abenteuer-Import
+
+
+@router.post("/api/campaigns/{campaign_id}/adventure-import", response_model=AdventureImportResult)
+def import_adventure_file(
+    campaign_id: int,
+    body: AdventureFile,
+    dry_run: bool = False,
+    session: Session = Depends(get_session),
+) -> AdventureImportResult:
+    """Ganzes Abenteuer aus einer Datei anlegen (Format: docs/ABENTEUER-FORMAT.md).
+    `dry_run`: nur prüfen und zählen, nichts speichern."""
+    get_campaign_or_404(campaign_id, session)
+    try:
+        return adventure_import.import_adventure(session, campaign_id, body, dry_run)
+    except (adventure_import.AdventureImportError, ValidationError) as exc:
+        session.rollback()
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc

@@ -366,6 +366,7 @@ class NPCFields(BaseModel):
     portrait_media_id: int | None = None
     appearance: str | None = None
     voice: str | None = None
+    dialogue: str | None = None  # mögliche Dialoge und typische Sätze (nur DM)
     motivation: str | None = None
     secrets: str | None = None
     backstory: str | None = None

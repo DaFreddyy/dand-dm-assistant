@@ -1,0 +1,240 @@
+{
+  "format": "dm-assistent/abenteuer",
+  "version": 1,
+  "adventure": {
+    "title": "Die stumme Glocke von Haldenbruck",
+    "summary": "Seit drei Nächten läutet die Kapellenglocke von Haldenbruck nicht mehr – und seitdem kommen die Toten aus der Gruft. Die Gruppe findet heraus, dass ein Grabräuber den Klöppel gestohlen hat, der die Gruft versiegelt hielt.",
+    "main_goal": "Den Klöppel aus der Gruft zurückholen und die Glocke wieder läuten, bevor die nächste Nacht anbricht.",
+    "possible_outcomes": "- Glocke läutet: Die Toten ruhen, [[npc:schwester-ilka|Schwester Ilka]] wird der Gruppe verbunden.\n- Klöppel verloren: Haldenbruck wird aufgegeben, die Bauern ziehen fort.\n- Grabräuber verschont: [[npc:veit|Veit]] bietet seine Dienste als Informant an.",
+    "dm_notes": "Kurzes Abenteuer für Stufe 2–3, ein Spielabend. Die Szenen lassen sich in beliebiger Reihenfolge spielen; [[scene:gruft-tor|Das Gruft-Tor]] ist der Wendepunkt.",
+    "hooks": [
+      "Die Gruppe übernachtet in der Dorftaverne und wird nachts von Schreien geweckt.",
+      "Schwester Ilka schickt einen Boten in die nächste Stadt und bittet um Hilfe gegen Belohnung."
+    ],
+    "factions": [{ "faction": "glockenorden", "role": "Auftraggeber" }]
+  },
+  "factions": [
+    {
+      "key": "glockenorden",
+      "name": "Orden der Stillen Glocke",
+      "description": "Kleiner Orden, der die Kapellen entlang der alten Handelsstraße pflegt.",
+      "goals": "Die alten Siegel erhalten, ohne dass das Dorf von ihnen erfährt.",
+      "secrets": "Der Orden weiß seit Jahren, dass die Glocke die Gruft versiegelt – und hat es verschwiegen."
+    }
+  ],
+  "locations": [
+    {
+      "key": "haldenbruck",
+      "name": "Haldenbruck",
+      "type": "city",
+      "read_aloud": "Ein Dutzend Höfe drängt sich um eine graue Kapelle. Kein Hund bellt, kein Licht brennt hinter den Läden.",
+      "dm_notes": "Die Bauern trauen Fremden nicht, helfen aber, wenn man ihre Angst ernst nimmt."
+    },
+    {
+      "key": "taverne",
+      "name": "Zum Krummen Pflug",
+      "type": "building",
+      "parent": "haldenbruck",
+      "read_aloud": "Rauch, nasse Wolle und ein Feuer, das niemand schüren will. Die Wirtin zählt die Gäste mit den Augen.",
+      "visible_details": "Über der Theke hängt ein Glockenseil ohne Glocke – ein Andenken an bessere Tage."
+    },
+    {
+      "key": "kapelle",
+      "name": "Kapelle der Stillen Glocke",
+      "type": "building",
+      "parent": "haldenbruck",
+      "read_aloud": "Die Tür steht einen Spalt offen. Oben im Turm hängt die Glocke reglos, ihr Inneres ist leer – der Klöppel fehlt.",
+      "secrets": [
+        { "description": "Frische Kratzspuren am Turmgeländer: Jemand ist hinaufgeklettert.", "skill": "investigation", "dc": 12 },
+        { "description": "Unter dem Altar führt eine Treppe in die Gruft.", "skill": "perception", "dc": 14 }
+      ]
+    },
+    {
+      "key": "gruft",
+      "name": "Gruft unter der Kapelle",
+      "type": "dungeon",
+      "parent": "kapelle",
+      "dm_notes": "Dunkel. Jede Kammer hat eigene Raumbeschreibung."
+    },
+    {
+      "key": "gruft-vorraum",
+      "name": "Vorraum mit Grabnischen",
+      "type": "room",
+      "parent": "gruft",
+      "read_aloud": "Kalte Luft schlägt euch entgegen. In den Wänden liegen Gebeine in Nischen, sauber aufgereiht – bis auf drei leere Nischen, deren Staub frisch aufgewühlt ist.",
+      "secrets": [{ "description": "In einer Nische liegt ein Silberring mit Ordenszeichen (25 GM).", "skill": "perception", "dc": 13 }]
+    },
+    {
+      "key": "gruft-siegelkammer",
+      "name": "Siegelkammer",
+      "type": "room",
+      "parent": "gruft",
+      "read_aloud": "Ein runder Raum, in dessen Boden ein bronzener Ring eingelassen ist. Die Gravuren darin glimmen schwach – und flackern, als würde ihnen die Kraft ausgehen.",
+      "dm_notes": "Hier hat Veit den Klöppel zuletzt abgelegt, um ein Grab aufzustemmen. Er liegt hinter dem Sarkophag."
+    }
+  ],
+  "npcs": [
+    {
+      "key": "schwester-ilka",
+      "name": "Schwester Ilka",
+      "title": "Hüterin der Kapelle",
+      "faction": "glockenorden",
+      "home_location": "kapelle",
+      "appearance": "Mitte fünfzig, graues Ordensgewand, schwielige Hände vom Glockenseil.",
+      "voice": "Leise, bedächtig, beendet Sätze gern mit einem Nicken.",
+      "motivation": "Will das Dorf schützen – und das Geheimnis des Ordens bewahren.",
+      "secrets": "Weiß, dass der Klöppel das Siegel ist. Gibt es nur zu, wenn man sie durchschaut.",
+      "dialogues": [
+        { "situation": "Begrüßung", "lines": ["Ihr seid nicht von hier. Gut. Wer von hier ist, hat Angst."] },
+        {
+          "situation": "Nach dem Klöppel gefragt",
+          "note": "weicht aus, Motiv erkennen SG 13 durchschaut sie",
+          "lines": ["Ein Stück Eisen, nichts weiter.", "Bringt ihn zurück, und ich erkläre euch alles."]
+        },
+        { "situation": "Wenn man sie durchschaut", "lines": ["Die Glocke hält sie unten. So war es immer. Bitte – sagt es den Leuten nicht."] }
+      ],
+      "known_to_players": true
+    },
+    {
+      "key": "veit",
+      "name": "Veit Rabenfuß",
+      "title": "Grabräuber",
+      "current_location": "gruft-siegelkammer",
+      "appearance": "Hager, Kapuze, die Finger voller Grabstaub.",
+      "motivation": "Schulden bei einem Hehler in der Stadt.",
+      "dialogue": "Verhandelt, sobald er in die Enge getrieben ist. Bietet den Klöppel gegen freien Abzug.",
+      "dialogues": [
+        { "situation": "Gestellt", "lines": ["Ganz ruhig! Ich wusste nicht, was das Ding macht, ich schwöre!"] }
+      ],
+      "ac": 13,
+      "hp_max": 16,
+      "speed": "9 m",
+      "size": "medium",
+      "dex_score": 15,
+      "challenge": "1/2",
+      "actions": [{ "kind": "attack", "name": "Dolch", "to_hit": 4, "damage": "4 (1W4+2) Stichschaden" }]
+    },
+    {
+      "key": "skelett",
+      "name": "Skelett",
+      "is_generic": true,
+      "creature": "Skelett",
+      "ac": 14,
+      "hp_max": 13,
+      "speed": "9 m",
+      "size": "medium",
+      "challenge": "1/4",
+      "damage_vulnerabilities": ["bludgeoning"],
+      "damage_immunities": ["poison"],
+      "actions": [{ "kind": "attack", "name": "Kurzschwert", "to_hit": 4, "damage": "5 (1W6+2) Stichschaden" }]
+    },
+    {
+      "key": "gruftwaechter",
+      "name": "Gruftwächter",
+      "title": "Untoter Ordensritter",
+      "is_generic": false,
+      "ac": 16,
+      "hp_max": 30,
+      "speed": "6 m",
+      "size": "medium",
+      "challenge": "2",
+      "actions": [
+        {
+          "kind": "attack",
+          "name": "Glockenschlag",
+          "to_hit": 5,
+          "damage": "8 (1W10+3) Wuchtschaden. Wenn das Ziel eine Kreatur von höchstens mittelgroßer Größe ist, hat es den Zustand Liegend."
+        }
+      ]
+    }
+  ],
+  "maps": [
+    { "key": "karte-friedhof", "name": "Friedhof von Haldenbruck", "location": "kapelle", "template": "graveyard", "fog": true },
+    { "key": "karte-gruft", "name": "Gruft unter der Kapelle", "location": "gruft", "template": "crypt", "fog": true }
+  ],
+  "scenes": [
+    {
+      "key": "ankunft",
+      "title": "Ein Dorf ohne Glocke",
+      "type": "social",
+      "location": "taverne",
+      "description": "Die Wirtin erzählt von den Schreien, den leeren Gräbern und der Glocke, die nicht mehr läutet.",
+      "tactics": "Gerüchte aus der [[random_table:geruechte|Gerüchtetabelle]] verteilen. [[npc:schwester-ilka|Schwester Ilka]] kommt nach einer Weile dazu.",
+      "participants": [{ "npc": "schwester-ilka", "role": "quest_giver" }],
+      "branches": [
+        { "condition": "Die Gruppe geht sofort zur Kapelle", "to": "kapelle-nacht" },
+        { "condition": "Die Gruppe wartet bis zum Morgen", "to": "kapelle-nacht" }
+      ]
+    },
+    {
+      "key": "kapelle-nacht",
+      "title": "Schritte auf dem Friedhof",
+      "type": "combat",
+      "location": "kapelle",
+      "map": "karte-friedhof",
+      "description": "Zwischen den Gräbern richten sich Gestalten auf. Ihre Knochen klappern im Takt einer Glocke, die niemand hört.",
+      "tactics": "Die Skelette greifen das nächste Ziel an und folgen niemandem in die Kapelle – geweihter Boden.",
+      "music_mood": "Kampf",
+      "participants": [
+        {
+          "npc": "skelett",
+          "role": "enemy",
+          "count": 3,
+          "members": [{ "hp_percent": 100 }, { "hp_percent": 50, "conditions": ["srd521:condition/prone"] }, { "hp_percent": 100 }]
+        }
+      ],
+      "branches": [{ "condition": "Die Gruppe findet die Treppe unter dem Altar", "to": "gruft-tor" }],
+      "rewards": [{ "name": "Ordensring", "description": "Silberring mit Glockenzeichen", "value_gp": 25 }]
+    },
+    {
+      "key": "gruft-tor",
+      "title": "Das Gruft-Tor",
+      "type": "mixed",
+      "location": "gruft-siegelkammer",
+      "map": "karte-gruft",
+      "description": "Im Schein eurer Fackel kauert ein Mann hinter einem Sarkophag, etwas Schweres im Arm. Hinter ihm erhebt sich eine Gestalt in rostiger Rüstung.",
+      "tactics": "Der [[npc:gruftwaechter|Gruftwächter]] greift alle Lebenden an. [[npc:veit|Veit]] flieht, sobald er kann – oder verhandelt, wenn man ihn anspricht.",
+      "participants": [
+        { "npc": "gruftwaechter", "role": "enemy" },
+        { "npc": "veit", "role": "neutral" }
+      ],
+      "branches": [
+        { "condition": "Klöppel zurückgebracht, Glocke läutet" },
+        { "condition": "Veit entkommt mit dem Klöppel" }
+      ],
+      "rewards": [{ "name": "Klöppel der Stillen Glocke", "description": "Schweres Eisen mit Siegelgravur – für Untote eine Waffe (+1W4 gleißend gegen Untote).", "value_gp": 50 }]
+    }
+  ],
+  "quests": [
+    {
+      "key": "glocke",
+      "title": "Die stumme Glocke",
+      "type": "main",
+      "giver": "schwester-ilka",
+      "location": "kapelle",
+      "description": "Den Klöppel finden und die Glocke wieder läuten lassen.",
+      "player_description": "Schwester Ilka bittet euch, den gestohlenen Klöppel der Kapellenglocke zurückzubringen.",
+      "rewards": [{ "name": "Belohnung des Ordens", "value_gp": 100 }]
+    }
+  ],
+  "handouts": [
+    {
+      "title": "Zettel aus Veits Tasche",
+      "text": "„Klöppel = Siegelschlüssel. Hehler zahlt 200. Nicht nachts in die Gruft!“",
+      "dm_notes": "Findet die Gruppe nur, wenn sie Veit durchsucht."
+    }
+  ],
+  "random_tables": [
+    {
+      "key": "geruechte",
+      "name": "Gerüchte in Haldenbruck",
+      "category": "rumors",
+      "entries": [
+        "Der alte Bertram hat einen Toten am Brunnen gesehen.",
+        "2x Die Glocke hat aufgehört, als der Fremde mit der Kapuze kam.",
+        "Schwester Ilka geht nachts in die Kapelle und kommt erst morgens wieder.",
+        "Im Wald jault es seit Tagen – aber es sind keine Wölfe."
+      ]
+    }
+  ]
+}

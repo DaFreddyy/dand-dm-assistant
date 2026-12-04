@@ -1,4 +1,4 @@
-import { Clapperboard, Plus, Swords, Trash2 } from 'lucide-react'
+import { Clapperboard, FileUp, Plus, Swords, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
@@ -19,6 +19,7 @@ import {
   useUpdateAdventure,
 } from '@/api/adventures'
 import { useFactions, useNpcs, usePcs } from '@/api/entities'
+import { AdventureImportDialog } from '@/components/AdventureImportDialog'
 import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { Badge, EntityHeader } from '@/components/EntityHeader'
 import { SectionTabs } from '@/components/fields'
@@ -43,6 +44,7 @@ export function AdventureListPage() {
   const create = useCreateAdventure(cid)
   const navigate = useNavigate()
   const [q, setQ] = useState('')
+  const [importing, setImporting] = useState(false)
 
   async function onCreate() {
     const a = await create.mutateAsync({ title: 'Neues Abenteuer' })
@@ -59,6 +61,14 @@ export function AdventureListPage() {
       onSearch={setQ}
       onCreate={onCreate}
       createLabel="Abenteuer"
+      filters={
+        <>
+          <Button variant="secondary" onClick={() => setImporting(true)} title="Ganzes Abenteuer aus einer Datei anlegen">
+            <FileUp className="size-4" /> Importieren
+          </Button>
+          <AdventureImportDialog open={importing} onClose={() => setImporting(false)} campaignId={cid} />
+        </>
+      }
       empty={
         <EmptyState
           icon={<Swords />}
