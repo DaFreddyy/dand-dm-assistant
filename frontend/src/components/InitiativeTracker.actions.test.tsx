@@ -47,7 +47,18 @@ const goblin = {
   damage_immunities: [],
   damage_vulnerabilities: [],
 }
-const hund = { ...goblin, id: 4, name: 'Höllenhund', dex_score: 12, damage_resistances: ['fire'] }
+const hund = {
+  ...goblin,
+  id: 4,
+  name: 'Höllenhund',
+  dex_score: 12,
+  damage_resistances: ['fire'],
+  actions: [
+    { kind: 'ability', name: 'Mehrfachangriff', description: 'Der Hund führt einen Bissangriff und einen Krallenangriff aus.' },
+    { kind: 'attack', name: 'Biss', to_hit: 5, damage: '7 (1W8+3) Stichschaden plus 7 (2W6) Feuerschaden' },
+    { kind: 'attack', name: 'Krallen', to_hit: 5, damage: '6 (1W6+3) Hiebschaden' },
+  ],
+}
 vi.mock('@/api/entities', () => ({
   useNpcs: () => ({ data: [goblin, hund] }),
   usePcs: () => ({ data: [magierin] }),
@@ -313,5 +324,32 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     expect(update).toHaveBeenCalledWith({ id: 2, body: { hp_current: 2, hp_temp: 0 } })
     // zwei Treffer → zwei Konzentrationsproben (SG 10 je Treffer)
     expect(useCombatNotices.getState().notices.map((n) => n.dc)).toEqual([10, 10])
+  })
+
+  it('Mehrfachangriff: Zeilen je Angriff, eigenes Ziel und eigener Schaden, Summe je Ziel', () => {
+    renderTracker()
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Höllenhund' }))
+    const panel = screen.getByTestId('action-panel')
+    const option = within(panel).getByRole('option', { name: /Mehrfachangriff/ })
+    expect(option).toHaveTextContent('Biss + Krallen')
+    fireEvent.click(option)
+    fireEvent.click(screen.getByRole('button', { name: 'Thalia als Ziel wählen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Goblin als Ziel wählen' }))
+    // zweiter Angriff auf den Goblin
+    fireEvent.change(within(panel).getByLabelText('Ziel 2'), { target: { value: '2' } })
+    expect(within(within(panel).getByTestId('step-0')).getByTestId('needed')).toHaveTextContent('Treffer ab 11') // Thalia RK 16
+    expect(within(within(panel).getByTestId('step-1')).getByTestId('needed')).toHaveTextContent('Treffer ab 10') // Goblin RK 15
+    fireEvent.change(within(panel).getByLabelText('W20 1'), { target: { value: '14' } })
+    fireEvent.change(within(panel).getByLabelText('W20 2'), { target: { value: '3' } })
+    expect(within(within(panel).getByTestId('step-1')).getByTestId('status')).toHaveTextContent('Daneben')
+    expect(within(panel).queryByLabelText('Schaden 2')).toBeNull()
+    fireEvent.change(within(panel).getByLabelText('Schaden 1 Stich'), { target: { value: '5' } })
+    expect(within(panel).getByRole('button', { name: 'Anwenden' })).toBeDisabled()
+    fireEvent.change(within(panel).getByLabelText('Schaden 1 Feuer'), { target: { value: '6' } })
+    // 5+3 Stich + 6 Feuer = 14
+    expect(within(within(panel).getByTestId('step-0')).getByTestId('step-total')).toHaveTextContent('−14')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
+    expect(update).toHaveBeenCalledWith({ id: 1, body: { hp_current: 16, hp_temp: 0 } })
+    expect(useToasts.getState().toasts[0].message).toBe('Mehrfachangriff: Thalia −14, Goblin 0')
   })
 })

@@ -12,7 +12,7 @@ import { critTerms, diceInText, formatExpr, parseDice, type Term } from '@/lib/d
 
 // ------------------------------------------------------------------ Aktionen
 
-export type ActionKind = 'attack' | 'save' | 'heal' | 'auto' | 'utility'
+export type ActionKind = 'attack' | 'save' | 'heal' | 'auto' | 'utility' | 'multi'
 
 /** Ein Schadensanteil: Würfel plus fester Bonus und Schadensart („1W8+3 Hieb“, „+1W6 Feuer“). */
 export type DamagePart = { dice: string; type: DamageType | null }
@@ -40,6 +40,8 @@ export type CombatAction = {
   uses?: Uses | null
   /** mehrere Geschosse/Strahlen, frei auf Ziele verteilbar (Magisches Geschoss, Sengender Strahl …) */
   projectiles?: Projectiles | null
+  /** Mehrfachangriff: IDs der Teilaktionen in Reihenfolge (jede Zeile im Aktionsfeld umstellbar) */
+  steps?: string[]
 }
 
 /** Mehrere Geschosse oder Strahlen: Anzahl beim Wirken, +perLevel je höherem Platz; jedes einzeln (Angriff, Schaden). */
@@ -224,14 +226,100 @@ function parseEnglishType(text: string): DamageType | null {
   return EN_TYPES.find((x) => t.includes(x)) ?? null
 }
 
-/** Aktionen aus einem NPC-Stat-Block (Angriffe mit Angriffsbonus, Fähigkeiten mit SG). */
+/** Aktionen aus einem NPC-Stat-Block (Angriffe mit Angriffsbonus, Fähigkeiten mit SG, Mehrfachangriff). */
 export function actionsFromNpc(actions: NpcActionLike[]): CombatAction[] {
+  const single = singleNpcActions(actions)
+  const multi = actions
+    .map((a, i) => ({ a, i }))
+    .filter(({ a }) => MULTIATTACK_NAME.test(a.name.trim()))
+    .map(({ a, i }): CombatAction | null => {
+      const steps = parseMultiattack(a.description ?? a.damage ?? '', single)
+      if (!steps.length) return null
+      return {
+        id: `n:${i}`,
+        source: 'npc',
+        name: a.name,
+        kind: 'multi',
+        toHit: null,
+        saveDc: null,
+        saveAbility: null,
+        parts: [],
+        halfOnSave: false,
+        area: null,
+        range: null,
+        level: null,
+        concentration: false,
+        ruleId: null,
+        description: a.description ?? null,
+        npcKind: a.kind ?? undefined,
+        steps,
+      }
+    })
+    .filter((a): a is CombatAction => a !== null)
+  return [...multi, ...single]
+}
+
+const MULTIATTACK_NAME = /^(mehrfachangriff|multiattack)\b/i
+const COUNT_WORDS: Record<string, number> = { ein: 1, einen: 1, eine: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }
+const COUNT = '(ein|einen|eine|zwei|drei|vier|fünf|sechs|one|an?|two|three|four|five|six|\\d)'
+const norm = (t: string) => t.toLowerCase().replace(/[^a-zäöüß0-9]/g, '')
+
+/** Aktion eines NPC zu einem Namen aus dem Mehrfachangriff-Text („Biss“ in „Bissangriff“, „Vernichtendes-Schwert-Angriff“). */
+function matchAction(fragment: string, actions: CombatAction[]): CombatAction | null {
+  const f = norm(fragment.replace(/[-\s]*(angriffe?n?|attacks?)$/i, ''))
+  if (!f) return null
+  const names = actions.map((a) => ({ a, n: norm(a.name.replace(/\(.*?\)/g, '')) }))
+  return (
+    names.find((x) => x.n === f)?.a ??
+    names.find((x) => x.n.startsWith(f) || f.startsWith(x.n))?.a ??
+    names.find((x) => x.n.includes(f) || f.includes(x.n))?.a ??
+    null
+  )
+}
+
+/**
+ * Folge der Angriffe aus einem Mehrfachangriff: „führt einen Bissangriff und zwei Klauenangriffe aus“,
+ * „zwei Angriffe mit Kratzen oder Langbogen in beliebiger Kombination“, „setzt Umschlingen ein“,
+ * „makes two Claw attacks“. Unbekanntes wird übersprungen; ohne Namen der erste Angriff.
+ */
+export function parseMultiattack(text: string, actions: CombatAction[]): string[] {
+  const clean = text.replace(/[*_]/g, '').replace(/\s+/g, ' ')
+  const main = clean.split(/(?<=\.)\s/)[0] ?? clean
+  const steps: string[] = []
+  const attacks = actions.filter((a) => a.kind === 'attack')
+  // „N Angriffe mit A oder B (in beliebiger Kombination)“ / „N attacks, using A or B in any combination“
+  const combo = new RegExp(`${COUNT}\\s+(?:Angriffe?|attacks?)\\s*(?:mit|,? using)\\s+([^.]+?)(?:\\s+in beliebiger Kombination|\\s+in any combination|$|\\.)`, 'i').exec(main)
+  if (combo) {
+    const first = combo[2].split(/\s+(?:oder|or)\s+|,\s*/i).map((x) => matchAction(x, actions)).find(Boolean)
+    if (first) for (let i = 0; i < (COUNT_WORDS[combo[1].toLowerCase()] ?? Number(combo[1])); i++) steps.push(first.id)
+  } else {
+    const re = new RegExp(`${COUNT}\\s+([A-ZÄÖÜa-zäöüß][\\wäöüßÄÖÜ'-]*(?:[- ][A-ZÄÖÜ][\\wäöüßÄÖÜ'-]*)*?)[- ]?(?:angriffe?n?|Angriffe?n?|attacks?)\\b`, 'g')
+    for (const m of main.matchAll(re)) {
+      const n = COUNT_WORDS[m[1].toLowerCase()] ?? Number(m[1])
+      const hit = matchAction(m[2], actions)
+      if (hit) for (let i = 0; i < n; i++) steps.push(hit.id)
+    }
+    if (!steps.length) {
+      const bare = new RegExp(`${COUNT}\\s+(?:Angriffe?|attacks?)\\b`, 'i').exec(main)
+      if (bare && attacks[0]) for (let i = 0; i < (COUNT_WORDS[bare[1].toLowerCase()] ?? Number(bare[1])); i++) steps.push(attacks[0].id)
+    }
+  }
+  // „und setzt X ein“ / „and uses X“: Fähigkeit mit Rettungswurf/Schaden dazu
+  for (const m of main.matchAll(/(?:setzt|uses)\s+(?:entweder\s+)?([A-ZÄÖÜ][^,.]*?)(?:\s+ein\b|\s+oder\b|,|\.|$)/g)) {
+    const hit = matchAction(m[1], actions)
+    if (hit && hit.kind !== 'utility') steps.push(hit.id)
+  }
+  return steps
+}
+
+function singleNpcActions(actions: NpcActionLike[]): CombatAction[] {
   return actions
     .map((a, i): CombatAction | null => {
       const fromDamage = npcDamageParts(a.damage)
       const parts = fromDamage.length ? fromDamage : npcDamageParts(a.description)
       const kind: ActionKind = a.to_hit != null ? 'attack' : a.save_dc != null ? 'save' : parts.length ? 'auto' : 'utility'
       const uses = usesOf(a.name, a.description)
+      if (MULTIATTACK_NAME.test(a.name.trim())) return null
       if (kind === 'utility' && !uses) return null
       const text = `${a.damage ?? ''} ${a.description ?? ''}`
       return {
