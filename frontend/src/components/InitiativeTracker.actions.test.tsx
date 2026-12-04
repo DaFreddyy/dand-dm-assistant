@@ -13,7 +13,8 @@ const patchPc = vi.fn()
 vi.mock('@/api/combat', () => ({
   useCombatActions: () => {
     const m = { mutate: vi.fn(), isPending: false }
-    return { next: m, prev: m, roll: m, end: m, add: m, patch: m, remove: m, restore: m, update: { mutate: update, isPending: false } }
+    const next = { mutate: (_: unknown, o?: { onSuccess?: () => void }) => o?.onSuccess?.(), isPending: false }
+    return { next, prev: m, roll: m, end: m, add: m, patch: m, remove: m, restore: m, update: { mutate: update, isPending: false } }
   },
 }))
 
@@ -40,6 +41,7 @@ const goblin = {
   name: 'Goblin',
   ac: 15,
   dex_score: 14,
+  wis_score: 10,
   actions: [
     { kind: 'attack', name: 'Krummsäbel', to_hit: 4, damage: '5 (1W6+2) Hiebschaden' },
     { kind: 'ability', name: 'Feuerodem (Aufladung 5–6)', save_dc: 12, save_ability: 'GES', description: '14 (4W6) Feuerschaden, bei Erfolg die Hälfte.' },
@@ -248,11 +250,17 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     fireEvent.click(within(panel).getByRole('option', { name: /Segnen/ }))
     fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
     expect(patchPc.mock.calls[0][0].body.sheet.slots[0]).toMatchObject({ used: 1 })
-    expect(update).toHaveBeenCalledWith({ id: 1, body: { conditions: ['srd521:rule/concentration'] } })
+    expect(update).toHaveBeenCalledWith({
+      id: 1,
+      body: {
+        conditions: ['srd521:rule/concentration'],
+        effects: [expect.objectContaining({ label: 'Konzentration: Segnen', condition: 'srd521:rule/concentration', until: null })],
+      },
+    })
     const toast = useToasts.getState().toasts[0]
     expect(toast.message).toBe('Segnen: Platz Grad 1, Konzentration')
     toast.action!.run()
-    expect(update).toHaveBeenLastCalledWith({ id: 1, body: { conditions: [] } })
+    expect(update).toHaveBeenLastCalledWith({ id: 1, body: { conditions: [], effects: [] } })
   })
 
   it('NPC: Aufladung zählt mit, danach „leer“ und Aufladen per W6', () => {
@@ -382,12 +390,33 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     const hund = within(panel).getByRole('group', { name: 'Zustände für Höllenhund' })
     expect(within(hund).getByRole('button', { name: 'Gelähmt' })).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
-    expect(update).toHaveBeenCalledWith({ id: 2, body: { conditions: ['srd521:condition/paralyzed'] } })
-    expect(update).not.toHaveBeenCalledWith({ id: 3, body: { conditions: ['srd521:condition/paralyzed'] } })
+    // Gelähmt mit Dauer: 1 Minute (Wirkungsdauer), RW WEI am Zugende, endet mit Thalias Konzentration
+    expect(update).toHaveBeenCalledWith({
+      id: 2,
+      body: {
+        conditions: ['srd521:condition/paralyzed'],
+        effects: [
+          expect.objectContaining({
+            label: 'Person festhalten',
+            condition: 'srd521:condition/paralyzed',
+            source_id: 1,
+            until: { who: 1, at: 'start', round: 11 },
+            save: { ability: 'wis', dc: 15 },
+            concentration_of: 1,
+          }),
+        ],
+      },
+    })
+    expect(update.mock.calls.some(([c]) => c.id === 3 && (c.body.conditions ?? []).includes('srd521:condition/paralyzed'))).toBe(false)
+    // Thalia konzentriert sich (Effekt läuft mit der Wirkungsdauer ab)
+    expect(update).toHaveBeenCalledWith({
+      id: 1,
+      body: { conditions: ['srd521:rule/concentration'], effects: [expect.objectContaining({ until: { who: 1, at: 'start', round: 11 } })] },
+    })
     const toast = useToasts.getState().toasts[0]
-    expect(toast.message).toContain('Goblin: Gelähmt')
+    expect(toast.message).toContain('Goblin: Gelähmt (bis Beginn Zug Thalia (R11))')
     toast.action!.run()
-    expect(update).toHaveBeenCalledWith({ id: 2, body: { conditions: [] } })
+    expect(update).toHaveBeenCalledWith({ id: 2, body: { conditions: [], effects: [] } })
   })
 
   it('Zustand abwählen und Immunität beachten', () => {
@@ -427,5 +456,27 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     fireEvent.click(within(screen.getByTestId('action-panel')).getByRole('option', { name: /Heilige Flamme/ }))
     expect(within(screen.getByTestId('action-panel')).queryByLabelText('Zauberplatz')).toBeNull()
     expect(screen.getByTestId('action-panel')).toHaveTextContent('SG 13')
+  })
+
+  it('Effekt mit Dauer: ⏳ am Zustand, Rettungswurf am Zugende, „geschafft“ beendet ihn', async () => {
+    const { useCombatNotices } = await import('@/stores/combatNotices')
+    useCombatNotices.setState({ notices: [], saves: [] })
+    const para = 'srd521:condition/paralyzed'
+    const held = {
+      ...combatants[1],
+      conditions: [para],
+      effects: [{ id: 'e1', label: 'Person festhalten', condition: para, source_id: 1, until: { who: 1, at: 'start' as const, round: 11 }, save: { ability: 'wis' as const, dc: 15 }, concentration_of: 1 }],
+    }
+    renderTracker(2, [combatants[0], held, combatants[2]])
+    expect(screen.getByTestId(`effect-2-${para}`)).toHaveTextContent('R11')
+    expect(screen.getByTestId(`effect-2-${para}`).getAttribute('title')).toBe('Person festhalten · bis Beginn Zug Thalia (R11) · RW WEI SG 15 am Zugende · Konzentration Thalia')
+    fireEvent.click(screen.getByRole('button', { name: /Nächster Zug/ }))
+    const notice = screen.getByTestId('save-notice')
+    // Goblin WEI 10 → +0: geschafft ab 15
+    expect(notice).toHaveTextContent('Goblin: WEI-Rettungswurf SG 15 gegen')
+    expect(notice).toHaveTextContent('geschafft ab 15')
+    fireEvent.click(within(notice).getByRole('button', { name: 'geschafft' }))
+    expect(update).toHaveBeenCalledWith({ id: 2, body: { effects: [], conditions: [] } })
+    expect(screen.queryByTestId('save-notice')).toBeNull()
   })
 })

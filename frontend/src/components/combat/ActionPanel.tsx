@@ -35,6 +35,7 @@ import {
 import { formatMeters, meters, squares, tokenDistance } from '@/lib/battle'
 import { type DamageType, type Sheet, damageLabel } from '@/lib/character'
 import { conditionLabel, defaultConditions, triggersConditions } from '@/lib/conditions'
+import { effectsFor, newEffectId, spellRounds, untilFor, untilText } from '@/lib/durations'
 import { CONCENTRATION, concentrationDc, damagePatch } from '@/lib/combatRules'
 import { roll } from '@/lib/dice'
 import { ABILITIES, applyHp, formatBonus } from '@/lib/dnd'
@@ -214,6 +215,8 @@ function ActionResolver({
   const slotOpts = slotSheet && spellLevel > 0 ? slotOptions(slotSheet, spellLevel) : []
   const [slot, setSlot] = useState<SlotChoice>(() => slotOpts.find((o) => o.free > 0)?.choice ?? slotOpts[0]?.choice ?? { kind: 'none' })
   const ruleText = baseAction.ruleId ? (books.de.rules.get(baseAction.ruleId)?.details ?? null) : null
+  const spellDuration = baseAction.ruleId ? ((books.de.rules.get(baseAction.ruleId)?.daten?.wirkungsdauer as string | undefined) ?? null) : null
+  const effectText = `${ruleText ?? ''} ${baseAction.description ?? ''}`
   const upcast = spellLevel > 0 ? upcastFromRule(ruleText) : null
   const extraLevels = slot.kind === 'none' ? 0 : Math.max(0, slot.level - spellLevel)
   const action: CombatAction = {
@@ -322,16 +325,32 @@ function ActionResolver({
       actorBefore.resources_used = { ...(actor.resources_used ?? {}) }
       actorPatch.resources_used = usedNext
     }
+    const order = combat.combatants.map((c) => c.id)
+    const timing = { order, current: combat.current_id, round: combat.round }
+    let switching = false
     if (action.concentration) {
       const had = (actor.conditions ?? []).includes(CONCENTRATION)
-      if (!had) {
-        actorBefore.conditions = actor.conditions ?? []
-        actorPatch.conditions = [...(actor.conditions ?? []), CONCENTRATION]
+      switching = had
+      // Konzentration als Effekt mit der Wirkungsdauer des Zaubers (läuft von selbst ab)
+      const rounds = spellRounds(spellDuration)
+      const concEffect = {
+        id: newEffectId(),
+        label: `Konzentration: ${action.name}`,
+        condition: CONCENTRATION,
+        source_id: actor.id,
+        until: rounds ? untilFor({ kind: 'rounds', rounds }, { ...timing, source: actor.id, target: actor.id }) : null,
       }
+      actorBefore.conditions = actor.conditions ?? []
+      actorBefore.effects = actor.effects ?? []
+      actorPatch.conditions = [...(actor.conditions ?? []).filter((x) => x !== CONCENTRATION), CONCENTRATION]
+      actorPatch.effects = [...(actor.effects ?? []).filter((e) => e.condition !== CONCENTRATION), concEffect]
       summary.push(had ? 'Konzentration wechselt (vorheriger Zauber endet)' : 'Konzentration')
     }
     if (Object.keys(actorPatch).length) {
-      api.update.mutate({ id: actor.id, body: actorPatch })
+      const send = () => api.update.mutate({ id: actor.id, body: actorPatch })
+      // Wechsel: erst Konzentration beenden (der Server beendet die Effekte des alten Zaubers), dann neu setzen
+      if (switching) api.update.mutate({ id: actor.id, body: { conditions: (actor.conditions ?? []).filter((x) => x !== CONCENTRATION) } }, { onSettled: send })
+      else send()
       undoExtra.push(() => api.update.mutate({ id: actor.id, body: actorBefore }))
     }
     for (const r of rows) {
@@ -368,9 +387,21 @@ function ActionResolver({
       const add = r.conds.filter((x) => !(r.t.conditions ?? []).includes(x))
       if (!add.length) continue
       const prevConds = r.t.conditions ?? []
-      api.update.mutate({ id: r.t.id, body: { conditions: [...prevConds, ...add] } })
-      undoExtra.push(() => api.update.mutate({ id: r.t.id, body: { conditions: prevConds } }))
-      summary.push(`${r.t.name}: ${add.map(conditionLabel).join(', ')}`)
+      const prevEffects = r.t.effects ?? []
+      const effects = effectsFor({
+        label: action.name,
+        conditions: add,
+        text: effectText,
+        spellDuration,
+        save: { ability: action.saveAbility, dc: action.saveDc },
+        concentration: action.concentration,
+        source: actor.id,
+        target: r.t.id,
+        ...timing,
+      })
+      api.update.mutate({ id: r.t.id, body: { conditions: [...prevConds, ...add], ...(effects.length ? { effects: [...prevEffects, ...effects] } : {}) } })
+      undoExtra.push(() => api.update.mutate({ id: r.t.id, body: { conditions: prevConds, effects: prevEffects } }))
+      summary.push(`${r.t.name}: ${add.map(conditionLabel).join(', ')}${effects[0]?.until ? ` (${untilText(effects[0].until, (id) => combat.combatants.find((c) => c.id === id)?.name ?? '?')})` : ''}`)
     }
     toast(`${action.name}: ${summary.join(', ') || 'gewirkt'}`, {
       label: 'Rückgängig',

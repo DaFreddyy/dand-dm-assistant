@@ -20,6 +20,7 @@ import { CONCENTRATION, concentrationDc, damagePatch } from '@/lib/combatRules'
 import { roll } from '@/lib/dice'
 import { ABILITIES, formatBonus } from '@/lib/dnd'
 import { conditionLabel, defaultConditions, triggersConditions } from '@/lib/conditions'
+import { type Effect, effectsFor } from '@/lib/durations'
 import { cn } from '@/lib/utils'
 import { useCombatNotices } from '@/stores/combatNotices'
 import { useToasts } from '@/stores/toast'
@@ -128,18 +129,33 @@ export function MultiattackResolver({
     }
     // Zustände je Ziel (aus allen Zeilen zusammen)
     const condUndo: (() => void)[] = []
-    const condsByTarget = new Map<number, { c: Combatant; add: Set<string> }>()
+    const condsByTarget = new Map<number, { c: Combatant; add: Set<string>; effects: Effect[] }>()
+    const timing = { order: combat.combatants.map((c) => c.id), current: combat.current_id, round: combat.round }
     for (const r of rows)
-      if (r.target && r.conds.length) {
-        const e = condsByTarget.get(r.target.id) ?? { c: r.target, add: new Set<string>() }
-        r.conds.forEach((x) => !(r.target!.conditions ?? []).includes(x) && e.add.add(x))
+      if (r.target && r.sub && r.conds.length) {
+        const e = condsByTarget.get(r.target.id) ?? { c: r.target, add: new Set<string>(), effects: [] }
+        const fresh = r.conds.filter((x) => !(r.target!.conditions ?? []).includes(x) && !e.add.has(x))
+        fresh.forEach((x) => e.add.add(x))
+        e.effects.push(
+          ...effectsFor({
+            label: r.sub.name,
+            conditions: fresh,
+            text: r.sub.description ?? '',
+            save: { ability: r.sub.saveAbility, dc: r.sub.saveDc },
+            concentration: false,
+            source: actor.id,
+            target: r.target.id,
+            ...timing,
+          }),
+        )
         condsByTarget.set(r.target.id, e)
       }
-    for (const { c, add } of condsByTarget.values()) {
+    for (const { c, add, effects } of condsByTarget.values()) {
       if (!add.size) continue
       const prev = c.conditions ?? []
-      api.update.mutate({ id: c.id, body: { conditions: [...prev, ...add] } })
-      condUndo.push(() => api.update.mutate({ id: c.id, body: { conditions: prev } }))
+      const prevEffects = c.effects ?? []
+      api.update.mutate({ id: c.id, body: { conditions: [...prev, ...add], ...(effects.length ? { effects: [...prevEffects, ...effects] } : {}) } })
+      condUndo.push(() => api.update.mutate({ id: c.id, body: { conditions: prev, effects: prevEffects } }))
       summary.push(`${c.name}: ${[...add].map(conditionLabel).join(', ')}`)
     }
     // begrenzte Teilfähigkeiten (z. B. „Aufladung“) mitzählen

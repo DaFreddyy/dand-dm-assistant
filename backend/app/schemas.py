@@ -1253,6 +1253,34 @@ class CombatantIn(BaseModel):
     hidden: bool = False
 
 
+class EffectUntil(BaseModel):
+    """Ablauf: zu Beginn bzw. am Ende des Zugs von `who` in Runde `round`."""
+
+    who: int
+    at: Literal["start", "end"]
+    round: int = Field(ge=1, le=10_000)
+
+
+class EffectSave(BaseModel):
+    """Wiederholter Rettungswurf am Ende jedes Zugs des Betroffenen."""
+
+    ability: Ability
+    dc: int = Field(ge=1, le=40)
+
+
+class EffectIO(BaseModel):
+    """Zustand oder Effekt mit Dauer an einem Teilnehmer (z. B. Gelähmt durch einen Zauber)."""
+
+    id: str = Field(min_length=1, max_length=40)
+    label: str = Field(min_length=1, max_length=200)
+    condition: str | None = Field(default=None, max_length=100)
+    source_id: int | None = None
+    until: EffectUntil | None = None
+    save: EffectSave | None = None
+    # endet, wenn dieser Teilnehmer die Konzentration verliert
+    concentration_of: int | None = None
+
+
 class CombatantPatch(BaseModel):
     name: str | None = Name(required=False)
     initiative: int | None = None
@@ -1270,6 +1298,7 @@ class CombatantPatch(BaseModel):
     legendary_used: int | None = Field(default=None, ge=0, le=10)
     reaction_used: bool | None = None
     # Verbrauch begrenzter NPC-Fähigkeiten: Aktionsname → Anzahl (ersetzt den ganzen Eintrag)
+    effects: list[EffectIO] | None = Field(default=None, max_length=50)
     resources_used: dict[str, Annotated[int, Field(ge=0, le=99)]] | None = Field(
         default=None, max_length=50
     )
@@ -1306,6 +1335,7 @@ class CombatantOut(BaseModel):
     legendary_used: int
     reaction_used: bool
     resources_used: dict[str, int] = {}
+    effects: list[EffectIO] = []
     # So erscheint der Teilnehmer in der Spieleransicht (z. B. „Unbekannte Gestalt“)
     player_name: str
     # False = NPC ist weder bekannt noch Gegnertyp → Spieler sehen nur den Platzhalter

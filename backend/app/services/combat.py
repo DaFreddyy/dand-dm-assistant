@@ -88,6 +88,7 @@ def to_out(combat: Combat) -> CombatOut:
                 legendary_used=c.legendary_used or 0,
                 reaction_used=bool(c.reaction_used),
                 resources_used=dict(c.resources_used or {}),
+                effects=list(c.effects or []),
                 player_name=player_name(c),
                 name_visible_to_players=name_visible(c),
             )
@@ -107,8 +108,66 @@ def to_out(combat: Combat) -> CombatOut:
     )
 
 
+CONCENTRATION = "srd521:rule/concentration"
+
+
+def _drop_effects(combat: Combat, gone) -> None:
+    """Effekte entfernen, für die `gone(effect)` gilt; ihr Zustand verschwindet mit, wenn ihn
+    kein anderer Effekt mehr verursacht."""
+    lost: list[int] = []
+    for c in combat.combatants:
+        effects = list(c.effects or [])
+        if not effects:
+            continue
+        keep = [e for e in effects if not gone(e)]
+        if len(keep) == len(effects):
+            continue
+        removed = [e for e in effects if gone(e)]
+        still = {e.get("condition") for e in keep}
+        drop = {
+            e.get("condition")
+            for e in removed
+            if e.get("condition") and e.get("condition") not in still
+        }
+        c.effects = keep
+        if drop:
+            c.conditions = [x for x in (c.conditions or []) if x not in drop]
+        if CONCENTRATION in drop:  # Konzentration abgelaufen → ihre Effekte bei anderen enden auch
+            lost.append(c.id)
+    for caster in lost:
+        _drop_effects(combat, lambda e, caster=caster: e.get("concentration_of") == caster)
+
+
+def expire_effects(
+    combat: Combat, ended_id: int | None, ended_round: int, started_id: int | None
+) -> None:
+    """Zugwechsel: Effekte „bis zum Ende von X“ (X hat gerade beendet) und „bis zum Beginn von Y“
+    (Y ist jetzt dran) laufen ab, sobald ihre Runde erreicht ist."""
+    now = combat.round
+
+    def gone(e: dict) -> bool:
+        u = e.get("until") or {}
+        if u.get("at") == "end" and u.get("who") == ended_id and u.get("round", 0) <= ended_round:
+            return True
+        return u.get("at") == "start" and u.get("who") == started_id and u.get("round", 0) <= now
+
+    _drop_effects(combat, gone)
+
+
+def end_concentration(combat: Combat, caster_id: int) -> None:
+    """Konzentration verloren: alle Effekte dieses Zaubers enden (bei allen Teilnehmern)."""
+    _drop_effects(combat, lambda e: e.get("concentration_of") == caster_id)
+
+
 def step(combat: Combat, direction: int) -> None:
     """Nächster (+1) bzw. vorheriger (-1) Zug; über das Ende hinaus beginnt eine neue Runde."""
+    ended_id, ended_round = combat.current_id, combat.round
+    _step(combat, direction)
+    if direction > 0:
+        expire_effects(combat, ended_id, ended_round, combat.current_id)
+
+
+def _step(combat: Combat, direction: int) -> None:
     reihe = order(combat)
     if not reihe:
         combat.current_id = None
