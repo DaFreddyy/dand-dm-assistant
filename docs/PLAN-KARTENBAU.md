@@ -151,7 +151,7 @@ Eingaben: **Art**, **Größe** (S 15×15, M 25×25, L 40×30), **Dichte** (wenig
 
 ### 5.2 Vorlagen
 - Jede gebaute Karte → „Als Vorlage speichern“ (Duplikat mit Markierung) bzw. „Karte kopieren“.
-- Mitgelieferte Beispielvorlagen (eigene, im Repo, ohne fremde Inhalte): Taverne, Wachturm, kleine Höhle, Waldweg, Krypta.
+- Mitgelieferte Beispielvorlagen (eigene, im Repo, ohne fremde Inhalte): Taverne, Wachturm, kleine Höhle, Waldweg, Krypta. **Ausgearbeitet in `docs/PLAN-KARTENVORLAGEN.md`** (~32 Vorlagen, Phasen V1–V5, Stand 2026-12-04).
 
 ### 5.3 Bausteine (Stamps)
 - Auswahl im Editor → „Als Baustein speichern“ (z. B. „Lagerfeuer mit 3 Zelten“, „Altarraum“). Palette-Reiter „Bausteine“, platzieren wie ein Objekt (drehbar).
