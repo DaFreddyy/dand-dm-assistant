@@ -152,6 +152,8 @@ Woher Werte kommen:
 
 **Gegner einzeln (0.51.0):** „Einzeln“ neben der Gruppe klappt eine Zeile je Gegner auf (Bandit 1, Bandit 2 …): Jeder bekommt seinen eigenen TP-Zustand und, über „+ Zustand“, Zustände zu Kampfbeginn (z. B. Bandit 2 verletzt und bewusstlos, Bandit 1 als Elite-Anführer). Änderst du die Anzahl, wächst bzw. schrumpft die Liste mit. Beim Kampfstart übernimmt der Tracker genau diese Werte; im Sitzungsmodus steht die Kurzfassung („Elite, 2× Verletzt“), die TP-Summe im Encounter-Panel rechnet je Gegner. Noch einmal „Einzeln“ → wieder alle wie die Gruppe.
 
+**Zustände mit Größenbedingung (0.52.0):** Verhängt eine Aktion einen Zustand nur bis zu einer Größe („Wenn das Ziel eine Kreatur von höchstens großer Größe ist, wird es gepackt“, „Medium or smaller“, „höchstens eine Größe größer als du“), prüft das Aktionsfeld die Größe jedes Ziels: Bei zu großen Zielen ist der Zustand nicht vorausgewählt, der Chip zeigt „(zu groß)“ und daneben steht „Ziel zu groß – nur höchstens Groß“. Du kannst ihn trotzdem per Klick setzen. Das gilt auch für Zustände aus dem Rettungswurf nach einem Treffer und im Mehrfachangriff. Die Größe kommt vom Teilnehmer im Tracker (unbekannt = mittelgroß).
+
 ## 5. Abenteuer und Szenen
 
 - **Abenteuer** = ein Handlungsbogen mit Aufhängern, beteiligten Fraktionen und Szenen.

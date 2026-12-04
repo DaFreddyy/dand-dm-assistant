@@ -21,7 +21,7 @@ import { damageLabel } from '@/lib/character'
 import { CONCENTRATION, concentrationDc, damagePatch } from '@/lib/combatRules'
 import { roll } from '@/lib/dice'
 import { ABILITIES, formatBonus } from '@/lib/dnd'
-import { conditionLabel, defaultConditions, triggersConditions } from '@/lib/conditions'
+import { conditionLabel, defaultConditions, sizeAllows, sizeLimitText, triggersConditions } from '@/lib/conditions'
 import { type Effect, effectsFor } from '@/lib/durations'
 import { cn } from '@/lib/utils'
 import { useCombatNotices } from '@/stores/combatNotices'
@@ -92,19 +92,22 @@ export function MultiattackResolver({
         : base
     const saveBonus = sub.saveAbility ? defense.saves[sub.saveAbility] : null
     const immune = defense.conditionImmunities ?? []
-    const auto = defaultConditions(sub.conditions ?? [], outcome.status !== 'pending' && triggersConditions(outcome.status), immune, target.conditions ?? [])
+    // Größenbedingung („höchstens Groß“): zu große Ziele bekommen die Zustände nicht vorgeschlagen
+    const tooBig = sub.sizeLimit && !sizeAllows(sub.sizeLimit, target.size, actor.size) ? sizeLimitText(sub.sizeLimit) : null
+    const blocked = tooBig ? [...immune, ...(sub.conditions ?? []), ...(sub.rider?.conditions ?? [])] : immune
+    const auto = defaultConditions(sub.conditions ?? [], outcome.status !== 'pending' && triggersConditions(outcome.status), blocked, target.conditions ?? [])
     const toggled = condToggle[i] ?? []
     const conds = (sub.conditions ?? []).filter((c) => auto.includes(c) !== toggled.includes(c))
     const rider = riderState(
       sub.rider,
       outcome.status === 'hit' || outcome.status === 'crit',
       st.rider ? Number(st.rider) : null,
-      defense,
+      tooBig ? { ...defense, conditionImmunities: blocked } : defense,
       target.conditions ?? [],
       toggled,
       (st.riderDmg ?? []).map((v) => parseRolled(v)),
     )
-    return { i, st, sub, target, outcome, cover, saveBonus, ac: defense.ac, conds, immune, rider }
+    return { i, st, sub, target, outcome, cover, saveBonus, ac: defense.ac, conds, immune, rider, tooBig }
   })
   /** braucht diese Zeile noch Schadensaugen? (Treffer, misslungen, halb bei Erfolg, automatisch) */
   const needsDamage = (r: (typeof rows)[number]) =>
@@ -313,6 +316,7 @@ export function MultiattackResolver({
                       conditions={sub.conditions ?? []}
                       selected={r.conds}
                       immune={r.immune}
+                      tooBig={r.tooBig}
                       present={target.conditions ?? []}
                       onToggle={(id) =>
                         setCondToggle((s) => {
@@ -329,6 +333,7 @@ export function MultiattackResolver({
                       value={st.rider ?? ''}
                       onValue={(v) => setStep(i, { rider: v })}
                       immune={r.immune}
+                      tooBig={r.tooBig}
                       present={target.conditions ?? []}
                       byPlayer={target.kind === 'pc'}
                       dmg={st.riderDmg}

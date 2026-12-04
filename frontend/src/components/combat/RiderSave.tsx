@@ -21,7 +21,10 @@ export function RiderSave({
   byPlayer,
   dmg = [],
   onDmg,
+  tooBig,
 }: {
+  /** Ziel zu groß für die Zustände („höchstens Groß“) */
+  tooBig?: string | null
   target: string
   state: RiderState
   value: string
@@ -94,7 +97,7 @@ export function RiderSave({
           )}
         </div>
       )}
-      {state.status === 'failed' && <ConditionChips target={target} conditions={rider.conditions} selected={state.selected} immune={immune} present={present} onToggle={onToggle} />}
+      {state.status === 'failed' && <ConditionChips target={target} conditions={rider.conditions} selected={state.selected} immune={immune} present={present} onToggle={onToggle} tooBig={tooBig} />}
     </div>
   )
 }

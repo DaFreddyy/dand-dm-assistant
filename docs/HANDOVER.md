@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-04 · Version **0.51.0** (Gegner einzeln in Szenen); Auftrag Fred 15:16: 1–3 (Ebenen-Sicht, Zustand je Gegner, Größenbedingungen), danach Abenteuer-Import per Datei mit Format-Blueprint; Kartenvorlagen laufen nach `docs/PLAN-KARTENVORLAGEN.md` §4 (V1–V6), Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Frühere Aufträge (Nacht 04.12., „4 Punkte“, „6 dann 1 und 2“, Auftrag 10:06) sind vollständig erledigt.
+Stand: 2026-12-04 · Version **0.52.0** (Zustände mit Größenbedingung); Auftrag Fred 15:16: 1–3 (Ebenen-Sicht, Zustand je Gegner, Größenbedingungen), danach Abenteuer-Import per Datei mit Format-Blueprint; Kartenvorlagen laufen nach `docs/PLAN-KARTENVORLAGEN.md` §4 (V1–V6), Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Frühere Aufträge (Nacht 04.12., „4 Punkte“, „6 dann 1 und 2“, Auftrag 10:06) sind vollständig erledigt.
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
 ## Kartenvorlagen und Stockwerke (Auftrag Fred, 2026-12-04 10:51 / 13:31) – erledigt (0.42.0–0.47.0)
@@ -115,6 +115,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Übergang Pflicht | Neues Stockwerk nur mit Übergang; Warnbalken im Kartenbau, Gegenstück per Klick setzen | 0.49.0 |
 | Sicht zwischen Ebenen | Luftraum + Geländer; Figuren der Nachbarebene durch Öffnungen sichtbar und angreifbar, Abstand mit Höhe | 0.50.0 |
 | Gegner einzeln | Szene: je Gegner TP-Zustand und Zustände zu Kampfbeginn | 0.51.0 |
+| Größenbedingung | Zustände „höchstens Groß“ o. ä. nur bei passender Zielgröße vorausgewählt, Hinweis „zu groß“ | 0.52.0 |
 | Vorlagen Wildnis | 7 Wildnis-Vorlagen; Plan Kartenvorlagen abgeschlossen (48 Vorlagen) | 0.47.0 |
 | Vorlagen Höhlen/Dungeons/besondere Orte | 21 neue Vorlagen (u. a. Schiff mit Laderaum, Zauberturm und Wachturm mit 3 Ebenen, Arena, Zwergenhalle) | 0.46.0 |
 | Vorlagen Tavernen/Läden/Siedlung | 16 neue Vorlagen, teils mehrstöckig (Dorftaverne, Gasthof, Herrenhaus, Friedhof mit Gruft) | 0.45.0 |
@@ -153,7 +154,7 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 - Soft Delete ist da, aber es gibt keine Papierkorb-Ansicht zum späteren Wiederherstellen (nur „Rückgängig“ direkt nach dem Löschen).
 
 ### Als Nächstes geplant
-- **Als Nächstes:** mit Fred klären. Naheliegend: Rückmeldung zu Vorlagen und Stockwerken am Tisch (Sicht/Fernkampf zwischen Ebenen); Rückmeldung zu E2/E3; Zustände mit Größenbedingung; Kartenbau Phase D Rest: Bildkarten-Overlay, PNG-Export.
+- **Als Nächstes:** Abenteuer-Import per Datei mit Format-Blueprint (Auftrag Fred 15:16, läuft). Danach mit Fred klären: Rückmeldung zu Vorlagen und Stockwerken am Tisch; Rückmeldung zu E2/E3; Kartenbau Phase D Rest: Bildkarten-Overlay, PNG-Export; Papierkorb-Ansicht.
 - Kartenbau Phase D nur auf Wunsch: Layout über Bildkarten, PNG-Export, eigener Asset-Ordner, Sichtlinien/dynamischer Nebel, Stockwerke, Deckung durch Figuren.
 
 ### Ideen für später (nur auf Freds Wunsch)

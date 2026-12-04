@@ -39,7 +39,7 @@ import { formatMeters, meters, squares } from '@/lib/battle'
 import { levelDistance } from '@/lib/mapkit/levels'
 import { levelLabel } from '@/lib/mapkit/floors'
 import { type DamageType, type Sheet, damageLabel } from '@/lib/character'
-import { conditionLabel, defaultConditions, triggersConditions } from '@/lib/conditions'
+import { conditionLabel, defaultConditions, sizeAllows, sizeLimitText, triggersConditions } from '@/lib/conditions'
 import { effectsFor, newEffectId, spellRounds, untilFor, untilText } from '@/lib/durations'
 import { CONCENTRATION, concentrationDc, damagePatch } from '@/lib/combatRules'
 import { roll } from '@/lib/dice'
@@ -328,7 +328,10 @@ function ActionResolver({
         })
       : null
     const actionConds = !multi ? (action.conditions ?? []) : []
-    const auto = defaultConditions(actionConds, outcome.status !== 'pending' && triggersConditions(outcome.status), defense.conditionImmunities ?? [], t.conditions ?? [])
+    // Größenbedingung („höchstens Groß“): zu große Ziele bekommen den Zustand nicht vorgeschlagen
+    const tooBig = action.sizeLimit && !sizeAllows(action.sizeLimit, t.size, actor.size) ? sizeLimitText(action.sizeLimit) : null
+    const blocked = tooBig ? [...(defense.conditionImmunities ?? []), ...actionConds, ...(action.rider?.conditions ?? [])] : (defense.conditionImmunities ?? [])
+    const auto = defaultConditions(actionConds, outcome.status !== 'pending' && triggersConditions(outcome.status), blocked, t.conditions ?? [])
     const toggled = condToggle[t.id] ?? []
     const conds = actionConds.filter((c) => auto.includes(c) !== toggled.includes(c))
     const rider = multi
@@ -337,13 +340,13 @@ function ActionResolver({
           action.rider,
           outcome.status === 'hit' || outcome.status === 'crit',
           inp.rider ? Number(inp.rider) : null,
-          defense,
+          tooBig ? { ...defense, conditionImmunities: blocked } : defense,
           t.conditions ?? [],
           toggled,
           (inp.riderDmg ?? []).map((v) => parseRolled(v)),
           inp.adjust,
         )
-    return { t, defense, inp, d20, outcome, saveBonus, distance, cover, autoCover, shots, conds, actionConds, rider }
+    return { t, defense, inp, d20, outcome, saveBonus, distance, cover, autoCover, shots, conds, actionConds, rider, tooBig }
   })
   const anyCrit = rows.some((r) => r.outcome.status === 'crit')
   const damageMissing = action.parts.some((_, i) => parseRolled(dmg[i]) === null)
@@ -623,7 +626,7 @@ function ActionResolver({
           ) : (
             <div className="text-muted">{rolled ? '' : action.kind === 'attack' ? 'Angriffswurf (W20) je Ziel' : 'Rettungswurf des Ziels (W20)'}</div>
           )}
-            {rows.map(({ t, defense, inp, outcome, saveBonus, distance, cover, autoCover, shots, conds, actionConds, rider }) => (
+            {rows.map(({ t, defense, inp, outcome, saveBonus, distance, cover, autoCover, shots, conds, actionConds, rider, tooBig }) => (
               <div role="listitem" key={t.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-border py-1.5" data-testid={`target-${t.id}`}>
                 <div className="min-w-32 flex-1">
                   <div className="font-semibold">{t.name}</div>
@@ -751,6 +754,7 @@ function ActionResolver({
                       conditions={actionConds}
                       selected={conds}
                       immune={defense.conditionImmunities ?? []}
+                      tooBig={tooBig}
                       present={t.conditions ?? []}
                       onToggle={(id) =>
                         setCondToggle((s) => {
@@ -767,6 +771,7 @@ function ActionResolver({
                       value={inp.rider ?? ''}
                       onValue={(v) => setInput(t.id, { rider: v })}
                       immune={defense.conditionImmunities ?? []}
+                      tooBig={tooBig}
                       present={t.conditions ?? []}
                       byPlayer={t.kind === 'pc'}
                       dmg={inp.riderDmg}

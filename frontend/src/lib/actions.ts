@@ -8,7 +8,7 @@
  */
 import { type DamageType, type Sheet, type SheetSpell, damageLabel, derive, parseDamageType } from '@/lib/character'
 import { ABILITIES, type AbilityKey, modifier } from '@/lib/dnd'
-import { conditionIds, conditionImmunitiesFromBonuses, conditionsInText, defaultConditions } from '@/lib/conditions'
+import { type SizeLimit, conditionIds, conditionImmunitiesFromBonuses, conditionsInText, defaultConditions, sizeLimitIn } from '@/lib/conditions'
 import { critTerms, diceInText, formatExpr, parseDice, type Term } from '@/lib/dice'
 
 // ------------------------------------------------------------------ Aktionen
@@ -45,6 +45,8 @@ export type CombatAction = {
   steps?: string[]
   /** Zustände, die bei Treffer bzw. misslungenem Rettungswurf vorgeschlagen werden (Regel-IDs) */
   conditions?: string[]
+  /** Zustände (auch im Rettungswurf nach Treffer) nur bis zu dieser Zielgröße („höchstens Groß“) */
+  sizeLimit?: SizeLimit | null
   /** NPC mit Zauberplätzen (ältere Stat-Blöcke): Plätze je Grad; Verbrauch in `resources_used` unter „Platz N“ */
   slotPool?: { level: number; max: number }[]
   /** fester Wirkungsgrad (NPC: „Version des 4. Grades“), Würfel sind schon hochgestuft */
@@ -262,7 +264,10 @@ export function actionsFromSheet(sheet: Sheet, level: number, ruleText?: (id: st
         ruleId: s.rule_id ?? null,
         description: s.notes ?? null,
         projectiles: multi ? { count: multi.cantrip ? cantripBeams(level) : multi.count, perLevel: multi.perLevel, noun: multi.noun } : null,
-        conditions: conditionsInText((s.rule_id ? ruleText?.(s.rule_id) : null) ?? s.notes),
+        ...((text) => {
+          const conditions = conditionsInText(text)
+          return { conditions, sizeLimit: conditions.length ? sizeLimitIn(text) : null }
+        })((s.rule_id ? ruleText?.(s.rule_id) : null) ?? s.notes),
       }
     })
   return [...weapons, ...spells]
@@ -382,10 +387,12 @@ export function parseMultiattack(text: string, actions: CombatAction[]): string[
 /** Zustände der Aktion und – bei Angriffen – der Rettungswurf im Treffer (seine Zustände kommen erst bei Misserfolg). */
 const RIDER_START = /(\p{L}*rettungswurf|Saving Throw|following effect|folgenden Effekt)/iu
 
-function withRider(kind: ActionKind, text: string): { conditions: string[]; rider: Rider | null } {
+function withRider(kind: ActionKind, text: string): { conditions: string[]; rider: Rider | null; sizeLimit: SizeLimit | null } {
   const rider = kind === 'attack' ? riderOf(text) : null
   const all = conditionsInText(rider ? text.slice(0, text.search(RIDER_START)) : text)
-  return { conditions: all.filter((c) => !rider?.conditions.includes(c)), rider }
+  const conditions = all.filter((c) => !rider?.conditions.includes(c))
+  // Größenbedingung nur, wenn die Aktion überhaupt einen Zustand verhängt
+  return { conditions, rider, sizeLimit: conditions.length || rider?.conditions.length ? sizeLimitIn(text) : null }
 }
 
 function singleNpcActions(actions: NpcActionLike[]): CombatAction[] {

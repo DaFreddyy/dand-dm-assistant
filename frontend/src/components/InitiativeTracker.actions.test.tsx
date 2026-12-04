@@ -58,6 +58,7 @@ const goblin = {
       to_hit: 4,
       damage: '4 (1W4+2) Stichschaden. Ist das Ziel eine Kreatur, erleidet es den folgenden Effekt: Konstitutionsrettungswurf: SG 10. Misserfolg: Das Ziel ist bis zum Ende seines nächsten Zugs gelähmt',
     },
+    { kind: 'attack', name: 'Fangnetz', to_hit: 4, damage: 'Wenn das Ziel eine Kreatur von höchstens mittelgroßer Größe ist, hat es den Zustand Festgesetzt.' },
   ],
   damage_resistances: [],
   damage_immunities: [],
@@ -245,6 +246,24 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     // direkt darunter: ein Stockwerk = 3 m
     expect(within(panel).getByTestId('distance')).toHaveTextContent('3 m · EG')
     expect(within(panel).getByText('kein Blick (anderes Stockwerk)')).toBeInTheDocument()
+  })
+
+  it('Größenbedingung: Zustand nur bis „höchstens Mittelgroß“, große Ziele mit Hinweis', () => {
+    const list: Combatant[] = [combatants[0], combatants[1], { ...combatants[2], size: 'large' }]
+    renderTracker(null, list)
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Goblin' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Fangnetz/ }))
+    const targets = within(panel).getByRole('group', { name: 'Ziele wählen' })
+    fireEvent.click(within(targets).getByRole('button', { name: 'Thalia' }))
+    fireEvent.click(within(targets).getByRole('button', { name: 'Höllenhund' }))
+    fireEvent.change(within(panel).getByLabelText('W20 Thalia'), { target: { value: '18' } })
+    fireEvent.change(within(panel).getByLabelText('W20 Höllenhund'), { target: { value: '18' } })
+    const thalia = within(panel).getByRole('group', { name: 'Zustände für Thalia' })
+    expect(within(thalia).getByRole('button', { name: /Festgesetzt/ })).toHaveAttribute('aria-pressed', 'true')
+    const hund = within(panel).getByRole('group', { name: 'Zustände für Höllenhund' })
+    expect(within(hund).getByRole('button', { name: /Festgesetzt/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(within(hund).getByTestId('too-big')).toHaveTextContent('Ziel zu groß – nur höchstens Mittelgroß')
   })
 
   it('Zauberplatz wählen, hochstufen und verbrauchen', () => {
