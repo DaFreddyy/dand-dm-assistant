@@ -1,13 +1,13 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-04 · Version **0.46.0** (Vorlagen: Höhlen, Dungeons, Befestigung, besondere Orte); Kartenvorlagen laufen nach `docs/PLAN-KARTENVORLAGEN.md` §4 (V1–V6), Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Frühere Aufträge (Nacht 04.12., „4 Punkte“, „6 dann 1 und 2“, Auftrag 10:06) sind vollständig erledigt.
+Stand: 2026-12-04 · Version **0.47.0** (Kartenvorlagen vollständig: 48 Vorlagen, Stockwerke); Kartenvorlagen laufen nach `docs/PLAN-KARTENVORLAGEN.md` §4 (V1–V6), Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Frühere Aufträge (Nacht 04.12., „4 Punkte“, „6 dann 1 und 2“, Auftrag 10:06) sind vollständig erledigt.
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
-## Nächste Session: Kartenvorlagen (Auftrag Fred, 2026-12-04 10:51)
+## Kartenvorlagen und Stockwerke (Auftrag Fred, 2026-12-04 10:51 / 13:31) – erledigt (0.42.0–0.47.0)
 
 Fred will **fertige Standardkarten** aus den Assets des Karteneditors: Tavernen, Läden, Siedlung, Höhlen, Dungeons, Wildnis, Befestigung. Der vollständige Plan steht in **`docs/PLAN-KARTENVORLAGEN.md`** – dort beginnen.
 
-- Phasen V1–V5 (je ein PR): V1 Infrastruktur + Dialog „Aus Vorlage“ + 4 erste Vorlagen (0.42.0), V2 fehlende Gegenstände/Grafiken (0.43.0), V3 Tavernen/Läden/Siedlung (0.44.0), V4 Höhlen/Dungeons/Befestigung (0.45.0), V5 Wildnis + Feinschliff (0.46.0).
+- Umgesetzt in sechs PRs (#56–#61): V1 Baukasten + Dialog „Aus Vorlage“ (0.42.0), V2 31 neue Gegenstände (0.43.0), V3 Stockwerke (0.44.0), V4 Tavernen/Läden/Siedlung (0.45.0), V5 Höhlen/Dungeons/Befestigung/besondere Orte (0.46.0), V6 Wildnis (0.47.0). 48 Vorlagen, 8 davon mehrstöckig.
 - Kein Backend-Umbau nötig (Anlegen über `useCreateBuiltMap` wie die Schnellkarte); Tests prüfen jede Vorlage automatisch, Playwright-Sichtprüfung jeder Karte vor dem PR.
 - Nur eigene Entwürfe (Repo öffentlich), keine Buch-/Abenteuerkarten nachbauen.
 - Freds Antworten (13:31) stehen in §6 des Plans: fehlende Orte + Assets im gleichen Stil, **Stockwerke** (§7, Phase V3), Vorlagen als Bausteine (erledigt), nach jedem PR mergen.
@@ -111,6 +111,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Monster-Bibliothek Format 2 | Familien mit Fließtext/Tabellen/Zitaten/Hort, erweiterter Stat-Block, Bilder als Porträt, Filter, Strg+K | 0.18.0 |
 | Gegner-Suche über alle Quellen | Ein Suchfeld in Szene und Tracker für Kampagne, Vorlagen, Bibliothek und SRD; Fehlendes wird automatisch angelegt | 0.19.0 |
 | Dauer von Zuständen | Zustände mit Dauer laufen beim Zugwechsel ab (Server), Rettungswürfe am Zugende werden abgefragt, Konzentrationsende beendet die Wirkungen | 0.34.0 |
+| Vorlagen Wildnis | 7 Wildnis-Vorlagen; Plan Kartenvorlagen abgeschlossen (48 Vorlagen) | 0.47.0 |
 | Vorlagen Höhlen/Dungeons/besondere Orte | 21 neue Vorlagen (u. a. Schiff mit Laderaum, Zauberturm und Wachturm mit 3 Ebenen, Arena, Zwergenhalle) | 0.46.0 |
 | Vorlagen Tavernen/Läden/Siedlung | 16 neue Vorlagen, teils mehrstöckig (Dorftaverne, Gasthof, Herrenhaus, Friedhof mit Gruft) | 0.45.0 |
 | Stockwerke | Ebenen über/unter einer gebauten Karte mit Umriss, Wechsel im Kartenbau und auf der Kampfkarte, Figuren je Ebene, Spieler sehen die gezeigte Ebene | 0.44.0 |
@@ -148,7 +149,7 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 - Soft Delete ist da, aber es gibt keine Papierkorb-Ansicht zum späteren Wiederherstellen (nur „Rückgängig“ direkt nach dem Löschen).
 
 ### Als Nächstes geplant
-- **Als Nächstes:** Kartenvorlagen nach `docs/PLAN-KARTENVORLAGEN.md` (V1–V5). Danach mit Fred klären, naheliegend: Rückmeldung zu E2/E3 am Spieltisch einarbeiten; Zustände mit Größenbedingung genauer auswerten; Kartenbau Phase D Rest: Bildkarten-Overlay, PNG-Export, Stockwerke.
+- **Als Nächstes:** mit Fred klären. Naheliegend: Rückmeldung zu Vorlagen und Stockwerken am Tisch (z. B. Ebene per Klick auf eine Treppe wechseln, Sicht/Fernkampf zwischen Ebenen, Spielern automatisch die Ebene der SC zeigen); Rückmeldung zu E2/E3; Zustände mit Größenbedingung; Kartenbau Phase D Rest: Bildkarten-Overlay, PNG-Export.
 - Kartenbau Phase D nur auf Wunsch: Layout über Bildkarten, PNG-Export, eigener Asset-Ordner, Sichtlinien/dynamischer Nebel, Stockwerke, Deckung durch Figuren.
 
 ### Ideen für später (nur auf Freds Wunsch)

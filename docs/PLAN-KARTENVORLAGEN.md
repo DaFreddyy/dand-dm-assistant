@@ -190,7 +190,7 @@ Jede Zeile = eine Vorlage. „DM-Labels“ in Klammern. Größen sind Richtwerte
 | **V3** | **Stockwerke** (§7): Karten eines Gebäudes übereinander, Wechsel per Treppe/Leiter, im Kartenbau und auf der Kampfkarte | 0.44.0 | ✅ |
 | **V4** | Tavernen, Läden, Siedlung (§3) – mehrstöckige Gebäude als Stockwerke | 0.45.0 | ✅ (Dorftaverne + OG + Keller, Gasthof + OG, Herrenhaus + OG, Friedhof + Gruft; `inn_rooms` in Dorftaverne/Gasthof aufgegangen) |
 | **V5** | Höhlen, Dungeons, Befestigung, besondere Orte (§3) | 0.46.0 | ✅ |
-| **V6** | Wildnis + Feinschliff nach Sichtprüfung aller Vorlagen | 0.47.0 | |
+| **V6** | Wildnis + Feinschliff nach Sichtprüfung aller Vorlagen | 0.47.0 | ✅ – alle 48 Vorlagen gerendert und angesehen, Ende-zu-Ende geprüft (Zauberturm mit 3 Ebenen über den Dialog angelegt) |
 
 **Ablauf je Phase:** Branch von `main` → umsetzen → `pnpm typecheck && pnpm lint && pnpm test`, `uv run pytest`, `ruff` → Playwright-Screenshots aller neuen Vorlagen ansehen → Doku (README Funktionen, ANLEITUNG „Karte aus Vorlage“, ARCHITEKTUR §5, HANDOVER-Tabelle, diese Datei: erledigte Vorlagen abhaken) → Version + `uv lock` → PR → CI grün → nur nach Freds „merge“ mergen (es sei denn, er erlaubt es für die Session ausdrücklich).
 
