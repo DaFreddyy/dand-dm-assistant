@@ -45,7 +45,14 @@ export type CombatAction = {
   steps?: string[]
   /** Zustände, die bei Treffer bzw. misslungenem Rettungswurf vorgeschlagen werden (Regel-IDs) */
   conditions?: string[]
+  /** NPC mit Zauberplätzen (ältere Stat-Blöcke): Plätze je Grad; Verbrauch in `resources_used` unter „Platz N“ */
+  slotPool?: { level: number; max: number }[]
+  /** fester Wirkungsgrad (NPC: „Version des 4. Grades“), Würfel sind schon hochgestuft */
+  castLevel?: number | null
 }
+
+/** Schlüssel für verbrauchte NPC-Zauberplätze in `resources_used` */
+export const npcSlotKey = (level: number) => `Platz ${level}`
 
 /** Mehrere Geschosse oder Strahlen: Anzahl beim Wirken, +perLevel je höherem Platz; jedes einzeln (Angriff, Schaden). */
 export type Projectiles = { count: number; perLevel: number; noun: string }
@@ -99,7 +106,11 @@ export function usesOf(name: string, description?: string | null): Uses | null {
   const text = `${name} ${description ?? ''}`
   const recharge = /(?:Aufladung|Recharge)\s*(\d)/i.exec(name) ?? /\((?:Aufladung|Recharge)\s*(\d)/i.exec(text)
   if (recharge) return { kind: 'recharge', min: Number(recharge[1]) }
-  const perDay = /(\d+)\s*\/\s*(?:Tag|Day)/i.exec(name) ?? /\((\d+)\s*\/\s*(?:Tag|Day)/i.exec(text)
+  const perDay =
+    /(\d+)\s*\/\s*(?:Tag|Day)/i.exec(name) ??
+    /(\d+)\s*-?\s*mal\s+(?:täglich|pro Tag)/i.exec(name) ??
+    /\((\d+)\s*\/\s*(?:Tag|Day)/i.exec(text) ??
+    /\((\d+)\s*-?\s*mal\s+(?:täglich|pro Tag)/i.exec(text)
   if (perDay) return { kind: 'per_day', max: Number(perDay[1]) }
   return null
 }

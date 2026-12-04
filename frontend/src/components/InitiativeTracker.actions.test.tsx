@@ -60,8 +60,21 @@ const hund = {
     { kind: 'attack', name: 'Krallen', to_hit: 5, damage: '6 (1W6+3) Hiebschaden' },
   ],
 }
+const kultfuehrer = {
+  id: 5,
+  name: 'Kultführer',
+  ac: 13,
+  wis_score: 16,
+  actions: [
+    {
+      kind: 'attack',
+      name: 'Zauberwirken',
+      description: 'Zauberwirker (Zauberrettungswurf-SG 13, +5 auf Treffer mit Zauberangriffen).\nZaubertricks (beliebig oft): Heilige Flamme\n1. Grad (2 Plätze): Wunden heilen\n2. Grad (1 Platz): Person festhalten',
+    },
+  ],
+}
 vi.mock('@/api/entities', () => ({
-  useNpcs: () => ({ data: [goblin, hund] }),
+  useNpcs: () => ({ data: [goblin, hund, kultfuehrer] }),
   usePcs: () => ({ data: [magierin] }),
   useUpdateNpc: () => ({ isPending: false, mutate: vi.fn() }),
   usePatchPc: () => ({ isPending: false, mutate: patchPc }),
@@ -395,5 +408,24 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
     expect(update.mock.calls.some(([c]) => (c.body.conditions ?? []).includes('srd521:condition/paralyzed'))).toBe(false)
     delete (goblin as { key_bonuses?: string }).key_bonuses
+  })
+
+  it('NPC mit Zauberplätzen: Platz wählen und im Teilnehmer verbrauchen', () => {
+    const list = [...combatants, c(4, { name: 'Kultführer', npc_id: 5, resources_used: { 'Platz 1': 1 } })]
+    renderTracker(null, list)
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Kultführer' }))
+    const panel = screen.getByTestId('action-panel')
+    expect(within(panel).getByTestId('resources')).toHaveTextContent(/Plätze 1:1\/2\s*2:1\/1/)
+    fireEvent.click(within(panel).getByRole('option', { name: /Wunden heilen/ }))
+    expect(within(panel).getByLabelText('Zauberplatz')).toHaveValue('slot:1')
+    fireEvent.click(within(within(panel).getByRole('group', { name: 'Ziele wählen' })).getByRole('button', { name: 'Goblin' }))
+    fireEvent.change(within(panel).getByLabelText(/Würfelaugen 2W8/), { target: { value: '9' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
+    expect(update).toHaveBeenCalledWith({ id: 4, body: { resources_used: { 'Platz 1': 2 } } })
+    // Heilige Flamme: Zaubertrick ohne Platz, SG aus dem Stat-Block
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Kultführer' }))
+    fireEvent.click(within(screen.getByTestId('action-panel')).getByRole('option', { name: /Heilige Flamme/ }))
+    expect(within(screen.getByTestId('action-panel')).queryByLabelText('Zauberplatz')).toBeNull()
+    expect(screen.getByTestId('action-panel')).toHaveTextContent('SG 13')
   })
 })
