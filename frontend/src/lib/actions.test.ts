@@ -158,3 +158,23 @@ describe('Würfe', () => {
     expect(out).toMatchObject({ status: 'heal', total: 12 })
   })
 })
+
+describe('Karte', () => {
+  it('Reichweite lesen', async () => {
+    const { parseRange } = await import('./actions')
+    expect(parseRange('45 Meter')).toEqual({ normal: 45, long: null })
+    expect(parseRange('Reichweite 24/96 m')).toEqual({ normal: 24, long: 96 })
+    expect(parseRange('1,5 m')).toEqual({ normal: 1.5, long: null })
+    expect(parseRange('Berührung')).toEqual({ normal: 1.5, long: null })
+    expect(parseRange('Selbst (Kegel, 4,5 m)')).toBeNull()
+  })
+
+  it('Deckung erhöht RK und GES-Rettung', async () => {
+    const { withCover } = await import('./actions')
+    const d = withCover(noDefense, 'half')
+    expect(d.ac).toBe(17)
+    expect(d.saves.dex).toBe(4)
+    expect(d.saves.wis).toBe(0)
+    expect(withCover(noDefense, 'three_quarters').ac).toBe(20)
+  })
+})

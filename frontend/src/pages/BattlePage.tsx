@@ -15,10 +15,12 @@ import { PresentButton } from '@/components/PresentButton'
 import { QuickMapDialog } from '@/components/mapkit/QuickMapDialog'
 import { BattleMap } from '@/components/battle/BattleMap'
 import { InitiativeTracker } from '@/components/InitiativeTracker'
+import type { CoverFn } from '@/components/combat/ActionPanel'
+import { coverBetween } from '@/lib/mapkit/rules'
 import { Portrait } from '@/components/Portrait'
 import { Button, Kbd } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
-import { type Cell, type Size, SIZES, formatMeters, gridOf, parseSpeed } from '@/lib/battle'
+import { type Cell, type Size, SIZES, formatMeters, gridOf, parseSpeed, squares } from '@/lib/battle'
 import { areaTitle } from '@/lib/areas'
 import { useApp } from '@/stores/app'
 import { useToasts } from '@/stores/toast'
@@ -57,6 +59,15 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
   const showToast = useToasts((s) => s.show)
   const selected = combat.combatants.find((c) => c.id === selectedId) ?? null
   const setTargets = useDice((s) => s.setTargets)
+  // Deckung für das Aktionsfeld (nur gebaute Karten kennen Wände und Hindernisse)
+  const hasLayout = !!maps.find((m) => m.id === combat.map_id)?.has_layout
+  const { data: battleLayout } = useMapLayout(combat.map_id, hasLayout)
+  const coverFor: CoverFn | undefined = battleLayout
+    ? (a, t) =>
+        a.col === null || a.row === null || t.col === null || t.row === null
+          ? null
+          : coverBetween(battleLayout, { col: a.col, row: a.row }, squares(a.size), { col: t.col, row: t.row }, squares(t.size)).cover
+    : undefined
 
   // „Schaden anwenden“ im Würfelfeld: Teilnehmer dieses Kampfes als Ziele
   useEffect(() => {
@@ -145,7 +156,7 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
       </div>
       <aside className="w-[26rem] shrink-0 space-y-3 overflow-y-auto border-l border-border p-3">
         {selected && <Inspector c={selected} onClose={() => setSelectedId(null)} onMove={move} onSize={(size) => actions.update.mutate({ id: selected.id, body: { size } })} />}
-        <InitiativeTracker combat={combat} selectedId={selectedId} onSelect={setSelectedId} />
+        <InitiativeTracker combat={combat} selectedId={selectedId} onSelect={setSelectedId} coverFor={coverFor} />
       </aside>
     </div>
   )

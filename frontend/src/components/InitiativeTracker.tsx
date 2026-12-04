@@ -22,7 +22,7 @@ import { Link } from 'react-router'
 import { type Combat, type Combatant, useCombatActions } from '@/api/combat'
 import { usePcs, useUpdateNpc } from '@/api/entities'
 import { EnemyPicker } from '@/components/EnemyPicker'
-import { ActionPanel } from '@/components/combat/ActionPanel'
+import { ActionPanel, type CoverFn } from '@/components/combat/ActionPanel'
 import { useCombatEntities } from '@/components/combat/useCombatEntities'
 import { useActionDraft } from '@/stores/actionDraft'
 import { Portrait } from '@/components/Portrait'
@@ -69,8 +69,11 @@ export function InitiativeTracker({
   combat,
   selectedId,
   onSelect,
+  coverFor,
 }: {
   combat: Combat
+  /** Kampfkarte: Deckung zwischen zwei Figuren für das Aktionsfeld */
+  coverFor?: CoverFn
   /** Kampfkarte: ausgewählte Figur hervorheben, Klick auf den Namen wählt aus */
   selectedId?: number | null
   onSelect?: (id: number) => void
@@ -204,7 +207,7 @@ export function InitiativeTracker({
         </ul>
       )}
 
-      <ActionPanel combat={combat} ents={ents} />
+      <ActionPanel combat={combat} ents={ents} coverFor={coverFor} />
 
       <ol className="space-y-1.5">
         {combat.combatants.map((c) => (

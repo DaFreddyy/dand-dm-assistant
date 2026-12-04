@@ -1,4 +1,4 @@
-import { CloudSun, Crosshair, Flame, Grid3x3, Maximize, Minus, Mountain, Plus, Ruler, Undo2 } from 'lucide-react'
+import { CloudSun, Crosshair, Flame, Swords, Grid3x3, Maximize, Minus, Mountain, Plus, Ruler, Undo2 } from 'lucide-react'
 import { type DragEvent, type PointerEvent, type ReactNode, type WheelEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { mediaUrl } from '@/api/client'
 import type { Combat, CombatArea, CombatAreaIn, Combatant } from '@/api/combat'
@@ -42,6 +42,7 @@ import {
   snapHalf,
 } from '@/lib/areas'
 import { cn } from '@/lib/utils'
+import { useActionDraft } from '@/stores/actionDraft'
 
 export const DRAG_TYPE = 'application/x-dm-combatant'
 
@@ -134,9 +135,16 @@ export function BattleMap({
   const selected = tokens.find((c) => c.id === selectedId) ?? null
   const unplaced = tokens.filter((c) => c.col === null || c.row === null)
   const areas = combat.areas ?? []
+  // Laufende Aktion (Tracker): Klick auf eine Figur = Ziel an/aus, Bereich wählt Betroffene vor
+  const draft = useActionDraft((s) => s.draft)
+  const actionDraft = draft?.combatId === combat.id && draft.actionId ? draft : null
+  const toggleTarget = useActionDraft((s) => s.toggleTarget)
+  const setActionTargets = useActionDraft((s) => s.setTargets)
+  const [areaForAction, setAreaForAction] = useState(false)
 
   function setTool(next: Tool) {
     setToolState((t) => (t === next ? 'select' : next))
+    setAreaForAction(false)
     setMeasure(null)
     setPlacing(null)
     setRevealDrag(null)
@@ -351,6 +359,11 @@ export function BattleMap({
     }
     if (placing && e.pointerId === placing.pointerId) {
       const { pointerId: _, ...geometry } = placing
+      if (areaForAction && actionDraft && tool === 'area') {
+        const hit = affected({ ...geometry, shape: areaDraft.shape, size_m: areaDraft.size_m, width_m: areaDraft.width_m }, tokens.map((t) => ({ ...t, size: t.size as Size })))
+        setActionTargets([...hit])
+        setAreaForAction(false)
+      }
       onAreaCreate?.({
         ...geometry,
         shape: areaDraft.shape,
@@ -373,7 +386,7 @@ export function BattleMap({
       if (drag.moved) {
         move(drag.id, drag.start, drag.cell)
         setKeyMove(null)
-      }
+      } else if (actionDraft) toggleTarget(drag.id)
       setDrag(null)
     }
     if (measure && e.pointerId === measure.pointerId && !rulerTool) setMeasure(null)
@@ -463,6 +476,7 @@ export function BattleMap({
         } else if (s.measure || s.tool !== 'select') {
           setMeasure(null)
           setToolState('select')
+          setAreaForAction(false)
         } else if (s.selectedAreaId !== null) setSelectedAreaId(null)
         else onSelect(null)
         return
@@ -604,6 +618,30 @@ export function BattleMap({
         </div>
       </div>
 
+      {actionDraft && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-danger/40 bg-danger/10 px-3 py-1.5 text-xs" data-testid="action-banner">
+          <Swords className="size-3.5 text-danger" />
+          <span>
+            Aktion läuft{actionDraft.area ? `: ${actionDraft.area.label}` : ''} – Figur anklicken = Ziel an/aus ({actionDraft.targetIds.length} gewählt). Würfe im Tracker eintragen.
+          </span>
+          {actionDraft.area && onAreaCreate && (
+            <Button
+              size="sm"
+              variant={areaForAction ? 'primary' : 'secondary'}
+              onClick={() => {
+                const preset = actionDraft.area!
+                const shape = (AREA_SHAPES.some((x) => x.value === preset.shape) ? preset.shape : 'sphere') as AreaShape
+                setAreaDraft({ ...areaDraft, shape, size_m: preset.size_m, color: preset.color ?? areaDraft.color, label: preset.label })
+                setToolState('area')
+                setAreaForAction(true)
+              }}
+              title="Bereich der Aktion setzen: klicken = Ursprung, ziehen = Richtung. Alle Figuren darin werden Ziele (abwählbar)."
+            >
+              <Flame className="size-4" /> Bereich platzieren ({areaTitle({ shape: actionDraft.area.shape, size_m: actionDraft.area.size_m, origin_x: 0, origin_y: 0, direction: 0, width_m: 1.5 })})
+            </Button>
+          )}
+        </div>
+      )}
       {tool === 'area' && <AreaOptions draft={areaDraft} onChange={setAreaDraft} />}
       {tool === 'terrain' && <TerrainTools draft={terrainDraft} onChange={setTerrainDraft} />}
 
@@ -749,6 +787,8 @@ export function BattleMap({
                     current={combat.current_id === c.id}
                     selected={c.id === selectedId}
                     hit={affectedIds.has(c.id)}
+                    targeted={!!actionDraft?.targetIds.includes(c.id)}
+                    acting={actionDraft?.actorId === c.id}
                     onPointerDown={(e) => onTokenDown(e, c)}
                   />
                 </g>
@@ -826,8 +866,14 @@ function Token({
   selected,
   faded,
   hit,
+  targeted,
+  acting,
   onPointerDown,
 }: {
+  /** Ziel der laufenden Aktion */
+  targeted?: boolean
+  /** handelt gerade (laufende Aktion) */
+  acting?: boolean
   c: Combatant
   cell: Cell
   grid: Grid
@@ -866,6 +912,18 @@ function Token({
     >
       <title>{`${c.name}${c.hidden ? ' (verborgen)' : ''}${ratio !== null ? ` · ${cur}/${max} TP` : ''}`}</title>
       {current && <circle cx={cx} cy={cy} r={s / 2} fill="none" stroke="var(--accent)" strokeWidth={ring * 1.2} opacity={0.9} />}
+      {acting && <circle cx={cx} cy={cy} r={s / 2 + ring} fill="none" stroke="var(--accent)" strokeWidth={ring * 0.8} strokeDasharray={`${ring * 2} ${ring}`} data-testid={`acting-${c.id}`} />}
+      {targeted && (
+        <g pointerEvents="none" data-testid={`target-${c.id}`}>
+          <circle cx={cx} cy={cy} r={s / 2 - ring * 0.2} fill="rgba(220,38,38,0.18)" stroke="rgb(220,38,38)" strokeWidth={ring * 1.1} />
+          {[0, 90, 180, 270].map((deg) => {
+            const rad = (deg * Math.PI) / 180
+            const r1 = s / 2 - ring * 2.2
+            const r2 = s / 2 + ring * 1.2
+            return <line key={deg} x1={cx + Math.cos(rad) * r1} y1={cy + Math.sin(rad) * r1} x2={cx + Math.cos(rad) * r2} y2={cy + Math.sin(rad) * r2} stroke="rgb(220,38,38)" strokeWidth={ring * 0.9} strokeLinecap="round" />
+          })}
+        </g>
+      )}
       {hit && <circle cx={cx} cy={cy} r={s / 2 - ring * 0.2} fill="rgba(250,204,21,0.25)" stroke="rgb(250,204,21)" strokeWidth={ring} data-testid={`hit-${c.id}`} />}
       {selected && (
         <rect x={o.x + 1} y={o.y + 1} width={s - 2} height={s - 2} rx={s * 0.12} fill="none" stroke="white" strokeWidth={Math.max(1.5, ring * 0.6)} strokeDasharray={`${s / 10} ${s / 14}`} />

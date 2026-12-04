@@ -422,3 +422,49 @@ function sign(v: number) {
 export function partsText(parts: DamagePart[]): string {
   return parts.map((p) => [p.dice, damageLabel(p.type)].filter(Boolean).join(' ')).join(' + ')
 }
+
+// ------------------------------------------------------------------ Karte: Reichweite und Deckung
+
+/** Reichweite in Metern aus „45 Meter“, „Reichweite 24/96 m“, „Berührung“, „1,5 m“; null = unbekannt/Selbst. */
+export function parseRange(text: string | null | undefined): { normal: number; long: number | null } | null {
+  if (!text) return null
+  if (/berührung|touch/i.test(text)) return { normal: 1.5, long: null }
+  if (/^\s*(selbst|self)/i.test(text)) return null
+  const nums = [...text.matchAll(/(\d+(?:[.,]\d+)?)/g)].map((m) => Number(m[1].replace(',', '.')))
+  if (!nums.length) return null
+  return { normal: nums[0], long: nums[1] ?? null }
+}
+
+export type CoverLevel = 'none' | 'half' | 'three_quarters' | 'total'
+export const COVER_BONUS: Record<CoverLevel, number> = { none: 0, half: 2, three_quarters: 5, total: 0 }
+export const COVER_SHORT: Record<CoverLevel, string> = { none: 'keine', half: 'halb (+2)', three_quarters: '¾ (+5)', total: 'voll' }
+
+/** Deckung wirkt auf RK (Angriff) und Geschicklichkeitsrettungswürfe (Regeln 2024). */
+export function withCover(defense: Defense, cover: CoverLevel): Defense {
+  const bonus = COVER_BONUS[cover]
+  if (!bonus) return defense
+  return {
+    ...defense,
+    ac: defense.ac === null ? null : defense.ac + bonus,
+    saves: { ...defense.saves, dex: defense.saves.dex === null ? null : defense.saves.dex + bonus },
+  }
+}
+
+/** Farbe eines Wirkungsbereichs nach Schadensart (wie die Farbauswahl der Karte). */
+export function areaColorFor(type: DamageType | null | undefined): string {
+  switch (type) {
+    case 'fire':
+      return '#f97316'
+    case 'cold':
+    case 'lightning':
+    case 'thunder':
+      return '#38bdf8'
+    case 'poison':
+    case 'acid':
+      return '#a3e635'
+    case 'radiant':
+      return '#facc15'
+    default:
+      return '#c084fc'
+  }
+}

@@ -4,19 +4,25 @@ import { type Combat, type Combatant, type CombatantPatch, useCombatActions } fr
 import { Button } from '@/components/ui'
 import {
   ADJUST_LABEL,
+  COVER_SHORT,
   type CombatAction,
+  type CoverLevel,
   type DamageAdjust,
   type RollMode,
   adjustFor,
+  areaColorFor,
   attackNeeded,
   damageDice,
   keptD20,
+  parseRange,
   parseRolled,
   partsText,
   resolveTarget,
   saveNeeded,
   splitDice,
+  withCover,
 } from '@/lib/actions'
+import { formatMeters, meters, squares, tokenDistance } from '@/lib/battle'
 import { type DamageType, damageLabel } from '@/lib/character'
 import { damagePatch } from '@/lib/combatRules'
 import { roll } from '@/lib/dice'
@@ -31,7 +37,10 @@ const KIND_LABEL: Record<CombatAction['kind'], string> = { attack: 'Angriff', sa
 const MODE_LABEL: Record<RollMode, string> = { normal: 'normal', advantage: 'Vorteil', disadvantage: 'Nachteil' }
 const abilityShort = (k: string | null) => ABILITIES.find((a) => a.key === k)?.short ?? ''
 
-type TargetInput = { d20: [string, string]; adjust: Partial<Record<DamageType, DamageAdjust>> }
+type TargetInput = { d20: [string, string]; adjust: Partial<Record<DamageType, DamageAdjust>>; cover?: CoverLevel }
+
+/** Deckung zwischen zwei Teilnehmern (Kampfkarte mit gebauter Karte), sonst null */
+export type CoverFn = (attacker: Combatant, target: Combatant) => CoverLevel | null
 const emptyTarget = (): TargetInput => ({ d20: ['', ''], adjust: {} })
 const rollDie = (expr: string) => String(roll(expr).total)
 /** Nur die Würfelaugen eines Ausdrucks würfeln („1W8+3“ → Augen des W8) */
@@ -44,7 +53,7 @@ const rollDiceOnly = (expr: string) => {
  * Aktion mit Zielauswahl: Aktion wählen, Ziele markieren (hier, in der Tracker-Liste oder auf der
  * Karte), Würfelwerte eintragen – die App zeigt Bonus und nötiges Ergebnis und rechnet den Schaden.
  */
-export function ActionPanel({ combat, ents }: { combat: Combat; ents: CombatEntities }) {
+export function ActionPanel({ combat, ents, coverFor }: { combat: Combat; ents: CombatEntities; coverFor?: CoverFn }) {
   const draft = useActionDraft((s) => s.draft)
   const close = useActionDraft((s) => s.close)
   const setAction = useActionDraft((s) => s.setAction)
@@ -75,7 +84,12 @@ export function ActionPanel({ combat, ents }: { combat: Combat; ents: CombatEnti
               key={a.id}
               role="option"
               aria-selected={a.id === action?.id}
-              onClick={() => setAction(a.id)}
+              onClick={() =>
+                setAction(
+                  a.id,
+                  a.area ? { shape: a.area.shape, size_m: a.area.size_m, label: a.name, color: areaColorFor(a.parts[0]?.type) } : null,
+                )
+              }
               className={cn(
                 'rounded-md border px-2 py-1 text-left text-xs',
                 a.id === action?.id ? 'border-accent bg-accent text-accent-fg' : 'border-border hover:bg-panel-2',
@@ -100,7 +114,8 @@ export function ActionPanel({ combat, ents }: { combat: Combat; ents: CombatEnti
           action={action}
           targets={draft.targetIds.map((id) => combat.combatants.find((c) => c.id === id)).filter((c): c is Combatant => !!c)}
           onToggleTarget={toggleTarget}
-          actorId={actor.id}
+          actor={actor}
+          coverFor={coverFor}
           onDone={close}
         />
       )}
@@ -114,7 +129,8 @@ function ActionResolver({
   action,
   targets,
   onToggleTarget,
-  actorId,
+  actor,
+  coverFor,
   onDone,
 }: {
   combat: Combat
@@ -122,9 +138,12 @@ function ActionResolver({
   action: CombatAction
   targets: Combatant[]
   onToggleTarget: (id: number) => void
-  actorId: number
+  actor: Combatant
+  coverFor?: CoverFn
   onDone: () => void
 }) {
+  const actorId = actor.id
+  const range = parseRange(action.range)
   const api = useCombatActions(combat.campaign_id, combat.id)
   const addNotice = useCombatNotices((s) => s.add)
   const toast = useToasts((s) => s.show)
@@ -139,8 +158,13 @@ function ActionResolver({
   const setInput = (id: number, patch: Partial<TargetInput>) => setInputs((s) => ({ ...s, [id]: { ...(s[id] ?? emptyTarget()), ...patch } }))
 
   const rows = targets.map((t) => {
-    const defense = defenseFor(t, ents)
     const inp = input(t.id)
+    const placed = actor.col !== null && actor.row !== null && t.col !== null && t.row !== null
+    const distance = placed ? meters(tokenDistance({ col: actor.col!, row: actor.row! }, squares(actor.size), { col: t.col!, row: t.row! }, squares(t.size))) : null
+    // Flächenwirkung: Deckung zählt vom Ursprung des Bereichs, nicht vom Handelnden – dann nur von Hand
+    const autoCover = t.id !== actorId && coverFor && !action.area ? coverFor(actor, t) : null
+    const cover: CoverLevel = inp.cover ?? autoCover ?? 'none'
+    const defense = withCover(defenseFor(t, ents), cover)
     const d20 = keptD20(inp.d20.map((v) => (v ? Number(v) : null)), mode)
     const base = resolveTarget({ action, defense, d20, rolls: action.parts.map((part, i) => ({ part, rolled: parseRolled(dmg[i]) })), adjust: inp.adjust })
     // Krit: zusätzliche Würfelaugen dazu
@@ -155,7 +179,7 @@ function ActionResolver({
           })
         : base
     const saveBonus = action.saveAbility ? defense.saves[action.saveAbility] : null
-    return { t, defense, inp, d20, outcome, saveBonus }
+    return { t, defense, inp, d20, outcome, saveBonus, distance, cover, autoCover }
   })
   const anyCrit = rows.some((r) => r.outcome.status === 'crit')
   const damageMissing = action.parts.some((_, i) => parseRolled(dmg[i]) === null)
@@ -233,20 +257,41 @@ function ActionResolver({
       </div>
 
       {rows.length > 0 && (
-        <table className="w-full text-xs" aria-label="Würfe je Ziel">
-          <thead className="text-left text-muted">
-            <tr>
-              <th className="py-1 font-normal">Ziel</th>
-              {!rolled && <th className="font-normal">{action.kind === 'attack' ? 'Angriffswurf (W20)' : 'Rettungswurf des Ziels (W20)'}</th>}
-              <th className="font-normal">Ergebnis</th>
-              <th className="text-right font-normal">{action.kind === 'heal' ? 'Heilung' : 'Schaden'}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ t, defense, inp, outcome, saveBonus }) => (
-              <tr key={t.id} className="border-t border-border align-top" data-testid={`target-${t.id}`}>
-                <td className="py-1.5 pr-2">
+        <div className="space-y-1 text-xs" role="list" aria-label="Würfe je Ziel">
+          <div className="text-muted">{rolled ? '' : action.kind === 'attack' ? 'Angriffswurf (W20) je Ziel' : 'Rettungswurf des Ziels (W20)'}</div>
+            {rows.map(({ t, defense, inp, outcome, saveBonus, distance, cover, autoCover }) => (
+              <div role="listitem" key={t.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-border py-1.5" data-testid={`target-${t.id}`}>
+                <div className="min-w-32 flex-1">
                   <div className="font-semibold">{t.name}</div>
+                  {distance !== null && t.id !== actorId && (
+                    <div
+                      className={cn('text-muted', range && distance > (range.long ?? range.normal) && 'font-semibold text-danger', range?.long && distance > range.normal && distance <= range.long && 'text-amber-700 dark:text-amber-400')}
+                      data-testid="distance"
+                    >
+                      {formatMeters(distance)}
+                      {range && distance > (range.long ?? range.normal) && ' – außer Reichweite'}
+                      {range?.long && distance > range.normal && distance <= range.long && ' – große Entfernung (Nachteil)'}
+                    </div>
+                  )}
+                  {(!!coverFor || cover !== 'none') && t.id !== actorId && (action.kind === 'attack' || (action.kind === 'save' && action.saveAbility === 'dex')) && (
+                    <label className={cn('flex items-center gap-1', cover !== 'none' && 'font-semibold text-amber-700 dark:text-amber-400')}>
+                      Deckung
+                      <select
+                        aria-label={`Deckung ${t.name}`}
+                        value={cover}
+                        onChange={(e) => setInput(t.id, { cover: e.target.value as CoverLevel })}
+                        className="rounded border border-border bg-panel px-0.5"
+                      >
+                        {(['none', 'half', 'three_quarters', 'total'] as const).map((c) => (
+                          <option key={c} value={c}>
+                            {COVER_SHORT[c]}
+                            {c === autoCover ? ' (Karte)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {cover === 'total' && <div className="text-danger">nicht direkt angreifbar</div>}
                   {action.kind === 'attack' && (
                     <div className="text-muted">
                       RK {defense.ac ?? '?'}
@@ -268,9 +313,9 @@ function ActionResolver({
                       {t.kind === 'pc' && <span className="ml-1">(Spieler würfelt)</span>}
                     </div>
                   )}
-                </td>
+                </div>
                 {!rolled && (
-                  <td className="py-1.5 pr-2">
+                  <div>
                     <div className="flex items-center gap-1">
                       {(twoDice ? [0, 1] : [0]).map((i) => (
                         <input
@@ -297,9 +342,9 @@ function ActionResolver({
                         <Dices className="size-4" />
                       </button>
                     </div>
-                  </td>
+                  </div>
                 )}
-                <td className="py-1.5 pr-2">
+                <div className="min-w-36 flex-1">
                   <Status outcome={outcome} />
                   {outcome.note && <div className="text-muted">{outcome.note}</div>}
                   {action.kind !== 'heal' &&
@@ -325,15 +370,14 @@ function ActionResolver({
                         </label>
                       )
                     })}
-                </td>
-                <td className="py-1.5 text-right text-sm font-semibold tabular-nums" data-testid="total">
+                </div>
+                <div className="ml-auto min-w-12 text-right text-sm font-semibold tabular-nums" data-testid="total">
                   {outcome.status === 'pending' ? '–' : action.kind === 'heal' ? `+${outcome.total}` : outcome.total > 0 ? `−${outcome.total}` : '0'}
                   {outcome.parts.length > 1 && <div className="text-[10px] font-normal text-muted">{outcome.parts.map((p) => `${p.final} ${damageLabel(p.type)}`).join(' + ')}</div>}
-                </td>
-              </tr>
+                </div>
+              </div>
             ))}
-          </tbody>
-        </table>
+        </div>
       )}
       {action.kind === 'save' && npcSaveTargets.length > 0 && (
         <Button

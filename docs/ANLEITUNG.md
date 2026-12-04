@@ -63,6 +63,8 @@ Im Initiative-Tracker hat jede Zeile den Knopf **⚔ Aktion** (für den Teilnehm
 5. **Resistenzen** greifen automatisch (vom Bogen bzw. Stat-Block) und lassen sich je Ziel umstellen. Halber Schaden bei geschafftem Rettungswurf wird abgerundet.
 6. **Anwenden** zieht die TP ab (bzw. heilt), inklusive Konzentrations-Hinweis und Todesrettungswürfen. Der Hinweis unten bietet „Rückgängig“.
 
+**Auf der Kampfkarte** läuft dieselbe Aktion: Solange sie offen ist, schaltet ein Klick auf eine Figur sie als Ziel an/aus (rotes Fadenkreuz; Ziehen bewegt weiterhin). Zauber mit Bereich (z. B. Feuerball) zeigen oben „Bereich platzieren“: klicken = Ursprung, ziehen = Richtung – alle Figuren darin sind danach Ziele, einzelne lassen sich abwählen. Im Aktionsfeld stehen dann je Ziel der Abstand (rot = außer Reichweite, gelb = große Entfernung mit Nachteil) und die Deckung (halb +2, ¾ +5 auf RK und GES-Rettung). Auf gebauten Karten kommt die Deckung bei Angriffen von der Karte; bei Flächenzaubern stellst du sie von Hand ein, weil sie dort vom Ursprung des Bereichs zählt.
+
 ### Charakterbogen
 Am Spielercharakter ist **„Charakterbogen“** der erste Reiter. Ohne Bogen: „Charakterbogen anlegen“ – Trefferwürfel, geübte Rettungswürfe, Zauberattribut und Zauberplätze kommen aus Klasse und Stufe (unter „Stammdaten“ eintragen).
 - **Attribute** eintragen, Haken bei „RW“ = geübter Rettungswurf. Übungsbonus, Modifikatoren, Rettungswürfe, Fertigkeiten, Initiative und passive Werte rechnet die App.
