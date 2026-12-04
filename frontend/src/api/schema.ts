@@ -5357,6 +5357,22 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * SceneMemberIO
+         * @description Ein einzelner Gegner einer Gruppe zu Kampfbeginn.
+         */
+        SceneMemberIO: {
+            /**
+             * Hp Percent
+             * @default 100
+             */
+            hp_percent?: number;
+            /**
+             * Conditions
+             * @default []
+             */
+            conditions?: string[];
+        };
         /** SceneOut */
         SceneOut: {
             /** Id */
@@ -5437,6 +5453,8 @@ export interface components {
              * @default 100
              */
             hp_percent?: number;
+            /** Members */
+            members?: components["schemas"]["SceneMemberIO"][] | null;
         };
         /** SceneUpdate */
         SceneUpdate: {

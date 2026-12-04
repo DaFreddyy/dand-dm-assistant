@@ -1,6 +1,6 @@
 import { usePcs } from '@/api/entities'
 import type { NPC } from '@/api/entities'
-import { scaledHp } from '@/lib/dnd'
+import { type SceneMember, groupMembers, scaledHp } from '@/lib/dnd'
 import { DIFFICULTY_LABEL, type Difficulty, evaluateEncounter } from '@/lib/encounter'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
@@ -14,7 +14,7 @@ const COLOR: Record<Difficulty, string> = {
 }
 
 /** XP der Gegner gegen das Budget der aktiven Gruppe (Regeln 2024). */
-export function EncounterPanel({ enemies }: { enemies: { npc: NPC; count: number; hp_percent?: number | null }[] }) {
+export function EncounterPanel({ enemies }: { enemies: { npc: NPC; count: number; hp_percent?: number | null; members?: SceneMember[] | null }[] }) {
   const cid = useApp((s) => s.campaignId)
   const { data: pcs = [] } = usePcs(cid)
   const party = pcs.filter((p) => p.is_active !== false)
@@ -58,14 +58,16 @@ export function EncounterPanel({ enemies }: { enemies: { npc: NPC; count: number
 }
 
 /** Gesamt-TP der Gegner zu Kampfbeginn – zeigt, wie Zustände („Verletzt“, „Elite“) den Kampf verändern */
-function EnemyHp({ enemies }: { enemies: { npc: NPC; count: number; hp_percent?: number | null }[] }) {
+function EnemyHp({ enemies }: { enemies: { npc: NPC; count: number; hp_percent?: number | null; members?: SceneMember[] | null }[] }) {
   let full = 0
   let start = 0
   for (const e of enemies) {
-    const hp = scaledHp(e.npc.hp_max, e.hp_percent)
-    if (!hp) continue
-    full += (e.npc.hp_max ?? 0) * e.count
-    start += hp.current * e.count
+    for (const m of groupMembers(e.count, e.hp_percent, e.members)) {
+      const hp = scaledHp(e.npc.hp_max, m.hp_percent)
+      if (!hp) continue
+      full += e.npc.hp_max ?? 0
+      start += hp.current
+    }
   }
   if (!full || full === start) return null
   return (

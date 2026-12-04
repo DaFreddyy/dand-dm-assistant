@@ -144,6 +144,43 @@ def test_combat_uses_template_and_hp_percent(client, campaign, tpl):
     assert bad.status_code == 422
 
 
+def test_combat_members_individual_state(client, campaign, tpl):
+    """Gegner einzeln: eigener TP-Zustand und Zustände je Gegner, Rest wie die Gruppe."""
+    cid = campaign["id"]
+    bandit = client.post(f"/api/stat-templates/{tpl['id']}/npcs", json={}).json()
+    adv = client.post(f"/api/campaigns/{cid}/adventures", json={"title": "Weg"}).json()
+    members = [
+        {"hp_percent": 150, "conditions": []},
+        {"hp_percent": 50, "conditions": ["liegend"]},
+    ]
+    scene = client.post(
+        f"/api/adventures/{adv['id']}/scenes",
+        json={
+            "title": "Überfall",
+            "participants": [
+                {"npc_id": bandit["id"], "count": 3, "hp_percent": 75, "members": members}
+            ],
+        },
+    ).json()
+    assert scene["participants"][0]["members"] == members
+    combat = client.post(f"/api/campaigns/{cid}/combat", json={"scene_id": scene["id"]}).json()
+    by = {c["name"]: c for c in combat["combatants"]}
+    assert (by["Bandit 1"]["hp_current"], by["Bandit 1"]["hp_max"]) == (17, 17)  # 16,5 → 17
+    assert (by["Bandit 2"]["hp_current"], by["Bandit 2"]["conditions"]) == (6, ["liegend"])
+    assert (by["Bandit 3"]["hp_current"], by["Bandit 3"]["conditions"]) == (8, [])  # Gruppe 75 %
+
+    data = client.get(f"/api/campaigns/{cid}/export", params={"format": "json"}).json()
+    res = client.post(
+        "/api/campaign-import",
+        files={"file": ("k.json", json.dumps(data).encode(), "application/json")},
+    )
+    assert res.status_code == 201, res.text
+    nid = res.json()["id"]
+    adv2 = client.get(f"/api/campaigns/{nid}/adventures").json()[0]
+    scenes = client.get(f"/api/adventures/{adv2['id']}/scenes").json()
+    assert scenes[0]["participants"][0]["members"] == members
+
+
 def test_export_import_keeps_template_link(client, campaign, tpl):
     cid = campaign["id"]
     client.post(f"/api/stat-templates/{tpl['id']}/npcs", json={"name": "Wegelagerer"})

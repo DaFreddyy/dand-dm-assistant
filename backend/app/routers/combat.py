@@ -66,33 +66,42 @@ def _kind(action) -> str | None:
     return action.get("kind") if isinstance(action, dict) else action.kind
 
 
-def _npc_combatants(npc: NPC, count: int, hp_percent: int = 100) -> list[Combatant]:
-    """Werte inkl. Stat-Vorlage. hp_percent < 100 (z. B. „Verletzt“) senkt die aktuellen TP,
-    > 100 (z. B. „Elite“) erhöht das Maximum."""
-    hp_max = stat(npc, "hp_max")
-    hp_current = hp_max
-    if hp_max is not None and hp_percent != 100:
-        scaled = max(1, (hp_max * hp_percent + 50) // 100)  # kaufmännisch gerundet wie im Frontend
-        if hp_percent > 100:
-            hp_max = scaled
-        hp_current = scaled
+def _scaled_hp(hp_max: int | None, hp_percent: int) -> tuple[int | None, int | None]:
+    """(aktuell, maximal): < 100 % senkt die aktuellen TP, > 100 % erhöht auch das Maximum."""
+    if hp_max is None or hp_percent == 100:
+        return hp_max, hp_max
+    scaled = max(1, (hp_max * hp_percent + 50) // 100)  # kaufmännisch gerundet wie im Frontend
+    return scaled, scaled if hp_percent > 100 else hp_max
+
+
+def _npc_combatants(
+    npc: NPC, count: int, hp_percent: int = 100, members: list[dict] | None = None
+) -> list[Combatant]:
+    """Werte inkl. Stat-Vorlage. hp_percent gilt für die Gruppe, `members[i]` (falls gesetzt)
+    für den einzelnen Gegner – mit eigenen Zuständen zu Kampfbeginn."""
+    base_max = stat(npc, "hp_max")
     legendary = any(_kind(a) == "legendary" for a in effective_actions(npc))
-    return [
-        Combatant(
-            kind="npc",
-            npc_id=npc.id,
-            npc=npc,
-            name=f"{npc.name} {i + 1}" if count > 1 else npc.name,
-            initiative_bonus=svc.modifier(stat(npc, "dex_score")),
-            hp_current=hp_current,
-            hp_max=hp_max,
-            ac=stat(npc, "ac"),
-            size=stat(npc, "size") or "medium",
-            # Regeln 2024: legendäre Kreaturen haben in der Regel 3 Einsätze pro Runde
-            legendary_max=3 if legendary else None,
+    out = []
+    for i in range(count):
+        member = (members or [])[i] if i < len(members or []) else {}
+        current, maximum = _scaled_hp(base_max, member.get("hp_percent", hp_percent))
+        out.append(
+            Combatant(
+                kind="npc",
+                npc_id=npc.id,
+                npc=npc,
+                name=f"{npc.name} {i + 1}" if count > 1 else npc.name,
+                initiative_bonus=svc.modifier(stat(npc, "dex_score")),
+                hp_current=current,
+                hp_max=maximum,
+                ac=stat(npc, "ac"),
+                size=stat(npc, "size") or "medium",
+                conditions=list(member.get("conditions") or []),
+                # Regeln 2024: legendäre Kreaturen haben in der Regel 3 Einsätze pro Runde
+                legendary_max=3 if legendary else None,
+            )
         )
-        for i in range(count)
-    ]
+    return out
 
 
 @router.get("/api/campaigns/{campaign_id}/combat", response_model=CombatOut | None)
@@ -139,7 +148,9 @@ def start_combat(
             npc = session.get(NPC, part.npc_id)
             if npc is None or npc.deleted_at is not None or part.role not in ("enemy", "ally"):
                 continue
-            combat.combatants.extend(_npc_combatants(npc, part.count, part.hp_percent))
+            combat.combatants.extend(
+                _npc_combatants(npc, part.count, part.hp_percent, part.members)
+            )
     session.add(combat)
     session.commit()
     return svc.to_out(combat)
