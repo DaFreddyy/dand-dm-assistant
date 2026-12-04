@@ -3,6 +3,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Combat, Combatant } from '@/api/combat'
 import type { GameMap } from '@/api/world'
 import { gridOf } from '@/lib/battle'
+import type { Layout } from '@/api/mapkit'
+import { addRoom, emptyLayout } from '@/lib/mapkit/edit'
 import { useActionDraft } from '@/stores/actionDraft'
 import { BattleMap } from './BattleMap'
 
@@ -80,7 +82,7 @@ function combatant(id: number, over: Partial<Combatant>): Combatant {
   }
 }
 
-function setup(combatants: Combatant[], selectedId: number | null = null, extra: { areas?: Combat['areas']; fog?: boolean } = {}) {
+function setup(combatants: Combatant[], selectedId: number | null = null, extra: { areas?: Combat['areas']; fog?: boolean; layout?: Layout } = {}) {
   const combat = { id: 1, campaign_id: 1, session_id: null, scene_id: null, map_id: 3, status: 'active', round: 1, current_id: null, shown_to_players: false, combatants, areas: extra.areas ?? [] } as Combat
   const theMap = { ...map, fog_enabled: extra.fog ?? false } as GameMap
   const onMove = vi.fn()
@@ -88,7 +90,7 @@ function setup(combatants: Combatant[], selectedId: number | null = null, extra:
   const onAreaCreate = vi.fn()
   const onAreaDelete = vi.fn()
   const onReveal = vi.fn()
-  const props = { map: theMap, grid, onSelect, onMove, onAreaCreate, onAreaDelete, onReveal }
+  const props = { map: theMap, grid, onSelect, onMove, onAreaCreate, onAreaDelete, onReveal, layout: extra.layout }
   const view = render(<BattleMap combat={combat} selectedId={selectedId} {...props} />)
   const rerender = (next: Combatant[], sel: number | null) => view.rerender(<BattleMap combat={{ ...combat, combatants: next }} selectedId={sel} {...props} />)
   return { onMove, onSelect, onAreaCreate, onAreaDelete, onReveal, rerender, svg: screen.getByRole('application', { name: 'Kampfkarte' }) }
@@ -261,5 +263,16 @@ describe('BattleMap', () => {
     fireEvent.pointerUp(svg, { ...at(7, 5), pointerId: 9 })
     expect(onAreaCreate).toHaveBeenCalledWith(expect.objectContaining({ shape: 'sphere', size_m: 3, label: 'Feuerball', color: '#f97316' }))
     expect(useActionDraft.getState().draft?.targetIds.sort()).toEqual([2, 3])
+  })
+
+  it('gebaute Karte: Bereich der Aktion endet an Wänden (Zeichnung und Ziele)', () => {
+    const layout = addRoom(emptyLayout(20, 10, 'stone_floor'), { col: 4, row: 2 }, { col: 9, row: 7 }, null)
+    const { svg } = setup([combatant(1, { col: 0, row: 0 }), combatant(2, { col: 6, row: 4 }), combatant(3, { col: 11, row: 4 })], null, { layout })
+    act(() => useActionDraft.setState({ draft: { combatId: 1, actorId: 1, actionId: 's:fb', targetIds: [], area: { shape: 'sphere', size_m: 9, label: 'Feuerball', color: '#f97316' } } }))
+    fireEvent.click(screen.getByRole('button', { name: /Bereich platzieren/ }))
+    fireEvent.pointerDown(svg, { ...at(7, 4), button: 0, pointerId: 9 })
+    fireEvent.pointerUp(svg, { ...at(7, 4), pointerId: 9 })
+    // Figur 3 steht im Radius, aber hinter der Raumwand
+    expect(useActionDraft.getState().draft?.targetIds).toEqual([2])
   })
 })

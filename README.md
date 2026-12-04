@@ -130,6 +130,9 @@ Seitenleiste „Zufallstabellen“: eigene Tabellen pro Kampagne (Begegnungen, N
 ## Rast
 Im Sitzungsmodus oben: **Kurze Rast** setzt auf den Charakterbögen der Anwesenden Paktmagie und Ressourcen „kurze Rast“ zurück; Trefferwürfel geben die Spieler aus und du hakst sie am Bogen ab. **Lange Rast** (mit Rückfrage) füllt die TP aller anwesenden Charaktere auf, entfernt temporäre TP und setzt auf den Bögen Zauberplätze, Ressourcen und Trefferwürfel zurück; Erschöpfung sinkt um 1.
 
+## Bereiche an Wänden
+Auf gebauten Karten enden Wirkungsbereiche an Wänden, geschlossenen Türen, Fenstern und Fels – Figuren dahinter sind nicht betroffen, die Zeichnung spart die Felder aus.
+
 ## Sicht der SC
 Auf gebauten Karten mit Nebel deckt „Sicht der SC“ automatisch auf, was die Spielercharaktere sehen – Wände, geschlossene Türen und große Hindernisse verdecken, offene Türen und Fenster nicht. Gesehenes bleibt aufgedeckt, die Spieleransicht wird serverseitig gefiltert.
 

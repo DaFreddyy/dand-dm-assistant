@@ -79,6 +79,8 @@ export function inArea(a: AreaGeometry, x: number, y: number): boolean {
 export function affected(
   a: AreaGeometry,
   tokens: { id: number; col: number | null; row: number | null; size: Size }[],
+  /** gebaute Karte: Erreicht die Wirkung dieses Feld (Wirkungslinie vom Ursprung, Wände)? */
+  reach?: (col: number, row: number) => boolean,
 ): Set<number> {
   const out = new Set<number>()
   for (const t of tokens) {
@@ -86,7 +88,7 @@ export function affected(
     const n = squares(t.size)
     outer: for (let dc = 0; dc < n; dc++)
       for (let dr = 0; dr < n; dr++)
-        if (inArea(a, t.col + dc + 0.5, t.row + dr + 0.5)) {
+        if (inArea(a, t.col + dc + 0.5, t.row + dr + 0.5) && (!reach || reach(t.col + dc, t.row + dr))) {
           out.add(t.id)
           break outer
         }
@@ -137,4 +139,16 @@ export function areaTitle(a: AreaGeometry & { label?: string | null }): string {
   const shape = AREA_SHAPES.find((s) => s.value === a.shape)
   const size = `${String(a.size_m).replace('.', ',')} m`
   return [a.label, `${shape?.label ?? a.shape} ${size}`].filter(Boolean).join(' · ')
+}
+
+/** Felder um den Bereich, die die Wirkung nicht erreicht (hinter Wänden) – zum Aussparen beim Zeichnen. */
+export function blockedCells(a: AreaGeometry, reach: (col: number, row: number) => boolean, cols: number, rows: number): { col: number; row: number }[] {
+  const size = Math.max(a.size_m, a.width_m ?? 0) / SQUARE_M
+  const out: { col: number; row: number }[] = []
+  const c0 = Math.max(0, Math.floor(a.origin_x - size - 1))
+  const c1 = Math.min(cols - 1, Math.ceil(a.origin_x + size + 1))
+  const r0 = Math.max(0, Math.floor(a.origin_y - size - 1))
+  const r1 = Math.min(rows - 1, Math.ceil(a.origin_y + size + 1))
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (!reach(c, r)) out.push({ col: c, row: r })
+  return out
 }

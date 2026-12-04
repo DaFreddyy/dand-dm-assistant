@@ -1,5 +1,5 @@
 import { CloudSun, Crosshair, Flame, Swords, Grid3x3, Maximize, Minus, Mountain, Plus, Ruler, Undo2 } from 'lucide-react'
-import { type DragEvent, type PointerEvent, type ReactNode, type WheelEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type DragEvent, type PointerEvent, type ReactNode, type WheelEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { mediaUrl } from '@/api/client'
 import type { Combat, CombatArea, CombatAreaIn, Combatant } from '@/api/combat'
 import type { Layout } from '@/api/mapkit'
@@ -8,6 +8,7 @@ import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
 import { addObject, addWall, edgeAt, eraseAt, paintCells, setWallKind, snapLine, wallMap } from '@/lib/mapkit/edit'
 import { DEFAULT_TERRAIN_DRAFT, DOOR_TOAST, type TerrainDraft, toggledDoor } from '@/lib/mapkit/quick'
 import { COVER_LABEL, coverBetween, findPath, footprintCost, moveRules } from '@/lib/mapkit/rules'
+import { effectReach } from '@/lib/mapkit/vision'
 import { OBJECT_BY_ID } from '@/lib/mapkit/catalog'
 import { TerrainTools } from './TerrainTools'
 import { Button, Kbd } from '@/components/ui'
@@ -37,6 +38,7 @@ import {
   affected,
   areaOutline,
   areaTitle,
+  blockedCells,
   directionTo,
   isRound,
   snapHalf,
@@ -360,7 +362,11 @@ export function BattleMap({
     if (placing && e.pointerId === placing.pointerId) {
       const { pointerId: _, ...geometry } = placing
       if (areaForAction && actionDraft && tool === 'area') {
-        const hit = affected({ ...geometry, shape: areaDraft.shape, size_m: areaDraft.size_m, width_m: areaDraft.width_m }, tokens.map((t) => ({ ...t, size: t.size as Size })))
+        const hit = affected(
+          { ...geometry, shape: areaDraft.shape, size_m: areaDraft.size_m, width_m: areaDraft.width_m },
+          tokens.map((t) => ({ ...t, size: t.size as Size })),
+          layout ? effectReach(layout, geometry.origin_x, geometry.origin_y) : undefined,
+        )
         setActionTargets([...hit])
         setAreaForAction(false)
       }
@@ -565,7 +571,13 @@ export function BattleMap({
     ? { shape: areaDraft.shape, origin_x: placing.origin_x, origin_y: placing.origin_y, direction: placing.direction, size_m: areaDraft.size_m, width_m: areaDraft.width_m, color: areaDraft.color }
     : null
   const focusArea = placingArea ?? areas.find((a) => a.id === selectedAreaId) ?? null
-  const affectedIds = focusArea ? affected(focusArea, tokens.map((t) => ({ ...t, size: t.size as Size }))) : new Set<number>()
+  const affectedIds = focusArea
+    ? affected(
+        focusArea,
+        tokens.map((t) => ({ ...t, size: t.size as Size })),
+        layout ? effectReach(layout, focusArea.origin_x, focusArea.origin_y) : undefined,
+      )
+    : new Set<number>()
   const revealPreview = revealDrag ? revealRect(revealDrag.from, revealDrag.to) : null
 
   const gridW = grid.cols * grid.size
@@ -728,6 +740,7 @@ export function BattleMap({
                 key={a.id}
                 area={a}
                 grid={grid}
+                layout={layout}
                 selected={a.id === selectedAreaId}
                 onPointerDown={(e) => {
                   if (e.button !== 0 || tool !== 'select') return
@@ -736,7 +749,7 @@ export function BattleMap({
                 }}
               />
             ))}
-            {placingArea && <AreaShapeView area={placingArea} grid={grid} selected preview />}
+            {placingArea && <AreaShapeView area={placingArea} grid={grid} layout={layout} selected preview />}
             {hover && (rulerTool || drag || tool === 'reveal') && (
               <rect {...cellOrigin(grid, hover)} width={grid.size} height={grid.size} fill="rgba(255,255,255,0.12)" pointerEvents="none" />
             )}
@@ -1053,18 +1066,23 @@ function AreaOptions({ draft, onChange }: { draft: AreaDraft; onChange: (d: Area
 export function AreaShapeView({
   area,
   grid,
+  layout,
   selected,
   preview,
   onPointerDown,
 }: {
   area: AreaGeometry & { color?: string | null; hidden?: boolean; label?: string | null }
   grid: Pick<Grid, 'size' | 'offsetX' | 'offsetY'>
+  /** gebaute Karte: Felder hinter Wänden werden ausgespart */
+  layout?: Layout | null
   selected?: boolean
   preview?: boolean
   onPointerDown?: (e: PointerEvent<SVGElement>) => void
 }) {
   const color = area.color || AREA_COLORS[0].value
   const outline = areaOutline(area, grid)
+  const maskId = `area-mask-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+  const blocked = layout ? blockedCells(area, effectReach(layout, area.origin_x, area.origin_y), layout.cols, layout.rows) : []
   const common = {
     fill: color,
     fillOpacity: preview ? 0.3 : 0.22,
@@ -1075,9 +1093,18 @@ export function AreaShapeView({
     pointerEvents: preview ? ('none' as const) : undefined,
     className: onPointerDown ? 'cursor-pointer' : undefined,
     'data-testid': preview ? 'area-preview' : 'area',
+    mask: blocked.length ? `url(#${maskId})` : undefined,
   }
   return (
     <g>
+      {blocked.length > 0 && (
+        <mask id={maskId} maskUnits="userSpaceOnUse" data-testid="area-mask">
+          <rect x={-1e5} y={-1e5} width={2e5} height={2e5} fill="white" />
+          {blocked.map((b) => (
+            <rect key={`${b.col},${b.row}`} x={grid.offsetX + b.col * grid.size} y={grid.offsetY + b.row * grid.size} width={grid.size} height={grid.size} fill="black" />
+          ))}
+        </mask>
+      )}
       <title>{areaTitle(area)}{area.hidden ? ' (nur für dich)' : ''}</title>
       {outline.kind === 'circle' ? <circle cx={outline.cx} cy={outline.cy} r={outline.r} {...common} /> : <polygon points={outline.points} {...common} />}
       <circle cx={grid.offsetX + area.origin_x * grid.size} cy={grid.offsetY + area.origin_y * grid.size} r={grid.size / 12} fill={color} pointerEvents="none" />
