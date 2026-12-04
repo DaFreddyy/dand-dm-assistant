@@ -86,7 +86,7 @@ export const TERRAINS: TerrainDef[] = [
 
 export const TERRAIN_BY_ID = new Map(TERRAINS.map((t) => [t.id, t]))
 
-export type ObjectCategory = 'natur' | 'einrichtung' | 'dungeon' | 'draussen'
+export type ObjectCategory = 'natur' | 'einrichtung' | 'werkstatt' | 'dungeon' | 'draussen' | 'besonders'
 export type ObjectDef = Effects & {
   id: string
   label: string
@@ -103,8 +103,10 @@ export type ObjectDef = Effects & {
 export const OBJECT_CATEGORIES: { value: ObjectCategory; label: string }[] = [
   { value: 'natur', label: 'Natur' },
   { value: 'einrichtung', label: 'Einrichtung' },
+  { value: 'werkstatt', label: 'Läden & Werkstatt' },
   { value: 'dungeon', label: 'Dungeon' },
   { value: 'draussen', label: 'Draußen' },
+  { value: 'besonders', label: 'Schiff & Magie' },
 ]
 
 export const OBJECTS: ObjectDef[] = [
@@ -148,6 +150,38 @@ export const OBJECTS: ObjectDef[] = [
   { id: 'fence', label: 'Zaun', category: 'draussen', w: 1, h: 1, cover: 'half', difficult: true },
   { id: 'bridge', label: 'Brücke', category: 'draussen', w: 2, h: 1 },
   { id: 'boat', label: 'Boot', category: 'draussen', w: 2, h: 3 },
+  // Läden, Werkstätten, Tempel, Friedhof, Schiff, Magie (Grafiken: objectArtMore.ts)
+  { id: 'tree_dead', label: 'Toter Baum', category: 'natur', w: 2, h: 2, cover: 'half' },
+  { id: 'reeds', label: 'Schilf', category: 'natur', w: 1, h: 1, difficult: true },
+  { id: 'bookshelf', label: 'Bücherregal', category: 'einrichtung', w: 2, h: 1, blocksMove: true, cover: 'three_quarters', blocksSight: true },
+  { id: 'desk', label: 'Schreibtisch', category: 'einrichtung', w: 2, h: 1, difficult: true, cover: 'half', light: 1.5 },
+  { id: 'pew', label: 'Kirchenbank', category: 'einrichtung', w: 3, h: 1, difficult: true, cover: 'half' },
+  { id: 'torch_wall', label: 'Wandfackel', category: 'einrichtung', w: 1, h: 1, light: 6 },
+  { id: 'sack', label: 'Säcke', category: 'einrichtung', w: 1, h: 1, difficult: true, cover: 'half' },
+  { id: 'anvil', label: 'Amboss', category: 'werkstatt', w: 1, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'forge', label: 'Esse', category: 'werkstatt', w: 2, h: 2, blocksMove: true, cover: 'three_quarters', hazard: 'Feuer', light: 3 },
+  { id: 'workbench', label: 'Werkbank', category: 'werkstatt', w: 2, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'weapon_rack', label: 'Waffenständer', category: 'werkstatt', w: 2, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'armor_stand', label: 'Rüstungsständer', category: 'werkstatt', w: 1, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'display_case', label: 'Vitrine', category: 'werkstatt', w: 2, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'cauldron', label: 'Kessel', category: 'werkstatt', w: 1, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'alchemy_table', label: 'Alchemietisch', category: 'werkstatt', w: 2, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'training_dummy', label: 'Übungspuppe', category: 'werkstatt', w: 1, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'brazier', label: 'Kohlebecken', category: 'dungeon', w: 1, h: 1, blocksMove: true, hazard: 'Feuer', light: 3 },
+  { id: 'mine_cart', label: 'Lore', category: 'dungeon', w: 1, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'market_stall', label: 'Marktstand', category: 'draussen', w: 2, h: 2, blocksMove: true, cover: 'three_quarters' },
+  { id: 'lamp_post', label: 'Laternenpfahl', category: 'draussen', w: 1, h: 1, blocksMove: true, light: 9 },
+  { id: 'hay', label: 'Heuballen', category: 'draussen', w: 1, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'trough', label: 'Tränke', category: 'draussen', w: 2, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'gravestone', label: 'Grabstein', category: 'draussen', w: 1, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'grave', label: 'Offenes Grab', category: 'draussen', w: 1, h: 2, difficult: true, hazard: 'Grube' },
+  { id: 'menhir', label: 'Menhir', category: 'draussen', w: 1, h: 1, blocksMove: true, cover: 'three_quarters', blocksSight: true },
+  { id: 'mast', label: 'Mast', category: 'besonders', w: 1, h: 1, blocksMove: true, cover: 'three_quarters' },
+  { id: 'ship_wheel', label: 'Steuerrad', category: 'besonders', w: 1, h: 1, blocksMove: true, cover: 'half' },
+  { id: 'cannon', label: 'Kanone', category: 'besonders', w: 1, h: 2, blocksMove: true, cover: 'half' },
+  { id: 'hammock', label: 'Hängematte', category: 'besonders', w: 1, h: 2, difficult: true },
+  { id: 'telescope', label: 'Teleskop', category: 'besonders', w: 1, h: 1, blocksMove: true },
+  { id: 'magic_circle', label: 'Zauberkreis', category: 'besonders', w: 3, h: 3, light: 1.5 },
 ]
 
 export const OBJECT_BY_ID = new Map(OBJECTS.map((o) => [o.id, o]))

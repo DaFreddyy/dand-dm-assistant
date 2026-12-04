@@ -6,6 +6,8 @@
  * Karte stehen können: Schatten und Licht sind halbtransparente Formen.
  */
 
+import { OBJECT_ART_MORE } from './objectArtMore'
+
 const SH = 'fill="#000" opacity="0.28"' // Schlagschatten nach rechts unten
 
 const tree = (leaf: string, mid: string, light: string) => `
@@ -275,4 +277,5 @@ export const OBJECT_ART: Record<string, string> = {
   <rect x="8" y="0" width="184" height="100" fill="#7a5530" stroke="#2e1a0a" stroke-width="3"/>
   ${Array.from({ length: 9 }, (_, i) => `<line x1="${8 + (i + 1) * 18.4}" y1="0" x2="${8 + (i + 1) * 18.4}" y2="100" stroke="#4a2f19" stroke-width="2.5"/>`).join('')}
   <rect x="2" y="0" width="12" height="100" fill="#5a3a1c" stroke="#2e1a0a" stroke-width="2"/><rect x="186" y="0" width="12" height="100" fill="#5a3a1c" stroke="#2e1a0a" stroke-width="2"/>`,
+  ...OBJECT_ART_MORE,
 }
