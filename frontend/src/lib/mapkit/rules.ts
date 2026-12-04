@@ -235,6 +235,7 @@ export const COVER_LABEL: Record<Cover | 'none', string> = {
  */
 export function coverBetween(layout: Layout, attacker: Cell, attackerSize: number, target: Cell, targetSize: number): CoverResult {
   const walls: Seg[] = (layout.data.walls ?? []).filter((w) => SIGHT_WALLS.has(w.kind ?? 'wall'))
+  const railings: Seg[] = (layout.data.walls ?? []).filter((w) => w.kind === 'railing')
   const objects = (layout.data.objects ?? [])
     .map((o) => ({ o, def: OBJECT_BY_ID.get(o.type) }))
     .filter((x): x is { o: (typeof x)['o']; def: NonNullable<(typeof x)['def']> } => !!x.def?.cover)
@@ -263,6 +264,7 @@ export function coverBetween(layout: Layout, attacker: Cell, attackerSize: numbe
             blocked++
             continue
           }
+          if (COVER_RANK.half > COVER_RANK[objectCover.cover] && railings.some((w) => segmentsIntersect(line, w))) objectCover = { cover: 'half', source: 'Geländer' }
           for (const { o, def } of blockers) {
             if (segmentHitsRect(line, o.col, o.row, o.w ?? 1, o.h ?? 1) && COVER_RANK[def.cover!] > COVER_RANK[objectCover.cover]) objectCover = { cover: def.cover!, source: def.label }
           }

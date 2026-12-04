@@ -206,6 +206,17 @@ function WallShape({ w, cell, dm, selected }: { w: LayoutWall; cell: number; dm:
         </>
       )
       break
+    case 'railing':
+      // Geländer: Pfosten und ein schmaler Handlauf mit Sprossen
+      body = (
+        <>
+          {posts}
+          <line {...p} stroke="#3a2412" strokeWidth={thick * 0.42} strokeLinecap="square" />
+          <line {...p} stroke="#a8784a" strokeWidth={thick * 0.22} strokeLinecap="square" />
+          <line {...p} stroke="#3a2412" strokeWidth={thick * 0.7} strokeDasharray={`${thick * 0.14} ${cell * 0.25 - thick * 0.14}`} />
+        </>
+      )
+      break
     case 'curtain':
       body = (
         <>

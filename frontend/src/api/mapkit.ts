@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { api, unwrap } from './client'
 import type { components } from './schema'
 
@@ -98,6 +99,29 @@ export function useMapFloors(mapId: number | null | undefined) {
     enabled: !!mapId,
     queryFn: async () => unwrap(await api.GET('/api/maps/{map_id}/floors', { params: { path: { map_id: mapId! } } })),
   })
+}
+
+/** Layouts aller Stockwerke des Gebäudes nach Ebene (für Sicht und Fernkampf zwischen Ebenen). */
+export function useFloorLayouts(mapId: number | null | undefined): Map<number, Layout> {
+  const { data: floors = [] } = useMapFloors(mapId)
+  const results = useQueries({
+    queries: floors.map((f) => ({
+      queryKey: ['map-layout', f.id],
+      retry: false,
+      queryFn: async () => unwrap(await api.GET('/api/maps/{map_id}/layout', { params: { path: { map_id: f.id } } })),
+    })),
+  })
+  // gleiche Map, solange sich weder Stockwerke noch Layouts ändern (für useMemo der Aufrufer)
+  const key = floors.map((f, i) => `${f.id}@${f.level}:${results[i]?.dataUpdatedAt ?? 0}`).join(';')
+  return useMemo(() => {
+    const out = new Map<number, Layout>()
+    floors.forEach((f, i) => {
+      const l = results[i]?.data
+      if (l) out.set(f.level, l)
+    })
+    return out
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
 }
 
 /** Neues Stockwerk über dem obersten bzw. unter dem untersten. */

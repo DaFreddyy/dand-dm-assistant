@@ -396,6 +396,17 @@ def chasm() -> np.ndarray:
     return speckle(r, rgb, 0.3, 0.02)
 
 
+def open_air() -> np.ndarray:
+    """Luftraum: Blick in die Tiefe auf das Stockwerk darunter – dunkel mit schwachem Schimmer."""
+    r = rng(41)
+    base = fractal(r, 60, 3)
+    rgb = colorize(base, [(0, (20, 22, 30)), (0.6, (34, 38, 50)), (1, (52, 56, 70))])
+    # feines Diagonalraster wie eine Schraffur „hier ist kein Boden“
+    yy, xx = np.mgrid[0:SIZE, 0:SIZE]
+    hatch = ((xx + yy) % 32 < 3).astype(float)
+    return shade(rgb, 1 + hatch * 0.35)
+
+
 def forest_floor() -> np.ndarray:
     r = rng(30)
     base = fractal(r, 50, 5)
@@ -465,6 +476,7 @@ TEXTURES = {
     "carpet": carpet,
     "moss": moss,
     "chasm": chasm,
+    "open_air": open_air,
     "forest_floor": forest_floor,
     "road": road,
     "rock_wall": rock_wall,

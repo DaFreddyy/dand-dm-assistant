@@ -3705,7 +3705,7 @@ export interface components {
              * @default wall
              * @enum {string}
              */
-            kind?: "wall" | "door" | "door_open" | "door_locked" | "secret_door" | "window" | "portcullis" | "curtain";
+            kind?: "wall" | "door" | "door_open" | "door_locked" | "secret_door" | "window" | "portcullis" | "curtain" | "railing";
         };
         /** LibraryCopyIn */
         LibraryCopyIn: {
