@@ -1,7 +1,7 @@
 import { ArrowDownToLine, ArrowUpToLine, Layers } from 'lucide-react'
 import { api, unwrap } from '@/api/client'
-import { type FloorRef, useCreateFloor, useMapFloors } from '@/api/mapkit'
-import { floorOutline, levelLabel, levelName } from '@/lib/mapkit/floors'
+import { type FloorRef, type Layout, useCreateFloor, useMapFloors } from '@/api/mapkit'
+import { floorOutline, hasExitTowards, levelLabel, levelName } from '@/lib/mapkit/floors'
 import { cn } from '@/lib/utils'
 import { useToasts } from '@/stores/toast'
 
@@ -15,12 +15,15 @@ export function FloorBar({
   onCreated,
   canCreate = false,
   className,
+  currentLayout,
 }: {
   mapId: number
   onSelect: (floor: FloorRef) => void
   onCreated?: (floor: FloorRef) => void
   canCreate?: boolean
   className?: string
+  /** Layout der gerade bearbeiteten Ebene (aktueller als der gespeicherte Stand) */
+  currentLayout?: Layout
 }) {
   const { data: floors = [] } = useMapFloors(mapId)
   const create = useCreateFloor()
@@ -33,7 +36,14 @@ export function FloorBar({
     const base = floors.find((f) => f.level === 0) ?? edge
     const level = edge.level + (direction === 'up' ? 1 : -1)
     try {
-      const layout = unwrap(await api.GET('/api/maps/{map_id}/layout', { params: { path: { map_id: edge.id } } }))
+      const layout = edge.id === mapId && currentLayout ? currentLayout : unwrap(await api.GET('/api/maps/{map_id}/layout', { params: { path: { map_id: edge.id } } }))
+      // Pflicht: ohne Übergang auf der Ausgangsebene kein neues Stockwerk
+      if (!hasExitTowards(layout, direction)) {
+        toast(
+          `Erst einen Übergang setzen: auf ${levelLabel(edge.level)} ${direction === 'up' ? 'eine Treppe aufwärts oder Leiter' : 'eine Treppe abwärts, Falltür oder Leiter'} (oder eine Geheimtür) – dann ${direction === 'up' ? 'darüber' : 'darunter'} anlegen.`,
+        )
+        return
+      }
       const m = await create.mutateAsync({ mapId: edge.id, direction, name: `${base.name} – ${levelName(level)}`, data: floorOutline(layout, direction) })
       toast(`${levelName(level)} angelegt – Außenwände und Treppen übernommen`)
       onCreated?.({ id: m.id, name: m.name, level: m.level ?? level })

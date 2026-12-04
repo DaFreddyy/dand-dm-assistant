@@ -158,3 +158,36 @@ export function levelExits(layout: Layout, col: number, row: number, size = 1): 
   if (edges.some((k) => walls.get(k) === 'secret_door')) add('Geheimtür', true, true)
   return out
 }
+
+/** Übergänge Richtung Nachbarebene und welche Gegenstücke dort an derselben Stelle passen */
+const LINKS: Record<'up' | 'down', Record<string, string[]>> = {
+  up: { stairs_up: ['stairs_down'], ladder: ['ladder', 'trapdoor'] },
+  down: { stairs_down: ['stairs_up'], trapdoor: ['ladder'], ladder: ['ladder'] },
+}
+
+export type FloorLink = {
+  /** mindestens ein vollständiger Übergang (mit Gegenstück) oder eine Geheimtür */
+  ok: boolean
+  /** Übergänge dieser Ebene ohne Gegenstück auf der Nachbarebene */
+  missing: { type: string; col: number; row: number; twin: string }[]
+}
+
+/** Verbindung einer Ebene zur Nachbarebene darüber (`up`) bzw. darunter (`down`). */
+export function floorLink(layout: Layout, neighbor: Layout | null | undefined, direction: 'up' | 'down'): FloorLink {
+  const rules = LINKS[direction]
+  const missing: FloorLink['missing'] = []
+  let ok = (layout.data.walls ?? []).some((w) => w.kind === 'secret_door')
+  for (const o of layout.data.objects ?? []) {
+    const twins = rules[o.type]
+    if (!twins) continue
+    const found = neighbor?.data.objects?.some((x) => twins.includes(x.type) && x.col <= o.col && o.col < x.col + (x.w ?? 1) && x.row <= o.row && o.row < x.row + (x.h ?? 1))
+    if (found) ok = true
+    else missing.push({ type: o.type, col: o.col, row: o.row, twin: twins[0] })
+  }
+  return { ok, missing }
+}
+
+/** Hat die Ebene überhaupt einen Übergang in diese Richtung (vor dem Anlegen der neuen Ebene)? */
+export function hasExitTowards(layout: Layout, direction: 'up' | 'down'): boolean {
+  return (layout.data.objects ?? []).some((o) => o.type in LINKS[direction]) || (layout.data.walls ?? []).some((w) => w.kind === 'secret_door')
+}

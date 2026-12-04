@@ -220,3 +220,5 @@ Jede Zeile = eine Vorlage. „DM-Labels“ in Klammern. Größen sind Richtwerte
 - **Spieleransicht:** zeigt die Ebene, auf der die SC stehen (bzw. die der DM freigibt); serverseitig gefiltert wie bisher.
 - **Vorlagen:** `MapTemplate` mit `levels` (mehrere Pläne); „Aus Vorlage“ legt alle Ebenen als Gebäude an.
 - **Umgesetzt (V3):** `building_id` + `level` an Karten; das Erdgeschoss ist die Gruppe. Wechsel der Figur über das Feld „Stockwerk“ im Inspector (kein automatischer Wechsel auf Treppen). Kampfkarte zeigt die Ebene `combat.map_id`; die Spieler sehen dieselbe. Wirkungsbereiche gehören zur Ebene, auf der sie gesetzt wurden; Fernkampf/Sicht zwischen Ebenen werden nicht berechnet. Neues Stockwerk übernimmt den Umriss des obersten/untersten (`floorOutline`).
+
+**Nachtrag 0.49.0 (Wunsch Fred):** Bei mehreren Stockwerken ist ein Übergang Pflicht. Ein neues Stockwerk entsteht nur, wenn auf der Ausgangsebene eine passende Treppe, Leiter, Falltür oder Geheimtür steht; der Kartenbau warnt bei fehlender Verbindung oder fehlendem Gegenstück und setzt Gegenstücke per Klick.

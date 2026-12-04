@@ -59,3 +59,22 @@ describe('Ebenenwechsel nur über Übergänge', () => {
     expect(levelExits(l, 2, 3, 2).up).toBe(true)
   })
 })
+
+describe('Übergänge zwischen Stockwerken (Pflicht)', () => {
+  it('vollständig, fehlendes Gegenstück, kein Übergang', async () => {
+    const { floorLink, hasExitTowards } = await import('./floors')
+    const base = addObject(emptyLayout(8, 6, 'stone_floor'), 'stairs_up', { col: 2, row: 1 }).layout
+    const upEmpty = emptyLayout(8, 6, 'wood_planks')
+    const upOk = addObject(upEmpty, 'stairs_down', { col: 2, row: 1 }).layout
+    expect(floorLink(base, upOk, 'up')).toEqual({ ok: true, missing: [] })
+    expect(floorLink(base, upEmpty, 'up')).toEqual({ ok: false, missing: [{ type: 'stairs_up', col: 2, row: 1, twin: 'stairs_down' }] })
+    expect(floorLink(upOk, base, 'down').ok).toBe(true)
+    expect(hasExitTowards(base, 'up')).toBe(true)
+    expect(hasExitTowards(base, 'down')).toBe(false)
+    // Leiter unter einer Falltür
+    const cellar = addObject(emptyLayout(8, 6, 'stone_floor'), 'ladder', { col: 5, row: 4 }).layout
+    const ground = addObject(emptyLayout(8, 6, 'stone_floor'), 'trapdoor', { col: 5, row: 4 }).layout
+    expect(floorLink(ground, cellar, 'down').ok).toBe(true)
+    expect(floorLink(cellar, ground, 'up').ok).toBe(true)
+  })
+})
