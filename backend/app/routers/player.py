@@ -119,7 +119,7 @@ def _player_battle(session: Session, combat: Combat) -> PlayerBattle:
         round=combat.round,
         map=player_map,
         tokens=combat_svc.to_player_tokens(combat, game_map),
-        areas=combat_svc.to_player_areas(combat),
+        areas=combat_svc.to_player_areas(combat, game_map.level or 0),
     )
 
 

@@ -85,6 +85,8 @@ class Combatant(TimestampMixin, Base):
     # Licht und Sicht (gebaute Karten): getragenes Licht (heller Radius in m, dämmrig noch einmal so
     # weit) und Dunkelsicht in m (None = automatisch aus der Spezies des SC)
     light_m: Mapped[float | None] = mapped_column(Float)
+    # Stockwerk, auf dem die Figur steht (passt zu maps.level der Kampfkarte)
+    level: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     darkvision_m: Mapped[float | None] = mapped_column(Float)
 
     pc: Mapped[PC | None] = relationship(lazy="selectin")
@@ -113,3 +115,4 @@ class CombatArea(TimestampMixin, Base):
     color: Mapped[str | None] = mapped_column(String(20))
     label: Mapped[str | None] = mapped_column(String(100))
     hidden: Mapped[bool] = mapped_column(default=False)  # nur für den DM
+    level: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # Stockwerk

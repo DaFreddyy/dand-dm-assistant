@@ -665,6 +665,14 @@ class MapFields(BaseModel):
     vision_auto: bool = False
 
 
+class FloorRef(BaseModel):
+    """Ein Stockwerk eines Gebäudes (Erdgeschoss: level 0)."""
+
+    id: int
+    name: str
+    level: int
+
+
 class RevealCells(BaseModel):
     """Felder einer gebauten Karte aufdecken (Sichtlinien), als Rechtecke gespeichert."""
 
@@ -696,6 +704,8 @@ class MapOut(MapFields, _Meta):
     height: int | None = None
     pins: list[MapPinIO] = []
     reveals: list[RevealIO] = []
+    building_id: int | None = None
+    level: int = 0
 
 
 # ---------------------------------------------------------------- Kartenbau
@@ -825,6 +835,14 @@ class BuiltMapCreate(BaseModel):
     fog_enabled: bool = False
     fill: str | None = Field(default=None, pattern=r"^[a-z0-9_]{1,40}$")  # Start-Untergrund
     data: LayoutData | None = None  # z. B. vom Schnellkarten-Generator
+
+
+class FloorCreate(BaseModel):
+    """Neues Stockwerk über bzw. unter den vorhandenen; Layout kommt vom Frontend (Umriss)."""
+
+    direction: Literal["up", "down"]
+    name: str = Name()
+    data: LayoutData | None = None
 
 
 # Phase-4-Werte (auch von der Spieleransicht genutzt)
@@ -1305,6 +1323,7 @@ class CombatantPatch(BaseModel):
     effects: list[EffectIO] | None = Field(default=None, max_length=50)
     light_m: float | None = Field(default=None, ge=0, le=60)
     darkvision_m: float | None = Field(default=None, ge=0, le=120)
+    level: int | None = Field(default=None, ge=-20, le=20)
     resources_used: dict[str, Annotated[int, Field(ge=0, le=99)]] | None = Field(
         default=None, max_length=50
     )
@@ -1344,6 +1363,7 @@ class CombatantOut(BaseModel):
     effects: list[EffectIO] = []
     light_m: float | None = None
     darkvision_m: float | None = None
+    level: int = 0
     # So erscheint der Teilnehmer in der Spieleransicht (z. B. „Unbekannte Gestalt“)
     player_name: str
     # False = NPC ist weder bekannt noch Gegnertyp → Spieler sehen nur den Platzhalter
@@ -1364,6 +1384,7 @@ class CombatAreaFields(BaseModel):
     color: str | None = Field(default=None, max_length=20)
     label: str | None = Field(default=None, max_length=100)
     hidden: bool = False
+    level: int = Field(default=0, ge=-20, le=20)
 
 
 class CombatAreaPatch(BaseModel):
@@ -1388,6 +1409,7 @@ class CombatAreaOut(BaseModel):
     color: str | None
     label: str | None
     hidden: bool
+    level: int = 0
 
 
 class CombatStart(BaseModel):

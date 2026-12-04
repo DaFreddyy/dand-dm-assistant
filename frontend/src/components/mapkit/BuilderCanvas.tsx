@@ -65,11 +65,13 @@ type Props = {
   onRegion?: (r: Region | null) => void
   /** einzusetzender Baustein (Werkzeug Baustein) */
   stamp?: Layout | null
+  /** Stockwerk darunter, halbtransparent zum Abpausen */
+  underlay?: Layout | null
 }
 
 /** Zeichenfläche des Kartenbaus: Pan/Zoom, Werkzeuge, Vorschau. */
 export const BuilderCanvas = forwardRef<BuilderCanvasHandle, Props>(function BuilderCanvas(props, ref) {
-  const { layout, cell, tool, brushSize, terrain, wallKind, objectType, objectRot, selection, onSelect, apply, beginStroke, endStroke, onLabelCreated, region, onRegion, stamp } = props
+  const { layout, cell, tool, brushSize, terrain, wallKind, objectType, objectRot, selection, onSelect, apply, beginStroke, endStroke, onLabelCreated, region, onRegion, stamp, underlay } = props
   const boxRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 })
   const [gesture, setGesture] = useState<Gesture | null>(null)
@@ -385,6 +387,11 @@ export const BuilderCanvas = forwardRef<BuilderCanvasHandle, Props>(function Bui
         <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
           <rect width={width} height={height} fill="url(#builder-empty)" />
           <LayoutLayer layout={layout} cell={cell} dm selected={selection} />
+          {underlay && (
+            <g opacity={0.3} pointerEvents="none" data-testid="floor-underlay">
+              <LayoutLayer layout={underlay} cell={cell} dm />
+            </g>
+          )}
           <rect width={width} height={height} fill="url(#builder-grid)" stroke="rgba(255,255,255,0.45)" strokeWidth={cell / 30} pointerEvents="none" />
           {region && (tool === 'region' || tool === 'select') && (
             <rect

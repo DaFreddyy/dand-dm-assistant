@@ -187,7 +187,7 @@ Jede Zeile = eine Vorlage. „DM-Labels“ in Klammern. Größen sind Richtwerte
 |---|---|---|---|
 | **V1** | Infrastruktur: `templates/` (Textplan → `Draft`, `build.ts`) + Tests, Vorlagen im Schnellkarten-Dialog (Reiter „Vorlage“, Kategorien, Suche) und Knopf „Aus Vorlage“ in der Kartenliste, Vorlagen als Bausteine im Kartenbau, Export-Fixture + pytest. Erste 4 Vorlagen: `tavern_village`, `cave_small`, `forest_clearing`, `crypt` | 0.42.0 | ✅ |
 | **V2** | Neue Gegenstände und Grafiken aus §2 im gleichen Stil (+ Schiff, Arena, Labor, Bibliothek …), Bausteine, Licht der neuen Lichtquellen | 0.43.0 | ✅ (31 Gegenstände; `cell_bars` als Wandart Fallgitter, `farmland`/`wood_deck` nicht nötig) |
-| **V3** | **Stockwerke** (§7): Karten eines Gebäudes übereinander, Wechsel per Treppe/Leiter, im Kartenbau und auf der Kampfkarte | 0.44.0 | |
+| **V3** | **Stockwerke** (§7): Karten eines Gebäudes übereinander, Wechsel per Treppe/Leiter, im Kartenbau und auf der Kampfkarte | 0.44.0 | ✅ |
 | **V4** | Tavernen, Läden, Siedlung (§3) – mehrstöckige Gebäude als Stockwerke | 0.45.0 | |
 | **V5** | Höhlen, Dungeons, Befestigung, besondere Orte (§3) | 0.46.0 | |
 | **V6** | Wildnis + Feinschliff nach Sichtprüfung aller Vorlagen | 0.47.0 | |
@@ -219,4 +219,4 @@ Jede Zeile = eine Vorlage. „DM-Labels“ in Klammern. Größen sind Richtwerte
 - **Kampfkarte:** Ebenen-Umschalter; Teilnehmer tragen ihre Ebene (Migration `combatants.level` bzw. Karte je Teilnehmer). Eine Figur auf einer Treppe kann per Klick die Ebene wechseln; Figuren anderer Ebenen werden ausgegraut/ausgeblendet. Sicht und Nebel je Ebene.
 - **Spieleransicht:** zeigt die Ebene, auf der die SC stehen (bzw. die der DM freigibt); serverseitig gefiltert wie bisher.
 - **Vorlagen:** `MapTemplate` mit `levels` (mehrere Pläne); „Aus Vorlage“ legt alle Ebenen als Gebäude an.
-- Offene Feinheiten (in V3 entscheiden und hier nachtragen): Flächenwirkungen über Ebenen hinweg ignorieren; Fernkampf zwischen Ebenen nicht berechnen (Hinweis).
+- **Umgesetzt (V3):** `building_id` + `level` an Karten; das Erdgeschoss ist die Gruppe. Wechsel der Figur über das Feld „Stockwerk“ im Inspector (kein automatischer Wechsel auf Treppen). Kampfkarte zeigt die Ebene `combat.map_id`; die Spieler sehen dieselbe. Wirkungsbereiche gehören zur Ebene, auf der sie gesetzt wurden; Fernkampf/Sicht zwischen Ebenen werden nicht berechnet. Neues Stockwerk übernimmt den Umriss des obersten/untersten (`floorOutline`).

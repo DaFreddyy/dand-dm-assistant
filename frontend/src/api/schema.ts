@@ -618,6 +618,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/{map_id}/floors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Floors
+         * @description Stockwerke des Gebäudes der Karte (oben zuerst); einstöckig: nur sie selbst.
+         */
+        get: operations["list_floors_api_maps__map_id__floors_get"];
+        put?: never;
+        /**
+         * Create Floor
+         * @description Neues Stockwerk über dem obersten bzw. unter dem untersten (gleiche Größe).
+         */
+        post: operations["create_floor_api_maps__map_id__floors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/{map_id}/layout": {
         parameters: {
             query?: never;
@@ -2809,6 +2833,11 @@ export interface components {
              * @default false
              */
             hidden?: boolean;
+            /**
+             * Level
+             * @default 0
+             */
+            level?: number;
         };
         /** CombatAreaOut */
         CombatAreaOut: {
@@ -2835,6 +2864,11 @@ export interface components {
             label: string | null;
             /** Hidden */
             hidden: boolean;
+            /**
+             * Level
+             * @default 0
+             */
+            level?: number;
         };
         /** CombatAreaPatch */
         CombatAreaPatch: {
@@ -3008,6 +3042,11 @@ export interface components {
             light_m?: number | null;
             /** Darkvision M */
             darkvision_m?: number | null;
+            /**
+             * Level
+             * @default 0
+             */
+            level?: number;
             /** Player Name */
             player_name: string;
             /** Name Visible To Players */
@@ -3051,6 +3090,8 @@ export interface components {
             light_m?: number | null;
             /** Darkvision M */
             darkvision_m?: number | null;
+            /** Level */
+            level?: number | null;
             /** Resources Used */
             resources_used?: {
                 [key: string]: number;
@@ -3177,6 +3218,32 @@ export interface components {
             known_to_players?: boolean | null;
             /** Name */
             name?: string | null;
+        };
+        /**
+         * FloorCreate
+         * @description Neues Stockwerk über bzw. unter den vorhandenen; Layout kommt vom Frontend (Umriss).
+         */
+        FloorCreate: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "up" | "down";
+            /** Name */
+            name: string;
+            data?: components["schemas"]["LayoutData"] | null;
+        };
+        /**
+         * FloorRef
+         * @description Ein Stockwerk eines Gebäudes (Erdgeschoss: level 0).
+         */
+        FloorRef: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Level */
+            level: number;
         };
         /** GraphEdge */
         GraphEdge: {
@@ -3974,6 +4041,13 @@ export interface components {
              * @default []
              */
             reveals?: components["schemas"]["RevealIO"][];
+            /** Building Id */
+            building_id?: number | null;
+            /**
+             * Level
+             * @default 0
+             */
+            level?: number;
         };
         /** MapPinIO */
         MapPinIO: {
@@ -8160,6 +8234,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BuiltMapCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_floors_api_maps__map_id__floors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloorRef"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_floor_api_maps__map_id__floors_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FloorCreate"];
             };
         };
         responses: {

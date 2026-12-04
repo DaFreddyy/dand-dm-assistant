@@ -333,3 +333,40 @@ def test_builtin_map_templates_are_valid_layouts(client, campaign):
         body = {"cols": lay["cols"], "rows": lay["rows"], "data": lay["data"], "revision": 1}
         r = save(client, m["id"], body)
         assert r.status_code == 200, f"{key}: {r.text}"
+
+
+def test_floors_create_list_and_player_view_per_level(client, table):
+    base = build(client, table["cid"])
+    assert [f["level"] for f in client.get(f"/api/maps/{base['id']}/floors").json()] == [0]
+    up = client.post(f"/api/maps/{base['id']}/floors", json={"direction": "up", "name": "OG"})
+    assert up.status_code == 201, up.text
+    assert (up.json()["building_id"], up.json()["level"]) == (base["id"], 1)
+    # vom Obergeschoss aus noch eins darunter: Keller unter dem Erdgeschoss
+    down = client.post(
+        f"/api/maps/{up.json()['id']}/floors", json={"direction": "down", "name": "Keller"}
+    ).json()
+    assert (down["building_id"], down["level"]) == (base["id"], -1)
+    floors = client.get(f"/api/maps/{down['id']}/floors").json()
+    assert [(f["name"], f["level"]) for f in floors] == [("OG", 1), ("Taverne", 0), ("Keller", -1)]
+    lay = client.get(f"/api/maps/{down['id']}/layout").json()
+    assert (lay["cols"], lay["rows"]) == (6, 4)
+
+    # Kampf: Figuren je Stockwerk; Spieler sehen nur die Ebene der gezeigten Karte
+    combat = start(client, table)
+    client.patch(f"/api/combats/{combat['id']}", json={"map_id": base["id"]})
+    goblins = [c for c in combat["combatants"] if c["name"].startswith("Goblin")]
+    client.patch(f"/api/combatants/{goblins[0]['id']}", json={"col": 1, "row": 1})
+    r = client.patch(f"/api/combatants/{goblins[1]['id']}", json={"col": 2, "row": 1, "level": 1})
+    assert next(c for c in r.json()["combatants"] if c["id"] == goblins[1]["id"])["level"] == 1
+    client.post("/api/presentation", json={"mode": "battle", "campaign_id": table["cid"]})
+
+    def goblins_shown():
+        tokens = client.get("/api/player/state").json()["battle"]["tokens"]
+        return len([t for t in tokens if t["name"].startswith("Goblin")])
+
+    assert goblins_shown() == 1
+    client.patch(f"/api/combats/{combat['id']}", json={"map_id": up.json()["id"]})
+    assert goblins_shown() == 1
+    assert (
+        client.patch(f"/api/combatants/{goblins[1]['id']}", json={"level": 30}).status_code == 422
+    )

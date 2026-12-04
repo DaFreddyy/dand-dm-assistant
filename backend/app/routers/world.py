@@ -21,6 +21,8 @@ from app.models.world import BUILT_CELL_PX
 from app.routers.campaigns import get_campaign_or_404
 from app.schemas import (
     BuiltMapCreate,
+    FloorCreate,
+    FloorRef,
     LayoutData,
     LayoutIO,
     LocationCreate,
@@ -225,6 +227,59 @@ def create_built_map(
     session.add(game_map)
     session.commit()
     return game_map
+
+
+def _building(session: Session, game_map: GameMap) -> tuple[GameMap, list[GameMap]]:
+    """Erdgeschoss und alle (nicht gelöschten) Stockwerke des Gebäudes, oben zuerst."""
+    base = game_map
+    if game_map.building_id is not None:
+        candidate = session.get(GameMap, game_map.building_id)
+        if candidate is not None and candidate.deleted_at is None:
+            base = candidate
+    stmt = select(GameMap).where(GameMap.building_id == base.id, GameMap.deleted_at.is_(None))
+    floors = [base, *session.scalars(stmt)]
+    return base, sorted(floors, key=lambda m: -m.level)
+
+
+@router.get("/api/maps/{map_id}/floors", response_model=list[FloorRef])
+def list_floors(map_id: int, session: Session = Depends(get_session)) -> list[GameMap]:
+    """Stockwerke des Gebäudes der Karte (oben zuerst); einstöckig: nur sie selbst."""
+    _, floors = _building(session, crud.get_or_404(session, GameMap, map_id))
+    return floors
+
+
+@router.post(
+    "/api/maps/{map_id}/floors", response_model=MapOut, status_code=status.HTTP_201_CREATED
+)
+def create_floor(
+    map_id: int, body: FloorCreate, session: Session = Depends(get_session)
+) -> GameMap:
+    """Neues Stockwerk über dem obersten bzw. unter dem untersten (gleiche Größe)."""
+    game_map = crud.get_or_404(session, GameMap, map_id)
+    layout = _layout_or_404(game_map)
+    base, floors = _building(session, game_map)
+    levels = [m.level for m in floors]
+    level = max(levels) + 1 if body.direction == "up" else min(levels) - 1
+    if abs(level) > 20:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Höchstens 20 Stockwerke")
+    data = body.data or map_layout.initial_data(layout.cols, layout.rows, None)
+    LayoutIO(cols=layout.cols, rows=layout.rows, data=data)
+    floor = GameMap(
+        campaign_id=base.campaign_id,
+        location_id=base.location_id,
+        name=body.name,
+        kind="battlemap",
+        grid_size_px=BUILT_CELL_PX,
+        show_grid=True,
+        fog_enabled=base.fog_enabled,
+        vision_auto=base.vision_auto,
+        building_id=base.id,
+        level=level,
+        layout=MapLayout(cols=layout.cols, rows=layout.rows, data=map_layout.dump(data)),
+    )
+    session.add(floor)
+    session.commit()
+    return floor
 
 
 def _layout_or_404(game_map: GameMap) -> MapLayout:

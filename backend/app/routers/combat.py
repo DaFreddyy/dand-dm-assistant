@@ -254,6 +254,7 @@ def update_combatant(
             "reaction_used",
             "resources_used",
             "effects",
+            "level",
         },
     )
     lost_concentration = (

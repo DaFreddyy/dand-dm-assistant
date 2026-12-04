@@ -76,6 +76,7 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Würfelfeld (Alt+W) und Würfeln aus dem Stat-Block mit Krit und „Schaden anwenden“
 - [x] Kampfkarte mit Battlemap: Figuren platzieren und ziehen, Raster, Lineal, Spieleransicht der Karte, Wirkungsbereiche und Nebel aufdecken
 - [x] Kartenbau (Phase A): Karten und Kampfgebiete aus Untergründen, Wänden, Türen und Gegenständen selbst bauen, direkt als Kampfkarte nutzen (Plan und weitere Phasen: `docs/PLAN-KARTENBAU.md`)
+- [x] Stockwerke: gebaute Karten mit Ebenen darüber und darunter (Umriss und Treppen übernommen), Wechsel im Kartenbau und auf der Kampfkarte, Figuren je Ebene
 - [x] Kartenvorlagen (im Aufbau): fertige Standardkarten zum Auswählen – „Aus Vorlage“ in der Kartenliste bzw. Reiter „Vorlage“ in der Schnellkarte, nach Kategorie oder per Suche; auch als Baustein im Kartenbau. Bisher Dorftaverne, kleine Höhle, Krypta, Waldlichtung; weitere folgen (Plan: `docs/PLAN-KARTENVORLAGEN.md`)
 - [x] Kartenbau (Phase C): Schnellkarten per Zufall (Taverne, Dungeon, Höhle, Wald, Feld, Dorf, Stadt, Burg mit Hof) aus Kartenliste, Kampfkarte und Szene; Bausteine (Ausschnitte speichern und einsetzen)
 - [x] Kartenbau (Phase B): Regelwirkung auf der Kampfkarte – Weg mit schwierigem Gelände, Warnung bei Wand/Hindernis, Deckung, Türen per Klick, Gelände mitten im Kampf ändern (G)

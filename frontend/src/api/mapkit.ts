@@ -88,3 +88,27 @@ export function useRestoreStamp() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['map-stamps'] }),
   })
 }
+
+export type FloorRef = S['FloorRef']
+
+/** Stockwerke des Gebäudes, zu dem die Karte gehört (oben zuerst). */
+export function useMapFloors(mapId: number | null | undefined) {
+  return useQuery({
+    queryKey: ['map-floors', mapId],
+    enabled: !!mapId,
+    queryFn: async () => unwrap(await api.GET('/api/maps/{map_id}/floors', { params: { path: { map_id: mapId! } } })),
+  })
+}
+
+/** Neues Stockwerk über dem obersten bzw. unter dem untersten. */
+export function useCreateFloor() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ mapId, ...body }: S['FloorCreate'] & { mapId: number }) =>
+      unwrap(await api.POST('/api/maps/{map_id}/floors', { params: { path: { map_id: mapId } }, body })),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['maps'] })
+      qc.invalidateQueries({ queryKey: ['map-floors'] })
+    },
+  })
+}

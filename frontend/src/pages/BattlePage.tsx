@@ -1,5 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useMapLayout } from '@/api/mapkit'
+import { type FloorRef, useMapFloors, useMapLayout } from '@/api/mapkit'
+import { FloorBar } from '@/components/mapkit/FloorBar'
+import { levelLabel } from '@/lib/mapkit/floors'
 import { useAutoVision } from '@/hooks/useAutoVision'
 import { useLayoutSaver } from '@/hooks/useLayoutSaver'
 import { Hammer, CloudFog, Dices, Eye, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
@@ -62,6 +64,7 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
   const setTargets = useDice((s) => s.setTargets)
   // Deckung für das Aktionsfeld (nur gebaute Karten kennen Wände und Hindernisse)
   const hasLayout = !!maps.find((m) => m.id === combat.map_id)?.has_layout
+  const { data: floors = [] } = useMapFloors(combat.map_id)
   const { data: battleLayout } = useMapLayout(combat.map_id, hasLayout)
   const coverFor: CoverFn | undefined = battleLayout
     ? (a, t) =>
@@ -88,8 +91,9 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
 
   const sortedMaps = [...maps].sort((a, b) => Number(b.kind === 'battlemap') - Number(a.kind === 'battlemap') || a.name.localeCompare(b.name))
 
-  function move(id: number, cell: Cell | null) {
-    const pos = { col: cell?.col ?? null, row: cell?.row ?? null }
+  function move(id: number, cell: Cell | null, level?: number) {
+    // beim Platzieren auf der gezeigten Karte steht die Figur auf deren Stockwerk
+    const pos = { col: cell?.col ?? null, row: cell?.row ?? null, ...(level !== undefined ? { level } : {}) }
     // sofort anzeigen, der Server bestätigt
     qc.setQueryData<Combat | null>(['combat', cid], (old) =>
       old ? { ...old, combatants: old.combatants.map((c) => (c.id === id ? { ...c, ...pos } : c)) } : old,
@@ -121,6 +125,7 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
               </option>
             ))}
           </select>
+          {combat.map_id && <FloorBar mapId={combat.map_id} onSelect={(f) => actions.patch.mutate({ map_id: f.id })} />}
           <Button size="sm" onClick={() => setQuickMap(true)} title="Karte per Zufall erzeugen und gleich verwenden">
             <Dices className="size-4" /> Schnellkarte
           </Button>
@@ -143,7 +148,17 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
         </header>
         <div className="min-h-0 flex-1">
           {combat.map_id ? (
-            <MapArea mapId={combat.map_id} combat={combat} selectedId={selectedId} onSelect={setSelectedId} onMove={move} />
+            <MapArea
+              mapId={combat.map_id}
+              combat={combat}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onMove={move}
+              onShowLevel={(level) => {
+                const f = floors.find((x) => x.level === level)
+                if (f) actions.patch.mutate({ map_id: f.id })
+              }}
+            />
           ) : (
             <Hint>
               <MapIcon className="mx-auto size-8" />
@@ -156,7 +171,16 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
         </div>
       </div>
       <aside className="w-[26rem] shrink-0 space-y-3 overflow-y-auto border-l border-border p-3">
-        {selected && <Inspector c={selected} onClose={() => setSelectedId(null)} onMove={move} onSize={(size) => actions.update.mutate({ id: selected.id, body: { size } })} onPatch={(body) => actions.update.mutate({ id: selected.id, body })} />}
+        {selected && (
+          <Inspector
+            c={selected}
+            floors={floors}
+            onClose={() => setSelectedId(null)}
+            onMove={move}
+            onSize={(size) => actions.update.mutate({ id: selected.id, body: { size } })}
+            onPatch={(body) => actions.update.mutate({ id: selected.id, body })}
+          />
+        )}
         <InitiativeTracker combat={combat} selectedId={selectedId} onSelect={setSelectedId} coverFor={coverFor} />
       </aside>
     </div>
@@ -169,12 +193,14 @@ function MapArea({
   selectedId,
   onSelect,
   onMove,
+  onShowLevel,
 }: {
   mapId: number
   combat: Combat
   selectedId: number | null
   onSelect: (id: number | null) => void
-  onMove: (id: number, cell: Cell | null) => void
+  onMove: (id: number, cell: Cell | null, level?: number) => void
+  onShowLevel: (level: number) => void
 }) {
   const { data: map, isError } = useMap(mapId)
   const { data: layout } = useMapLayout(mapId, !!map?.has_layout)
@@ -207,7 +233,8 @@ function MapArea({
       grid={grid}
       selectedId={selectedId}
       onSelect={onSelect}
-      onMove={onMove}
+      onMove={(id, cell) => onMove(id, cell, cell ? (map.level ?? 0) : undefined)}
+      onShowLevel={onShowLevel}
       tools={
         <>
           <FogToggle mapId={map.id} enabled={map.fog_enabled ?? true} revealed={map.reveals.length > 0} built={!!map.has_layout} vision={!!map.vision_auto} />
@@ -218,7 +245,7 @@ function MapArea({
           )}
         </>
       }
-      onAreaCreate={(body) => actions.addArea.mutate(body)}
+      onAreaCreate={(body) => actions.addArea.mutate({ ...body, level: map.level ?? 0 })}
       onAreaDelete={(area) =>
         actions.removeArea.mutate(area.id, {
           onSuccess: () => toast(`„${areaTitle(area)}“ entfernt`, { label: 'Rückgängig', run: () => actions.restoreArea.mutate(area.id) }),
@@ -297,12 +324,14 @@ function Inspector({
   onMove,
   onSize,
   onPatch,
+  floors = [],
 }: {
   c: Combatant
+  floors?: FloorRef[]
   onClose: () => void
   onMove: (id: number, cell: Cell | null) => void
   onSize: (size: Size) => void
-  onPatch?: (body: { light_m?: number | null; darkvision_m?: number | null }) => void
+  onPatch?: (body: { light_m?: number | null; darkvision_m?: number | null; level?: number }) => void
 }) {
   const max = c.hp_max
   const cur = c.hp_current ?? max
@@ -349,6 +378,23 @@ function Inspector({
             ))}
           </select>
         </label>
+        {onPatch && floors.length > 1 && (
+          <label className="flex items-center gap-1.5 text-xs text-muted" title="Stockwerk der Figur – z. B. nach Treppe oder Leiter wechseln">
+            Stockwerk
+            <select
+              aria-label="Stockwerk"
+              value={c.level ?? 0}
+              onChange={(e) => onPatch({ level: Number(e.target.value) })}
+              className="h-7 rounded-md border border-border bg-panel px-1 text-xs text-fg"
+            >
+              {floors.map((f) => (
+                <option key={f.id} value={f.level}>
+                  {levelLabel(f.level)} · {f.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {onPatch && (
           <label className="flex items-center gap-1.5 text-xs text-muted" title="Getragenes Licht: heller Radius, dämmrig noch einmal so weit">
             Licht

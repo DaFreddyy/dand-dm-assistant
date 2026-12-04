@@ -80,6 +80,12 @@ class GameMap(TimestampMixin, Base):
     fog_enabled: Mapped[bool] = mapped_column(default=True)  # Spieler sehen nur Aufgedecktes
     # Gebaute Karten: was die SC sehen (Wände, Türen, Hindernisse), automatisch aufdecken
     vision_auto: Mapped[bool] = mapped_column(default=False, server_default="0")
+    # Stockwerke: Karten eines Gebäudes. Das Erdgeschoss hat building_id NULL und level 0,
+    # die anderen Ebenen verweisen darauf (level +1 … oben, −1 … unten).
+    building_id: Mapped[int | None] = mapped_column(
+        ForeignKey("maps.id", ondelete="SET NULL"), index=True
+    )
+    level: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     pins: Mapped[list["MapPin"]] = relationship(
         cascade="all, delete-orphan",
