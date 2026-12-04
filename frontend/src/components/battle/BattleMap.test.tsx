@@ -265,6 +265,15 @@ describe('BattleMap', () => {
     expect(useActionDraft.getState().draft?.targetIds.sort()).toEqual([2, 3])
   })
 
+  it('Stockwerke: Figuren anderer Ebenen fehlen auf der Karte und stehen in einer Leiste', () => {
+    const { svg } = setup([combatant(1, { name: 'Wirt', col: 1, row: 1 }), combatant(2, { name: 'Dieb', col: 2, row: 1, level: 1 })])
+    expect(screen.queryByTestId('token-2')).toBeNull()
+    expect(screen.getByTestId('token-1')).toBeTruthy()
+    void svg
+    const strip = screen.getByLabelText('Auf anderen Stockwerken')
+    expect(strip).toHaveTextContent('Dieb OG 1')
+  })
+
   it('Flächenzauber gewählt: Bereich folgt sofort der Maus, Reichweite sichtbar, Klick setzt Ziele', () => {
     const { svg, onAreaCreate } = setup([combatant(1, { col: 0, row: 0 }), combatant(2, { col: 6, row: 4 }), combatant(3, { col: 15, row: 8 })])
     act(() => useActionDraft.setState({ draft: { combatId: 1, actorId: 1, actionId: 's:fb', targetIds: [], area: { shape: 'sphere', size_m: 3, label: 'Feuerball', color: '#f97316', range_m: 9 } } }))

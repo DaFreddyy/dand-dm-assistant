@@ -91,6 +91,7 @@ def to_out(combat: Combat) -> CombatOut:
                 effects=list(c.effects or []),
                 light_m=c.light_m,
                 darkvision_m=c.darkvision_m,
+                level=c.level or 0,
                 player_name=player_name(c),
                 name_visible_to_players=name_visible(c),
             )
@@ -269,6 +270,8 @@ def token_visible(c: Combatant, game_map: GameMap) -> bool:
     mit dem Mittelpunkt in einem aufgedeckten Bereich."""
     if c.deleted_at is not None or c.hidden or c.col is None or c.row is None:
         return False
+    if (c.level or 0) != (game_map.level or 0):  # anderes Stockwerk
+        return False
     if c.kind == "pc":
         return True
     size = game_map.grid_size_px
@@ -317,9 +320,9 @@ def alive_areas(combat: Combat):
     return [a for a in combat.areas if a.deleted_at is None]
 
 
-def to_player_areas(combat: Combat) -> list[PlayerArea]:
+def to_player_areas(combat: Combat, level: int = 0) -> list[PlayerArea]:
     return [
         PlayerArea.model_validate(a, from_attributes=True)
         for a in alive_areas(combat)
-        if not a.hidden
+        if not a.hidden and (a.level or 0) == level
     ]

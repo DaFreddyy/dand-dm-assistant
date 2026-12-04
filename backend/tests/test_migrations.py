@@ -380,3 +380,46 @@ def test_damage_types_migration_backfills_from_text(settings: Settings):
         (2, None, None),  # erbt von der Vorlage
     ]
     con.close()
+
+
+def test_floors_migration_keeps_maps_and_everything_attached(settings: Settings):
+    cfg = alembic_config(settings)
+    settings.data_dir.mkdir(parents=True)
+    command.upgrade(cfg, "b7b1ce938857")  # Stand vor den Stockwerken (maps wird neu aufgebaut)
+
+    con = sqlite3.connect(settings.db_path)
+    now = "2026-01-01 00:00:00"
+    con.executescript(
+        f"""
+        PRAGMA foreign_keys=ON;
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (1, 'K', '{now}', '{now}');
+        INSERT INTO maps (id, campaign_id, name, kind, grid_size_px, grid_offset_x,
+                          grid_offset_y, show_grid, fog_enabled, vision_auto,
+                          created_at, updated_at)
+            VALUES (1, 1, 'Taverne', 'battlemap', 70, 0, 0, 1, 1, 1, '{now}', '{now}');
+        INSERT INTO map_layouts (map_id, cols, rows, data, revision, updated_at)
+            VALUES (1, 4, 3, '{{"version": 1}}', 3, '{now}');
+        INSERT INTO map_pins (map_id, x, y, label, dm_only) VALUES (1, 0.5, 0.5, 'Theke', 1);
+        INSERT INTO map_reveals (map_id, x1, y1, x2, y2) VALUES (1, 0, 0, 0.5, 0.5);
+        INSERT INTO combats (id, campaign_id, status, round, shown_to_players, map_id,
+                             created_at, updated_at)
+            VALUES (1, 1, 'active', 1, 0, 1, '{now}', '{now}');
+        INSERT INTO combatants (id, combat_id, kind, name, initiative_bonus, hp_temp, size,
+                                hidden, col, row, conditions, created_at, updated_at)
+            VALUES (1, 1, 'npc', 'Wirt', 0, 0, 'medium', 0, 2, 1, '[]', '{now}', '{now}');
+        """
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(cfg, "head")
+    con = sqlite3.connect(settings.db_path)
+    assert con.execute("SELECT id, name, building_id, level, vision_auto FROM maps").fetchall() == [
+        (1, "Taverne", None, 0, 1)
+    ]
+    assert con.execute("SELECT map_id, revision FROM map_layouts").fetchall() == [(1, 3)]
+    assert con.execute("SELECT label FROM map_pins").fetchall() == [("Theke",)]
+    assert con.execute("SELECT COUNT(*) FROM map_reveals").fetchone()[0] == 1
+    assert con.execute("SELECT map_id FROM combats").fetchall() == [(1,)]
+    assert con.execute("SELECT col, row, level FROM combatants").fetchall() == [(2, 1, 0)]
+    con.close()

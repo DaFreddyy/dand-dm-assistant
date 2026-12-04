@@ -29,7 +29,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, unwrap } from '@/api/client'
-import { type Layout, type LayoutIO, useCreateStamp, useDeleteStamp, useDuplicateMap, useMapLayout, useMapStamps, useRestoreStamp } from '@/api/mapkit'
+import { type Layout, type LayoutIO, useCreateStamp, useDeleteStamp, useDuplicateMap, useMapFloors, useMapLayout, useMapStamps, useRestoreStamp } from '@/api/mapkit'
 import { type GameMap, useMap, useUpdateMap } from '@/api/world'
 import { BuilderCanvas, type BuilderCanvasHandle, type BuilderTool } from '@/components/mapkit/BuilderCanvas'
 import { Button, Input, Kbd, Label, Modal } from '@/components/ui'
@@ -63,6 +63,8 @@ import {
 import { OBJECT_ART } from '@/lib/mapkit/objectArt'
 import { BUILTIN_STAMPS } from '@/lib/mapkit/stamps'
 import { MAP_TEMPLATES, TEMPLATE_CATEGORIES } from '@/lib/mapkit/templates'
+import { FloorBar } from '@/components/mapkit/FloorBar'
+import { levelLabel } from '@/lib/mapkit/floors'
 import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
 import { useApp } from '@/stores/app'
 import { cn } from '@/lib/utils'
@@ -117,6 +119,11 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
   const [objectRot, setObjectRot] = useState(0)
   const [selection, setSelection] = useState<Set<string>>(new Set())
   const [resizeOpen, setResizeOpen] = useState(false)
+  // Stockwerk darunter zum Abpausen
+  const { data: floors = [] } = useMapFloors(map.id)
+  const below = floors.find((f) => f.level === (map.level ?? 0) - 1) ?? null
+  const [underlayOn, setUnderlayOn] = useState(false)
+  const { data: underlay } = useMapLayout(below?.id, underlayOn)
   const labelInput = useRef<HTMLInputElement>(null)
   const [region, setRegion] = useState<Region | null>(null)
   const [clipboard, setClipboard] = useState<Layout | null>(null)
@@ -245,6 +252,13 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
         <span className="text-xs text-muted">
           {(layout.cols * 1.5).toLocaleString('de-DE')} × {(layout.rows * 1.5).toLocaleString('de-DE')} m
         </span>
+        <FloorBar className="ml-2" mapId={map.id} canCreate onSelect={(f) => navigate(`/karten/${f.id}/bauen`)} onCreated={(f) => navigate(`/karten/${f.id}/bauen`)} />
+        {below && (
+          <label className="flex items-center gap-1 text-xs text-muted" title="Stockwerk darunter halbtransparent einblenden – zum Abpausen von Wänden und Treppen">
+            <input type="checkbox" checked={underlayOn} onChange={(e) => setUnderlayOn(e.target.checked)} />
+            {levelLabel(below.level)} durchscheinen
+          </label>
+        )}
         <div className="ml-auto flex items-center gap-1">
           <Button size="sm" variant="ghost" onClick={() => void copyMap()} title="Karte kopieren (z. B. als Vorlage)">
             <Copy className="size-4" /> Kopieren
@@ -313,6 +327,7 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
             region={region}
             onRegion={setRegion}
             stamp={stamp?.layout ?? null}
+            underlay={underlayOn && underlay ? underlay : null}
           />
           <div className="pointer-events-none absolute bottom-2 left-1/2 max-w-[70%] -translate-x-1/2 rounded bg-black/70 px-3 py-1 text-center text-xs text-white" data-testid="tool-hint">
             <b>{activeTool.label}</b> · {activeTool.hint}

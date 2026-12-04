@@ -8,6 +8,7 @@ import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
 import { addObject, addWall, edgeAt, eraseAt, paintCells, setWallKind, snapLine, wallMap } from '@/lib/mapkit/edit'
 import { DEFAULT_TERRAIN_DRAFT, DOOR_TOAST, type TerrainDraft, toggledDoor } from '@/lib/mapkit/quick'
 import { COVER_LABEL, coverBetween, findPath, footprintCost, moveRules } from '@/lib/mapkit/rules'
+import { levelLabel } from '@/lib/mapkit/floors'
 import { effectReach, lightLevels, lightSources } from '@/lib/mapkit/vision'
 import { OBJECT_BY_ID } from '@/lib/mapkit/catalog'
 import { TerrainTools } from './TerrainTools'
@@ -115,6 +116,7 @@ export function BattleMap({
   selectedId,
   onSelect,
   onMove,
+  onShowLevel,
   tools,
   onAreaCreate,
   onAreaDelete,
@@ -130,6 +132,8 @@ export function BattleMap({
   selectedId: number | null
   onSelect: (id: number | null) => void
   onMove: (id: number, cell: Cell | null) => void
+  /** Stockwerk wechseln (Figur auf einer anderen Ebene angeklickt) */
+  onShowLevel?: (level: number) => void
   /** weitere Knöpfe in der Werkzeugleiste (z. B. Nebel) */
   tools?: ReactNode
   onAreaCreate?: (area: CombatAreaIn) => void
@@ -161,10 +165,13 @@ export function BattleMap({
   const canEditLayout = !!layout && !!onLayoutChange
   const width = map.width ?? 1
   const height = map.height ?? 1
-  const tokens = combat.combatants
+  // Stockwerke: nur Figuren und Bereiche der Ebene dieser Karte
+  const mapLevel = map.level ?? 0
+  const placedElsewhere = combat.combatants.filter((c) => c.col !== null && c.row !== null && (c.level ?? 0) !== mapLevel)
+  const tokens = combat.combatants.filter((c) => c.col === null || c.row === null || (c.level ?? 0) === mapLevel)
   const selected = tokens.find((c) => c.id === selectedId) ?? null
   const unplaced = tokens.filter((c) => c.col === null || c.row === null)
-  const areas = combat.areas ?? []
+  const areas = (combat.areas ?? []).filter((a) => (a.level ?? 0) === mapLevel)
   // Laufende Aktion (Tracker): Klick auf eine Figur = Ziel an/aus, Bereich wählt Betroffene vor
   const draft = useActionDraft((s) => s.draft)
   const actionDraft = draft?.combatId === combat.id && draft.actionId ? draft : null
@@ -766,6 +773,21 @@ export function BattleMap({
       {tool === 'area' && !areaForAction && <AreaOptions draft={areaDraft} onChange={setAreaDraft} />}
       {tool === 'terrain' && <TerrainTools draft={terrainDraft} onChange={setTerrainDraft} />}
 
+      {placedElsewhere.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-3 py-1.5 text-xs" aria-label="Auf anderen Stockwerken">
+          <span className="text-muted">Auf anderen Stockwerken:</span>
+          {placedElsewhere.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => onShowLevel?.(c.level ?? 0)}
+              title={`Stockwerk ${levelLabel(c.level ?? 0)} zeigen`}
+              className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5', c.kind === 'pc' ? 'border-sky-500/60' : 'border-red-500/60', c.hidden && 'border-dashed opacity-70')}
+            >
+              {c.name} <span className="text-muted">{levelLabel(c.level ?? 0)}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {unplaced.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-3 py-2 text-xs" aria-label="Nicht platziert">
           <span className="text-muted">Nicht auf der Karte:</span>

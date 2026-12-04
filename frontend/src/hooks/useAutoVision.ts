@@ -22,22 +22,22 @@ export function useAutoVision(map: GameMap | undefined, layout: Layout | undefin
   const viewers = useMemo(
     () =>
       combat.combatants
-        .filter((c) => c.kind === 'pc' && c.col !== null && c.row !== null)
+        .filter((c) => c.kind === 'pc' && c.col !== null && c.row !== null && (c.level ?? 0) === (map?.level ?? 0))
         .map((c) => ({
           col: c.col!,
           row: c.row!,
           size: squares(c.size),
           darkvision: (c.darkvision_m ?? speciesDarkvision(c.pc_id ? ents.pcs.get(c.pc_id)?.species : null)) / 1.5,
         })),
-    [combat.combatants, ents],
+    [combat.combatants, ents, map?.level],
   )
   // getragenes Licht aller Teilnehmer (auch NPC-Fackeln erhellen den Raum)
   const carried = useMemo(
     () =>
       combat.combatants
-        .filter((c) => c.light_m && c.col !== null && c.row !== null)
+        .filter((c) => c.light_m && c.col !== null && c.row !== null && (c.level ?? 0) === (map?.level ?? 0))
         .map((c) => ({ col: c.col!, row: c.row!, size: squares(c.size), bright: c.light_m! / 1.5 })),
-    [combat.combatants],
+    [combat.combatants, map?.level],
   )
   const viewerKey = [...viewers.map((v) => `${v.col},${v.row},${v.size},${v.darkvision}`), ...carried.map((l) => `L${l.col},${l.row},${l.bright}`)].join(';')
   const revealCount = map?.reveals?.length ?? 0

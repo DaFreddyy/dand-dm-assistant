@@ -1,0 +1,113 @@
+/**
+ * Stockwerke: Namen der Ebenen und der Umriss für ein neues Stockwerk darüber oder darunter
+ * (Außenwände, Treppen an derselben Stelle). Ebene 0 = Erdgeschoss, +1 … oben, −1 … unten.
+ */
+import type { Layout, LayoutData, LayoutObject } from '@/api/mapkit'
+import type { WallKind } from './catalog'
+import { mergeWalls, unitKey, wallMap } from './edit'
+
+export function levelLabel(level: number): string {
+  if (level === 0) return 'EG'
+  return level > 0 ? `OG ${level}` : `UG ${-level}`
+}
+
+export function levelName(level: number): string {
+  if (level === 0) return 'Erdgeschoss'
+  return level > 0 ? `${level}. Obergeschoss` : level === -1 ? 'Keller' : `${-level}. Untergeschoss`
+}
+
+/** Felder innerhalb von Wänden: vom Kartenrand aus nicht erreichbar, ohne eine Wand/Tür zu kreuzen. */
+export function indoorCells(layout: Layout): Uint8Array {
+  const { cols, rows } = layout
+  const walls = wallMap(layout.data.walls ?? [])
+  const outside = new Uint8Array(cols * rows)
+  const stack: number[] = []
+  for (let c = 0; c < cols; c++) stack.push(c, (rows - 1) * cols + c)
+  for (let r = 0; r < rows; r++) stack.push(r * cols, r * cols + cols - 1)
+  const blocked = (c: number, r: number, dc: number, dr: number) => {
+    const k =
+      dc === 1
+        ? unitKey({ x1: c + 1, y1: r, x2: c + 1, y2: r + 1 })
+        : dc === -1
+          ? unitKey({ x1: c, y1: r, x2: c, y2: r + 1 })
+          : dr === 1
+            ? unitKey({ x1: c, y1: r + 1, x2: c + 1, y2: r + 1 })
+            : unitKey({ x1: c, y1: r, x2: c + 1, y2: r })
+    return walls.has(k)
+  }
+  // Randfelder ohne eigene Außenwand sind draußen
+  while (stack.length) {
+    const i = stack.pop()!
+    if (outside[i]) continue
+    outside[i] = 1
+    const c = i % cols
+    const r = (i - c) / cols
+    for (const [dc, dr] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const nc = c + dc
+      const nr = r + dr
+      if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue
+      if (!outside[nr * cols + nc] && !blocked(c, r, dc, dr)) stack.push(nr * cols + nc)
+    }
+  }
+  const inside = new Uint8Array(cols * rows)
+  let any = false
+  for (let i = 0; i < inside.length; i++) {
+    const id = layout.data.palette?.[layout.data.terrain?.[i] ?? -1]
+    inside[i] = !outside[i] && !!id && id !== 'rock_wall' ? 1 : 0
+    if (inside[i]) any = true
+  }
+  // Karte ohne geschlossene Räume: alles mit Boden zählt (z. B. Turmruine ohne Wände)
+  if (!any) for (let i = 0; i < inside.length; i++) inside[i] = (layout.data.terrain?.[i] ?? -1) >= 0 ? 1 : 0
+  return inside
+}
+
+const CONNECT_UP: Record<string, string> = { stairs_up: 'stairs_down', ladder: 'ladder' }
+const CONNECT_DOWN: Record<string, string> = { stairs_down: 'stairs_up', trapdoor: 'ladder', ladder: 'ladder' }
+
+/**
+ * Umriss für ein neues Stockwerk: darüber Holzboden über allen Innenräumen, Wände übernommen
+ * (Außentüren werden Wand); darunter Fels mit Kellerboden unter dem Gebäude und Außenwänden.
+ * Treppen/Leitern erscheinen an derselben Stelle als Gegenstück.
+ */
+export function floorOutline(layout: Layout, direction: 'up' | 'down'): LayoutData {
+  const { cols, rows } = layout
+  const inside = indoorCells(layout)
+  const floor = direction === 'up' ? 'wood_planks' : 'stone_floor'
+  const palette = direction === 'up' ? [floor] : [floor, 'rock_wall']
+  const terrain = Array.from(inside, (v) => (v ? 0 : direction === 'up' ? -1 : 1))
+  const walls = new Map<string, WallKind>()
+  // Felder links/rechts bzw. oberhalb/unterhalb einer Kante: drinnen?
+  const edgeInside = (k: string) => {
+    const [x1, y1, x2] = k.split(',').map(Number)
+    const cells = x1 === x2 ? [[x1 - 1, y1], [x1, y1]] : [[x1, y1 - 1], [x1, y1]]
+    return cells.map(([c, r]) => c >= 0 && r >= 0 && c < cols && r < rows && !!inside[r * cols + c])
+  }
+  for (const [k, kind] of wallMap(layout.data.walls ?? [])) {
+    const [a, b] = edgeInside(k)
+    if (!a && !b) continue
+    const exterior = a !== b
+    if (direction === 'down') {
+      if (exterior) walls.set(k, 'wall')
+    } else walls.set(k, exterior ? (kind === 'window' ? 'window' : 'wall') : kind === 'secret_door' ? 'wall' : kind)
+  }
+  const map = direction === 'up' ? CONNECT_UP : CONNECT_DOWN
+  const objects: LayoutObject[] = []
+  for (const o of layout.data.objects ?? []) {
+    const twin = map[o.type]
+    if (twin) objects.push({ id: `f${objects.length}`, type: twin, col: o.col, row: o.row, w: o.w, h: o.h, rot: o.rot ?? 0, hidden: false, label: null })
+  }
+  return {
+    version: 1,
+    palette,
+    terrain,
+    walls: mergeWalls(walls),
+    objects,
+    labels: [],
+    ambient: direction === 'down' ? 'dark' : (layout.data.ambient ?? 'bright'),
+  }
+}
