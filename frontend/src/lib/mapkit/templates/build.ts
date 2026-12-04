@@ -189,3 +189,57 @@ export function canvas(cols: number, rows: number, fill: string, rects: [number,
   for (const [c1, r1, c2, r2, ch] of rects) for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (g[r] && c < cols) g[r][c] = ch
   return g.map((row) => row.join(''))
 }
+
+/** Form für `organic`: Ellipse (Rand leicht unregelmäßig), Linie mit Breite oder Rechteck */
+export type Shape =
+  | ['ellipse', cx: number, cy: number, rx: number, ry: number, ch: string]
+  | ['line', x1: number, y1: number, x2: number, y2: number, width: number, ch: string]
+  | ['rect', c1: number, r1: number, c2: number, r2: number, ch: string]
+  | ['oval', cx: number, cy: number, rx: number, ry: number, ch: string]
+
+/**
+ * Textplan für Höhlen, Wasser, Wege: Grundfläche `fill`, dann Formen in Reihenfolge. Ellipsen
+ * bekommen einen unregelmäßigen Rand (feste Saat, also immer gleich).
+ */
+export function organic(cols: number, rows: number, fill: string, shapes: Shape[], seed = 7): string[] {
+  const g = Array.from({ length: rows }, () => Array(cols).fill(fill) as string[])
+  const R = new Rng(seed)
+  const set = (c: number, r: number, ch: string) => {
+    if (r >= 0 && c >= 0 && r < rows && c < cols) g[r][c] = ch
+  }
+  for (const s of shapes) {
+    if (s[0] === 'oval') {
+      // exakte Ellipse (Türme, Arena): Feldmittelpunkt innerhalb
+      const [, cx, cy, rx, ry, ch] = s
+      for (let r = Math.floor(cy - ry - 1); r <= cy + ry + 1; r++)
+        for (let c = Math.floor(cx - rx - 1); c <= cx + rx + 1; c++) if (((c + 0.5 - cx) / rx) ** 2 + ((r + 0.5 - cy) / ry) ** 2 <= 1) set(c, r, ch)
+    } else if (s[0] === 'rect') {
+      const [, c1, r1, c2, r2, ch] = s
+      for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) set(c, r, ch)
+    } else if (s[0] === 'ellipse') {
+      const [, cx, cy, rx, ry, ch] = s
+      // Randrauschen: 8 Stützwerte rundum, dazwischen weich
+      const k = Array.from({ length: 8 }, () => 0.82 + R.next() * 0.3)
+      for (let r = Math.floor(cy - ry - 2); r <= cy + ry + 2; r++)
+        for (let c = Math.floor(cx - rx - 2); c <= cx + rx + 2; c++) {
+          const dx = (c + 0.5 - cx) / rx
+          const dy = (r + 0.5 - cy) / ry
+          const a = ((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) * 8
+          const i = Math.floor(a) % 8
+          const t = a - Math.floor(a)
+          const f = k[i] * (1 - t) + k[(i + 1) % 8] * t
+          if (dx * dx + dy * dy <= f * f) set(c, r, ch)
+        }
+    } else {
+      const [, x1, y1, x2, y2, width, ch] = s
+      const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1)
+      const h = (width - 1) / 2
+      for (let i = 0; i <= n; i++) {
+        const x = x1 + ((x2 - x1) * i) / n
+        const y = y1 + ((y2 - y1) * i) / n
+        for (let dy = -Math.floor(h); dy <= Math.ceil(h); dy++) for (let dx = -Math.floor(h); dx <= Math.ceil(h); dx++) set(Math.round(x + dx), Math.round(y + dy), ch)
+      }
+    }
+  }
+  return g.map((row) => row.join(''))
+}
