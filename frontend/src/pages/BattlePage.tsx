@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useMapLayout } from '@/api/mapkit'
+import { useAutoVision } from '@/hooks/useAutoVision'
 import { useLayoutSaver } from '@/hooks/useLayoutSaver'
-import { Hammer, CloudFog, Dices, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
+import { Hammer, CloudFog, Dices, Eye, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { type Combat, type Combatant, useCombat, useCombatActions } from '@/api/combat'
@@ -181,6 +182,7 @@ function MapArea({
   const actions = useCombatActions(combat.campaign_id, combat.id)
   const editing = useMapEditing(mapId)
   const toast = useToasts((s) => s.show)
+  useAutoVision(map, layout, combat)
   if (isError) return <Hint>Die Karte ließ sich nicht laden.</Hint>
   if (!map) return null
   const grid = gridOf(map)
@@ -208,7 +210,7 @@ function MapArea({
       onMove={onMove}
       tools={
         <>
-          <FogToggle mapId={map.id} enabled={map.fog_enabled ?? true} revealed={map.reveals.length > 0} />
+          <FogToggle mapId={map.id} enabled={map.fog_enabled ?? true} revealed={map.reveals.length > 0} built={!!map.has_layout} vision={!!map.vision_auto} />
           {map.has_layout && (
             <Link to={`/karten/${map.id}/bauen`} className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm hover:bg-panel-2" title="Karte im Kartenbau bearbeiten">
               <Hammer className="size-4" /> Bearbeiten
@@ -228,7 +230,7 @@ function MapArea({
 }
 
 /** Nebel des Krieges: an = Spieler sehen nur aufgedeckte Bereiche (Gegner darin) und alle SC. */
-function FogToggle({ mapId, enabled, revealed }: { mapId: number; enabled: boolean; revealed: boolean }) {
+function FogToggle({ mapId, enabled, revealed, built, vision }: { mapId: number; enabled: boolean; revealed: boolean; built: boolean; vision: boolean }) {
   const update = useUpdateMap(mapId)
   const editing = useMapEditing(mapId)
   const [confirmReset, setConfirmReset] = useState(false)
@@ -243,7 +245,18 @@ function FogToggle({ mapId, enabled, revealed }: { mapId: number; enabled: boole
       >
         <CloudFog className="size-4" /> Nebel
       </Button>
-      {enabled && !revealed && <span className="text-xs text-muted">Noch nichts aufgedeckt – Spieler sehen nur ihre Charaktere (Aufdecken: N).</span>}
+      {enabled && built && (
+        <Button
+          size="sm"
+          variant={vision ? 'primary' : 'secondary'}
+          aria-pressed={vision}
+          onClick={() => update.mutate({ vision_auto: !vision })}
+          title="Sicht der SC: deckt automatisch auf, was die platzierten SC sehen (Wände, geschlossene Türen und Hindernisse verdecken). Aufgedecktes bleibt sichtbar."
+        >
+          <Eye className="size-4" /> Sicht der SC
+        </Button>
+      )}
+      {enabled && !revealed && !vision && <span className="text-xs text-muted">Noch nichts aufgedeckt – Spieler sehen nur ihre Charaktere (Aufdecken: N).</span>}
       {enabled && revealed && (
         <Button
           size="sm"

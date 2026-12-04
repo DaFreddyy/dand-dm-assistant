@@ -130,6 +130,9 @@ Seitenleiste „Zufallstabellen“: eigene Tabellen pro Kampagne (Begegnungen, N
 ## Rast
 Im Sitzungsmodus oben: **Kurze Rast** setzt auf den Charakterbögen der Anwesenden Paktmagie und Ressourcen „kurze Rast“ zurück; Trefferwürfel geben die Spieler aus und du hakst sie am Bogen ab. **Lange Rast** (mit Rückfrage) füllt die TP aller anwesenden Charaktere auf, entfernt temporäre TP und setzt auf den Bögen Zauberplätze, Ressourcen und Trefferwürfel zurück; Erschöpfung sinkt um 1.
 
+## Sicht der SC
+Auf gebauten Karten mit Nebel deckt „Sicht der SC“ automatisch auf, was die Spielercharaktere sehen – Wände, geschlossene Türen und große Hindernisse verdecken, offene Türen und Fenster nicht. Gesehenes bleibt aufgedeckt, die Spieleransicht wird serverseitig gefiltert.
+
 ## Angriffe und Zauber mit Zielen
 Im Initiative-Tracker: ⚔ an der Zeile (oder Alt+A für den Teilnehmer am Zug) → Aktion wählen → Ziele markieren → W20-Werte eintragen. Die App zeigt „Treffer ab …“ bzw. „geschafft ab …“, rechnet Treffer, kritische Treffer, Vorteil/Nachteil, halben Schaden und Resistenzen und zieht die TP ab (mit Rückgängig). Du würfelst selbst und trägst nur die Augen ein – oder lässt die App würfeln. Auf der Kampfkarte wählst du Ziele per Klick auf die Figuren; Flächenzauber platzierst du als Bereich und alle Figuren darin werden Ziele. Abstand, Reichweite und Deckung stehen je Ziel dabei.
 

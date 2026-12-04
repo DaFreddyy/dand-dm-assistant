@@ -188,7 +188,13 @@ export function useMapEditing(mapId: number) {
     },
     onSuccess: done,
   })
-  return { addPin, savePin, deletePin, addReveal, deleteReveal, clearReveals }
+  /** Felder aufdecken (Sichtlinien); der Server fasst sie zu Rechtecken zusammen und überspringt Sichtbares */
+  const revealCells = useMutation({
+    mutationFn: async (body: { cols: number; rows: number; cells: [number, number][] }) =>
+      unwrap(await api.POST('/api/maps/{map_id}/reveals/cells', { params: { path: { map_id: mapId } }, body })),
+    onSuccess: done,
+  })
+  return { addPin, savePin, deletePin, addReveal, deleteReveal, clearReveals, revealCells }
 }
 
 // ------------------------------------------------------------- Spieleransicht

@@ -793,6 +793,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/{map_id}/reveals/cells": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reveal Cells
+         * @description Felder aufdecken (Sichtlinien der SC). Schon sichtbare Felder werden übersprungen,
+         *     der Rest wird zu möglichst wenigen Rechtecken zusammengefasst.
+         */
+        post: operations["reveal_cells_api_maps__map_id__reveals_cells_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reveals/{reveal_id}": {
         parameters: {
             query?: never;
@@ -3796,6 +3817,11 @@ export interface components {
              * @default true
              */
             fog_enabled?: boolean;
+            /**
+             * Vision Auto
+             * @default false
+             */
+            vision_auto?: boolean;
             /** Name */
             name: string;
             /** Media Id */
@@ -3851,6 +3877,11 @@ export interface components {
              * @default true
              */
             fog_enabled?: boolean;
+            /**
+             * Vision Auto
+             * @default false
+             */
+            vision_auto?: boolean;
             /** Name */
             name: string;
             /** Media Id */
@@ -3921,6 +3952,8 @@ export interface components {
             dm_notes?: string | null;
             /** Fog Enabled */
             fog_enabled?: boolean | null;
+            /** Vision Auto */
+            vision_auto?: boolean | null;
             /** Name */
             name?: string | null;
         };
@@ -5024,6 +5057,21 @@ export interface components {
             nodes: components["schemas"]["GraphNode"][];
             /** Edges */
             edges: components["schemas"]["GraphEdge"][];
+        };
+        /**
+         * RevealCells
+         * @description Felder einer gebauten Karte aufdecken (Sichtlinien), als Rechtecke gespeichert.
+         */
+        RevealCells: {
+            /** Cols */
+            cols: number;
+            /** Rows */
+            rows: number;
+            /** Cells */
+            cells: [
+                number,
+                number
+            ][];
         };
         /** RevealIO */
         RevealIO: {
@@ -8504,6 +8552,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reveal_cells_api_maps__map_id__reveals_cells_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevealCells"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevealIO"][];
+                };
             };
             /** @description Validation Error */
             422: {
