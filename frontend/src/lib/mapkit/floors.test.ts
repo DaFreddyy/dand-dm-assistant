@@ -40,3 +40,22 @@ describe('Stockwerke', () => {
     expect(down.ambient).toBe('dark')
   })
 })
+
+describe('Ebenenwechsel nur über Übergänge', () => {
+  it('Treppe hoch, Falltür runter, Leiter beides, Geheimtür beides, sonst nichts', async () => {
+    const { levelExits } = await import('./floors')
+    let l = emptyLayout(12, 6, 'stone_floor')
+    l = addObject(l, 'stairs_up', { col: 1, row: 1 }).layout // 1×2: Felder (1,1) und (1,2)
+    l = addObject(l, 'trapdoor', { col: 6, row: 1 }).layout
+    l = addObject(l, 'ladder', { col: 9, row: 4 }).layout
+    l = setDoor(l, unitKey({ x1: 4, y1: 5, x2: 5, y2: 5 }), 'secret_door')
+    expect(levelExits(l, 2, 2)).toEqual({ up: true, down: false, via: ['Treppe'] }) // daneben
+    expect(levelExits(l, 6, 1)).toMatchObject({ up: false, down: true, via: ['Falltür'] })
+    expect(levelExits(l, 9, 4)).toMatchObject({ up: true, down: true })
+    expect(levelExits(l, 4, 4)).toMatchObject({ up: true, down: true, via: ['Geheimtür'] })
+    expect(levelExits(l, 4, 1)).toEqual({ up: false, down: false, via: [] })
+    // große Figur (2×2) reicht mit dem Rand an die Treppe
+    expect(levelExits(l, 3, 1, 2).up).toBe(false)
+    expect(levelExits(l, 2, 3, 2).up).toBe(true)
+  })
+})
