@@ -130,6 +130,9 @@ Seitenleiste „Zufallstabellen“: eigene Tabellen pro Kampagne (Begegnungen, N
 ## Rast
 Im Sitzungsmodus oben: **Kurze Rast** setzt auf den Charakterbögen der Anwesenden Paktmagie und Ressourcen „kurze Rast“ zurück; Trefferwürfel geben die Spieler aus und du hakst sie am Bogen ab. **Lange Rast** (mit Rückfrage) füllt die TP aller anwesenden Charaktere auf, entfernt temporäre TP und setzt auf den Bögen Zauberplätze, Ressourcen und Trefferwürfel zurück; Erschöpfung sinkt um 1.
 
+## Angriffe und Zauber mit Zielen
+Im Initiative-Tracker: ⚔ an der Zeile (oder Alt+A für den Teilnehmer am Zug) → Aktion wählen → Ziele markieren → W20-Werte eintragen. Die App zeigt „Treffer ab …“ bzw. „geschafft ab …“, rechnet Treffer, kritische Treffer, Vorteil/Nachteil, halben Schaden und Resistenzen und zieht die TP ab (mit Rückgängig). Du würfelst selbst und trägst nur die Augen ein – oder lässt die App würfeln.
+
 ## Resistenzen bei NPCs und Vorlagen
 Im Stat-Block von NPCs und Vorlagen wählst du Resistenzen, Immunitäten und Anfälligkeiten per Klick auf die Schadensart (ein NPC erbt sie von seiner Vorlage, kursiv angezeigt). SRD-Kreaturen und Monster aus der Bibliothek bringen sie beim Übernehmen mit. Die Kampfaktionen rechnen damit automatisch.
 

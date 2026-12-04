@@ -54,6 +54,15 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 | **Beziehungen** | Graph aus Haltungen, Fraktionen, Erwähnungen | rein zum Anschauen, pflegt sich selbst |
 | **Tags** | Schlagwörter für alles | vergeben im Kontextpanel |
 
+### Angriffe und Zauber mit Zielen (Tracker)
+Im Initiative-Tracker hat jede Zeile den Knopf **⚔ Aktion** (für den Teilnehmer am Zug auch **Alt+A**).
+1. **Aktion wählen:** Waffen und vorbereitete Zauber kommen vom Charakterbogen, Angriffe und Fähigkeiten mit SG vom NPC-Stat-Block.
+2. **Ziele wählen:** über die Namen im Aktionsfeld oder mit dem Fadenkreuz ◎ links in der Liste.
+3. **Würfeln und eintragen:** Je Ziel stehen „Treffer ab …“ (RK − Bonus) bzw. „geschafft ab …“ (SG − Rettungswurfbonus des Ziels) da. Du trägst nur den W20-Wert ein, bei Vorteil/Nachteil beide. Rettungswürfe der SC würfeln die Spieler; für NPCs gibt es „Rettungswürfe der NPCs würfeln“. Der Würfel-Knopf lässt jeweils die App würfeln.
+4. **Schaden:** einmal für alle Ziele die Würfelaugen eintragen (z. B. „4+6“), Boni rechnet die App. Bei einem kritischen Treffer erscheint ein Feld für die zusätzlichen Würfel.
+5. **Resistenzen** greifen automatisch (vom Bogen bzw. Stat-Block) und lassen sich je Ziel umstellen. Halber Schaden bei geschafftem Rettungswurf wird abgerundet.
+6. **Anwenden** zieht die TP ab (bzw. heilt), inklusive Konzentrations-Hinweis und Todesrettungswürfen. Der Hinweis unten bietet „Rückgängig“.
+
 ### Charakterbogen
 Am Spielercharakter ist **„Charakterbogen“** der erste Reiter. Ohne Bogen: „Charakterbogen anlegen“ – Trefferwürfel, geübte Rettungswürfe, Zauberattribut und Zauberplätze kommen aus Klasse und Stufe (unter „Stammdaten“ eintragen).
 - **Attribute** eintragen, Haken bei „RW“ = geübter Rettungswurf. Übungsbonus, Modifikatoren, Rettungswürfe, Fertigkeiten, Initiative und passive Werte rechnet die App.

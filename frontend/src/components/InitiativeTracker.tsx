@@ -1,6 +1,7 @@
 import {
   ChevronLeft,
   ChevronRight,
+  Crosshair,
   Dices,
   Eye,
   EyeOff,
@@ -21,6 +22,9 @@ import { Link } from 'react-router'
 import { type Combat, type Combatant, useCombatActions } from '@/api/combat'
 import { usePcs, useUpdateNpc } from '@/api/entities'
 import { EnemyPicker } from '@/components/EnemyPicker'
+import { ActionPanel } from '@/components/combat/ActionPanel'
+import { useCombatEntities } from '@/components/combat/useCombatEntities'
+import { useActionDraft } from '@/stores/actionDraft'
 import { Portrait } from '@/components/Portrait'
 import { Button, Kbd } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
@@ -86,6 +90,18 @@ export function InitiativeTracker({
 
   useHotkey('alt+arrowright', () => actions.next.mutate(undefined))
   useHotkey('alt+arrowleft', () => actions.prev.mutate(undefined))
+
+  // Aktion mit Zielauswahl (Alt+A: für den Teilnehmer am Zug öffnen/schließen)
+  const ents = useCombatEntities(cid)
+  const draft = useActionDraft((s) => s.draft)
+  const openAction = useActionDraft((s) => s.open)
+  const closeAction = useActionDraft((s) => s.close)
+  const toggleTarget = useActionDraft((s) => s.toggleTarget)
+  const activeDraft = draft?.combatId === combat.id ? draft : null
+  useHotkey('alt+a', () => {
+    if (activeDraft) closeAction()
+    else if (combat.current_id !== null) openAction(combat.id, combat.current_id)
+  })
 
   function focusNextIni(afterId: number) {
     const ids = combat.combatants.map((c) => c.id)
@@ -188,9 +204,14 @@ export function InitiativeTracker({
         </ul>
       )}
 
+      <ActionPanel combat={combat} ents={ents} />
+
       <ol className="space-y-1.5">
         {combat.combatants.map((c) => (
           <CombatantRow
+            actionState={activeDraft ? (activeDraft.actorId === c.id ? 'actor' : activeDraft.targetIds.includes(c.id) ? 'target' : 'none') : null}
+            onAction={() => (activeDraft?.actorId === c.id ? closeAction() : openAction(combat.id, c.id))}
+            onToggleTarget={() => toggleTarget(c.id)}
             key={c.id}
             c={c}
             current={c.id === combat.current_id}
@@ -222,7 +243,14 @@ function CombatantRow({
   onChange,
   onDamage,
   onRemove,
+  actionState = null,
+  onAction,
+  onToggleTarget,
 }: {
+  /** Laufende Aktion: handelt dieser Teilnehmer, ist er Ziel, oder keins (null = keine Aktion offen) */
+  actionState?: 'actor' | 'target' | 'none' | null
+  onAction?: () => void
+  onToggleTarget?: () => void
   c: Combatant
   current: boolean
   selected?: boolean
@@ -279,9 +307,21 @@ function CombatantRow({
         'flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border px-2 py-1.5',
         current ? 'border-accent bg-accent/10 shadow-[inset_4px_0_0_var(--accent)]' : 'border-border',
         selected && 'ring-2 ring-sky-400',
+        actionState === 'target' && 'ring-2 ring-danger/70',
         defeated && 'opacity-50',
       )}
     >
+      {actionState !== null && (
+        <button
+          onClick={onToggleTarget}
+          aria-pressed={actionState === 'target'}
+          aria-label={actionState === 'target' ? `${c.name} als Ziel abwählen` : `${c.name} als Ziel wählen`}
+          title="Ziel der Aktion"
+          className={cn('rounded-full p-0.5', actionState === 'target' ? 'text-danger' : 'text-muted hover:text-fg')}
+        >
+          <Crosshair className="size-4" />
+        </button>
+      )}
       <input
         ref={iniRef}
         aria-label={`Initiative ${c.name}`}
@@ -373,6 +413,18 @@ function CombatantRow({
         )}
       </div>
       <div className="flex gap-1">
+        {onAction && (
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={onAction}
+            aria-pressed={actionState === 'actor'}
+            aria-label={`Aktion von ${c.name}`}
+            title="Angriff oder Zauber mit Zielen (Alt+A für den Teilnehmer am Zug)"
+          >
+            <Swords className={cn('size-3.5', actionState === 'actor' && 'text-accent')} />
+          </Button>
+        )}
         <input
           aria-label={`TP-Änderung ${c.name}`}
           inputMode="numeric"
