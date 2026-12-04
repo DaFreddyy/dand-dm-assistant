@@ -37,8 +37,11 @@ export type MapTemplate = {
   ambient: Ambient
   /** baut die Karte; `problems` sammelt fehlgeschlagene Platzierungen */
   build: () => { layout: Layout; problems: string[]; connected: boolean }
+  /** weitere Stockwerke (gleiche Größe; level +1 … oben, −1 … unten) */
+  floors?: { level: number; name: string; build: () => { layout: Layout; problems: string[]; connected: boolean } }[]
   /** Bauplan (für Tests/Diagnose) */
   __spec?: PlanSpec
+  __floorSpecs?: Record<string, PlanSpec>
   /** Teile dürfen getrennt sein (z. B. Insel nur per Boot) */
   disconnected?: boolean
 }
@@ -147,22 +150,42 @@ export function fromPlan(spec: PlanSpec): { draft: Draft; problems: string[] } {
   return { draft: d, problems }
 }
 
-/** Vorlage aus einem Plan; das Layout wird beim ersten Abruf gebaut und gemerkt. */
-export function template(meta: Omit<MapTemplate, 'build' | 'cols' | 'rows'>, spec: PlanSpec): MapTemplate {
+function builder(spec: PlanSpec, ambient: Ambient) {
   let cache: { layout: Layout; problems: string[]; connected: boolean } | null = null
+  return () => {
+    if (!cache) {
+      const { draft, problems } = fromPlan(spec)
+      const layout = draft.toLayout()
+      layout.data.ambient = ambient
+      cache = { layout, problems, connected: draft.connected() }
+    }
+    return cache
+  }
+}
+
+export type FloorSpec = { level: number; name: string; ambient?: Ambient; spec: PlanSpec }
+
+/** Vorlage aus einem Plan (plus optional Stockwerke); Layouts werden beim ersten Abruf gebaut. */
+export function template(meta: Omit<MapTemplate, 'build' | 'cols' | 'rows' | 'floors'>, spec: PlanSpec, floors: FloorSpec[] = []): MapTemplate {
   return {
     ...meta,
     __spec: spec,
     cols: spec.plan[0]?.length ?? 0,
     rows: spec.plan.length,
-    build() {
-      if (!cache) {
-        const { draft, problems } = fromPlan(spec)
-        const layout = draft.toLayout()
-        layout.data.ambient = meta.ambient
-        cache = { layout, problems, connected: draft.connected() }
-      }
-      return cache
-    },
+    build: builder(spec, meta.ambient),
+    __floorSpecs: Object.fromEntries(floors.map((f) => [String(f.level), f.spec])),
+    floors: floors.length
+      ? floors.map((f) => ({ level: f.level, name: f.name, build: builder(f.spec, f.ambient ?? (f.level < 0 ? 'dark' : meta.ambient)) }))
+      : undefined,
   }
+}
+
+/**
+ * Textplan aus Rechtecken: Grundfläche `fill`, dann Rechtecke [c1, r1, c2, r2, Zeichen] in
+ * Reihenfolge (spätere überdecken frühere). Spart Abtippen bei Gebäuden.
+ */
+export function canvas(cols: number, rows: number, fill: string, rects: [number, number, number, number, string][]): string[] {
+  const g = Array.from({ length: rows }, () => Array(cols).fill(fill) as string[])
+  for (const [c1, r1, c2, r2, ch] of rects) for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (g[r] && c < cols) g[r][c] = ch
+  return g.map((row) => row.join(''))
 }

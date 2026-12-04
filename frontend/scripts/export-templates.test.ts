@@ -10,7 +10,9 @@ import { MAP_TEMPLATES } from '../src/lib/mapkit/templates'
 const file = resolve(__dirname, '../../backend/tests/fixtures/map_templates.json')
 
 it('Fixture der Kartenvorlagen ist aktuell', () => {
-  const data = Object.fromEntries(MAP_TEMPLATES.map((t) => [t.key, t.build().layout]))
+  const data = Object.fromEntries(
+    MAP_TEMPLATES.flatMap((t) => [[t.key, t.build().layout], ...(t.floors ?? []).map((f) => [`${t.key}@${f.level}`, f.build().layout])]),
+  )
   const json = JSON.stringify(data) + '\n'
   if (process.env.TPL_EXPORT) writeFileSync(file, json)
   expect(existsSync(file), 'pnpm templates:export ausführen').toBe(true)

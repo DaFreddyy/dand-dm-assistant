@@ -13,12 +13,16 @@ describe('Kartenvorlagen', () => {
     }
   })
 
-  for (const t of MAP_TEMPLATES)
-    it(`${t.key}: baut fehlerfrei und gültig`, () => {
-      const { layout, problems } = t.build()
+  const all = MAP_TEMPLATES.flatMap((t) => [
+    { key: t.key, t, build: t.build, ambient: t.ambient, base: true },
+    ...(t.floors ?? []).map((f) => ({ key: `${t.key}@${f.level}`, t, build: f.build, ambient: undefined, base: false })),
+  ])
+  for (const { key, t, build, ambient, base } of all)
+    it(`${key}: baut fehlerfrei und gültig`, () => {
+      const { layout, problems } = build()
       expect(problems).toEqual([])
       const { cols, rows, data } = layout
-      expect([cols, rows]).toEqual([t.cols, t.rows])
+      expect([cols, rows], key).toEqual([t.cols, t.rows])
       expect(cols).toBeLessThanOrEqual(60)
       expect(rows).toBeLessThanOrEqual(60)
       expect(data.terrain).toHaveLength(cols * rows)
@@ -35,12 +39,34 @@ describe('Kartenvorlagen', () => {
         const dy = Math.abs(w.y2 - w.y1)
         expect(dx === 0 || dy === 0 || dx === dy).toBe(true)
       }
-      expect(data.ambient).toBe(t.ambient)
-      if (t.ambient === 'dark') expect(lightSources(layout).length, `${t.key}: Lichtquelle`).toBeGreaterThan(0)
-      expect((data.labels ?? []).length, `${t.key}: Beschriftungen`).toBeGreaterThan(0)
+      if (ambient) expect(data.ambient).toBe(ambient)
+      if (data.ambient === 'dark') expect(lightSources(layout).length, `${key}: Lichtquelle`).toBeGreaterThan(0)
+      if (base) expect((data.labels ?? []).length, `${key}: Beschriftungen`).toBeGreaterThan(0)
     })
 
+  it('Stockwerke: Treppen und Leitern haben ihr Gegenstück an derselben Stelle', () => {
+    for (const t of MAP_TEMPLATES) {
+      if (!t.floors) continue
+      const levels = new Map<number, ReturnType<typeof t.build>['layout']>([[0, t.build().layout], ...t.floors.map((f) => [f.level, f.build().layout] as const)])
+      for (const [level, layout] of levels)
+        for (const o of layout.data.objects ?? []) {
+          const twin = o.type === 'stairs_up' ? ['stairs_down', level + 1] : o.type === 'stairs_down' ? ['stairs_up', level - 1] : null
+          if (!twin) continue
+          const other = levels.get(twin[1] as number)
+          expect(other, `${t.key}: ${o.type} auf ${level} ohne Stockwerk ${twin[1]}`).toBeTruthy()
+          expect(
+            other!.data.objects?.some((x) => x.type === twin[0] && x.col === o.col && x.row === o.row),
+            `${t.key}: ${o.type} bei ${o.col},${o.row} (Ebene ${level}) ohne ${twin[0]}`,
+          ).toBe(true)
+        }
+    }
+  })
+
   it('alle begehbaren Felder zusammenhängend (Türen und Geheimtüren als Durchgang)', () => {
-    for (const t of MAP_TEMPLATES) if (!t.disconnected) expect(t.build().connected, t.key).toBe(true)
+    for (const t of MAP_TEMPLATES) {
+      if (t.disconnected) continue
+      expect(t.build().connected, t.key).toBe(true)
+      for (const f of t.floors ?? []) expect(f.build().connected, `${t.key}@${f.level}`).toBe(true)
+    }
   })
 })
