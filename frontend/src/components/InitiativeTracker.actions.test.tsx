@@ -232,6 +232,21 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     expect(within(panel).getByLabelText('Deckung Thalia')).toHaveValue('half')
   })
 
+  it('Kampfkarte über Stockwerke: Abstand mit Höhe, Ebene genannt, ohne Blick keine Angriffsmöglichkeit', () => {
+    const placed = [
+      { ...combatants[0], col: 0, row: 0, level: 0 },
+      { ...combatants[1], col: 0, row: 0, level: 1 },
+    ]
+    renderTracker(null, placed, () => 'total')
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Goblin' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Krummsäbel/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Thalia als Ziel wählen' }))
+    // direkt darunter: ein Stockwerk = 3 m
+    expect(within(panel).getByTestId('distance')).toHaveTextContent('3 m · EG')
+    expect(within(panel).getByText('kein Blick (anderes Stockwerk)')).toBeInTheDocument()
+  })
+
   it('Zauberplatz wählen, hochstufen und verbrauchen', () => {
     const original = magierin.sheet.slots
     magierin.sheet.slots = [...(original ?? []), { max: 1, used: 0 }] // zusätzlich ein Platz 4. Grades

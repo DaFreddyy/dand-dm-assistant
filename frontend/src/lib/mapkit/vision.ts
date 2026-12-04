@@ -12,9 +12,9 @@
 import type { Layout } from '@/api/mapkit'
 import { OBJECT_BY_ID, TERRAIN_BY_ID } from './catalog'
 
-const SIGHT_WALLS = new Set(['wall', 'door', 'door_locked', 'secret_door', 'curtain'])
+export const SIGHT_WALLS = new Set(['wall', 'door', 'door_locked', 'secret_door', 'curtain'])
 
-type Seg = { x1: number; y1: number; x2: number; y2: number }
+export type Seg = { x1: number; y1: number; x2: number; y2: number }
 export type Viewer = {
   col: number
   row: number
@@ -24,7 +24,7 @@ export type Viewer = {
 }
 
 /** Schneiden oder berühren sich zwei Strecken? (Berühren zählt – Strahlen schlüpfen nicht durch Wandecken.) */
-function touches(a: Seg, b: Seg): boolean {
+export function touches(a: Seg, b: Seg): boolean {
   const d = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
   const d1 = d(b.x1, b.y1, b.x2, b.y2, a.x1, a.y1)
   const d2 = d(b.x1, b.y1, b.x2, b.y2, a.x2, a.y2)

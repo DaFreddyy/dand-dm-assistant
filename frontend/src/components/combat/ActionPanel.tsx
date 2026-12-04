@@ -35,7 +35,9 @@ import {
   chainOf,
   chainTargets,
 } from '@/lib/actions'
-import { formatMeters, meters, squares, tokenDistance } from '@/lib/battle'
+import { formatMeters, meters, squares } from '@/lib/battle'
+import { levelDistance } from '@/lib/mapkit/levels'
+import { levelLabel } from '@/lib/mapkit/floors'
 import { type DamageType, type Sheet, damageLabel } from '@/lib/character'
 import { conditionLabel, defaultConditions, triggersConditions } from '@/lib/conditions'
 import { effectsFor, newEffectId, spellRounds, untilFor, untilText } from '@/lib/durations'
@@ -277,7 +279,7 @@ function ActionResolver({
   const edgeMeters = (a: Combatant, b: Combatant) =>
     a.col === null || a.row === null || b.col === null || b.row === null
       ? Infinity
-      : meters(tokenDistance({ col: a.col, row: a.row }, squares(a.size), { col: b.col, row: b.row }, squares(b.size)))
+      : meters(levelDistance({ col: a.col, row: a.row }, squares(a.size), a.level ?? 0, { col: b.col, row: b.row }, squares(b.size), b.level ?? 0))
   const setDraftTargets = useActionDraft((s) => s.setTargets)
   const chainDone = useRef<string | null>(null)
   useEffect(() => {
@@ -294,7 +296,8 @@ function ActionResolver({
   const rows = targets.map((t) => {
     const inp = input(t.id)
     const placed = actor.col !== null && actor.row !== null && t.col !== null && t.row !== null
-    const distance = placed ? meters(tokenDistance({ col: actor.col!, row: actor.row! }, squares(actor.size), { col: t.col!, row: t.row! }, squares(t.size))) : null
+    // über Stockwerke: waagerecht oder 3 m je Ebene, je nachdem was größer ist
+    const distance = placed ? meters(levelDistance({ col: actor.col!, row: actor.row! }, squares(actor.size), actor.level ?? 0, { col: t.col!, row: t.row! }, squares(t.size), t.level ?? 0)) : null
     // Flächenwirkung: Deckung zählt vom Ursprung des Bereichs, nicht vom Handelnden – dann nur von Hand
     const autoCover = t.id !== actorId && coverFor && !action.area ? coverFor(actor, t) : null
     const cover: CoverLevel = inp.cover ?? autoCover ?? 'none'
@@ -649,6 +652,7 @@ function ActionResolver({
                       data-testid="distance"
                     >
                       {formatMeters(distance)}
+                      {(t.level ?? 0) !== (actor.level ?? 0) && ` · ${levelLabel(t.level ?? 0)}`}
                       {range && distance > (range.long ?? range.normal) && ' – außer Reichweite'}
                       {range?.long && distance > range.normal && distance <= range.long && ' – große Entfernung (Nachteil)'}
                     </div>
@@ -671,7 +675,7 @@ function ActionResolver({
                       </select>
                     </label>
                   )}
-                  {cover === 'total' && <div className="text-danger">nicht direkt angreifbar</div>}
+                  {cover === 'total' && <div className="text-danger">{(t.level ?? 0) !== (actor.level ?? 0) && autoCover === 'total' ? 'kein Blick (anderes Stockwerk)' : 'nicht direkt angreifbar'}</div>}
                   {action.kind === 'attack' && (
                     <div className="text-muted">
                       RK {defense.ac ?? '?'}

@@ -123,8 +123,11 @@ export function BattleMap({
   onReveal,
   layout,
   onLayoutChange,
+  across = [],
 }: {
   combat: Combat
+  /** Figuren auf dem Stockwerk darüber/darunter, die man durch eine Öffnung (Galerie) sieht */
+  across?: { c: Combatant; label: string }[]
   map: GameMap
   /** gebaute Karte (Kartenbau) statt Bild */
   layout?: Layout | null
@@ -933,6 +936,26 @@ export function BattleMap({
               />
             )}
             {tool === 'terrain' && layout && <TerrainPreview draft={terrainDraft} gesture={terrainGesture} hover={hoverPoint} grid={grid} />}
+            {across.map(({ c, label }) =>
+              c.col !== null && c.row !== null ? (
+                <Token
+                  key={`across-${c.id}`}
+                  c={c}
+                  cell={{ col: c.col, row: c.row }}
+                  grid={grid}
+                  current={combat.current_id === c.id}
+                  selected={c.id === selectedId}
+                  targeted={!!actionDraft?.targetIds.includes(c.id)}
+                  levelBadge={label}
+                  onPointerDown={(e) => {
+                    if (e.button !== 0 || tool !== 'select') return
+                    e.stopPropagation()
+                    if (actionDraft) toggleTarget(c.id)
+                    else onSelect(c.id)
+                  }}
+                />
+              ) : null,
+            )}
             {order.map((c) => {
               const ghost = drag?.id === c.id && drag.moved
               return (
@@ -1027,8 +1050,11 @@ function Token({
   hit,
   targeted,
   acting,
+  levelBadge,
   onPointerDown,
 }: {
+  /** steht auf einem anderen Stockwerk, durch eine Öffnung sichtbar („↓ EG“) */
+  levelBadge?: string
   /** Ziel der laufenden Aktion */
   targeted?: boolean
   /** handelt gerade (laufende Aktion) */
@@ -1061,15 +1087,15 @@ function Token({
 
   return (
     <g
-      data-testid={faded ? undefined : `token-${c.id}`}
+      data-testid={faded ? undefined : levelBadge ? `across-${c.id}` : `token-${c.id}`}
       data-col={cell.col}
       data-row={cell.row}
-      opacity={faded ? 0.3 : c.hidden ? 0.55 : down ? 0.5 : 1}
+      opacity={faded ? 0.3 : levelBadge ? 0.7 : c.hidden ? 0.55 : down ? 0.5 : 1}
       onPointerDown={onPointerDown}
-      className={onPointerDown ? 'cursor-move' : undefined}
+      className={onPointerDown ? (levelBadge ? 'cursor-pointer' : 'cursor-move') : undefined}
       pointerEvents={faded ? 'none' : undefined}
     >
-      <title>{`${c.name}${c.hidden ? ' (verborgen)' : ''}${ratio !== null ? ` · ${cur}/${max} TP` : ''}`}</title>
+      <title>{`${c.name}${levelBadge ? ` (${levelBadge}, durch die Öffnung sichtbar)` : ''}${c.hidden ? ' (verborgen)' : ''}${ratio !== null ? ` · ${cur}/${max} TP` : ''}`}</title>
       {current && <circle cx={cx} cy={cy} r={s / 2} fill="none" stroke="var(--accent)" strokeWidth={ring * 1.2} opacity={0.9} />}
       {acting && <circle cx={cx} cy={cy} r={s / 2 + ring} fill="none" stroke="var(--accent)" strokeWidth={ring * 0.8} strokeDasharray={`${ring * 2} ${ring}`} data-testid={`acting-${c.id}`} />}
       {targeted && (
@@ -1117,6 +1143,14 @@ function Token({
       ))}
       {down && (
         <path d={`M ${cx - r * 0.6} ${cy - r * 0.6} L ${cx + r * 0.6} ${cy + r * 0.6} M ${cx + r * 0.6} ${cy - r * 0.6} L ${cx - r * 0.6} ${cy + r * 0.6}`} stroke="rgb(239,68,68)" strokeWidth={ring} />
+      )}
+      {levelBadge && (
+        <g pointerEvents="none">
+          <rect x={o.x + s / 2 - grid.size * 0.36} y={o.y - grid.size * 0.12} width={grid.size * 0.72} height={grid.size * 0.3} rx={grid.size * 0.08} fill="rgba(15,23,42,0.9)" stroke="rgb(148,163,184)" strokeWidth={1} />
+          <text x={o.x + s / 2} y={o.y + grid.size * 0.03} textAnchor="middle" dominantBaseline="central" fill="white" fontSize={Math.max(9, grid.size * 0.2)} fontWeight={700}>
+            {levelBadge}
+          </text>
+        </g>
       )}
       {(selected || current) && !faded && (
         <text x={cx} y={o.y + s + grid.size * 0.18} textAnchor="middle" fill="white" stroke="black" strokeWidth={grid.size * 0.05} paintOrder="stroke" fontSize={Math.max(10, grid.size * 0.26)} fontWeight={600} pointerEvents="none">

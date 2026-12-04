@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { type FloorRef, useMapFloors, useMapLayout } from '@/api/mapkit'
+import { type FloorRef, type Layout, useFloorLayouts, useMapFloors, useMapLayout } from '@/api/mapkit'
 import { FloorBar } from '@/components/mapkit/FloorBar'
 import { type LevelExits, levelExits, levelLabel, levelName } from '@/lib/mapkit/floors'
 import { useAutoVision } from '@/hooks/useAutoVision'
 import { useLayoutSaver } from '@/hooks/useLayoutSaver'
 import { ArrowDown, ArrowUp, Hammer, CloudFog, Dices, Eye, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { type Combat, type Combatant, useCombat, useCombatActions } from '@/api/combat'
 import { useNpc } from '@/api/entities'
@@ -20,6 +20,7 @@ import { BattleMap } from '@/components/battle/BattleMap'
 import { InitiativeTracker } from '@/components/InitiativeTracker'
 import type { CoverFn } from '@/components/combat/ActionPanel'
 import { coverBetween } from '@/lib/mapkit/rules'
+import { lookAcross } from '@/lib/mapkit/levels'
 import { Portrait } from '@/components/Portrait'
 import { Button, Kbd } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
@@ -67,12 +68,8 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
   const { data: floors = [] } = useMapFloors(combat.map_id)
   const currentFloor = floors.find((f) => f.id === combat.map_id) ?? null
   const { data: battleLayout } = useMapLayout(combat.map_id, hasLayout)
-  const coverFor: CoverFn | undefined = battleLayout
-    ? (a, t) =>
-        a.col === null || a.row === null || t.col === null || t.row === null
-          ? null
-          : coverBetween(battleLayout, { col: a.col, row: a.row }, squares(a.size), { col: t.col, row: t.row }, squares(t.size)).cover
-    : undefined
+  const floorLayouts = useFloorLayouts(hasLayout ? combat.map_id : null)
+  const coverFor: CoverFn | undefined = battleLayout ? (a, t) => coverOnFloors(a, t, floorLayouts, battleLayout, currentFloor?.level ?? 0) : undefined
 
   // „Schaden anwenden“ im Würfelfeld: Teilnehmer dieses Kampfes als Ziele
   useEffect(() => {
@@ -225,6 +222,8 @@ function MapArea({
   const editing = useMapEditing(mapId)
   const toast = useToasts((s) => s.show)
   useAutoVision(map, layout, combat)
+  const floorLayouts = useFloorLayouts(map?.has_layout ? mapId : null)
+  const across = useAcross(combat, map?.level ?? 0, floorLayouts)
   if (isError) return <Hint>Die Karte ließ sich nicht laden.</Hint>
   if (!map) return null
   const grid = gridOf(map)
@@ -247,6 +246,7 @@ function MapArea({
         if (message) toast(message)
       }}
       grid={grid}
+      across={across}
       selectedId={selectedId}
       onSelect={onSelect}
       onMove={(id, cell) => onMove(id, cell, cell ? (map.level ?? 0) : undefined)}
@@ -507,4 +507,46 @@ function LevelControl({ c, floors, exits, onChange }: { c: Combatant; floors: Fl
       )}
     </div>
   )
+}
+
+/**
+ * Deckung zwischen zwei Figuren auf gebauten Karten – auch über Stockwerke hinweg (Sicht durch
+ * Öffnungen wie eine Galerie, siehe `lib/mapkit/levels.ts`). Ohne Layout der Ebene: kein Hinweis.
+ */
+function coverOnFloors(a: Combatant, t: Combatant, floors: Map<number, Layout>, shown: Layout, shownLevel: number) {
+  if (a.col === null || a.row === null || t.col === null || t.row === null) return null
+  const la = a.level ?? 0
+  const lt = t.level ?? 0
+  const layoutA = floors.get(la) ?? (la === shownLevel ? shown : undefined)
+  const layoutT = floors.get(lt) ?? (lt === shownLevel ? shown : undefined)
+  if (!layoutA || !layoutT) return null
+  const ba = { col: a.col, row: a.row, size: squares(a.size) }
+  const bt = { col: t.col, row: t.row, size: squares(t.size) }
+  if (la === lt) return coverBetween(layoutA, ba, ba.size, bt, bt.size).cover
+  return lookAcross(layoutA, la, ba, layoutT, lt, bt).cover
+}
+
+/**
+ * Figuren auf dem Stockwerk darüber oder darunter, die eine Figur der gezeigten Ebene durch eine
+ * Öffnung (Galerie, Luftraum) sieht – auf der Kampfkarte halbtransparent mit „↓ EG“ / „↑ OG 1“.
+ */
+function useAcross(combat: Combat, level: number, floors: Map<number, Layout>) {
+  const here = floors.get(level)
+  const key = combat.combatants.map((c) => `${c.id}:${c.col},${c.row},${c.level},${c.size}`).join(';')
+  return useMemo(() => {
+    if (!here) return []
+    const body = (c: Combatant) => ({ col: c.col!, row: c.row!, size: squares(c.size) })
+    const placedOn = (l: number) => combat.combatants.filter((c) => c.col !== null && c.row !== null && (c.level ?? 0) === l)
+    const viewers = placedOn(level)
+    const out: { c: Combatant; label: string }[] = []
+    for (const other of [level + 1, level - 1]) {
+      const there = floors.get(other)
+      if (!there) continue
+      for (const c of placedOn(other))
+        if (viewers.some((v) => lookAcross(here, level, body(v), there, other, body(c)).cover !== 'total'))
+          out.push({ c, label: `${other > level ? '↑' : '↓'} ${levelLabel(other)}` })
+    }
+    return out
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, level, floors])
 }

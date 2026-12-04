@@ -713,7 +713,15 @@ class MapOut(MapFields, _Meta):
 
 LAYOUT_MAX = 150
 WallKind = Literal[
-    "wall", "door", "door_open", "door_locked", "secret_door", "window", "portcullis", "curtain"
+    "wall",
+    "door",
+    "door_open",
+    "door_locked",
+    "secret_door",
+    "window",
+    "portcullis",
+    "curtain",
+    "railing",
 ]
 CatalogId = Field(pattern=r"^[a-z0-9_]{1,40}$")
 ElementId = Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")

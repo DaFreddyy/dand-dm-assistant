@@ -13,6 +13,7 @@ import ice from '@/assets/mapkit/terrain/ice.webp'
 import lava from '@/assets/mapkit/terrain/lava.webp'
 import moss from '@/assets/mapkit/terrain/moss.webp'
 import mud from '@/assets/mapkit/terrain/mud.webp'
+import openAir from '@/assets/mapkit/terrain/open_air.webp'
 import road from '@/assets/mapkit/terrain/road.webp'
 import rockWall from '@/assets/mapkit/terrain/rock_wall.webp'
 import rubble from '@/assets/mapkit/terrain/rubble.webp'
@@ -40,6 +41,8 @@ export type Effects = {
   swim?: boolean
   /** Hinweis auf Gefahr (Lava, Abgrund) – nur Anzeige */
   hazard?: string
+  /** Öffnung zum Stockwerk darunter (Galerie, Luftraum): Sicht und Fernkampf zwischen den Ebenen */
+  opening?: boolean
 }
 
 export type TerrainCategory = 'innen' | 'natur' | 'wasser' | 'besonders'
@@ -82,6 +85,7 @@ export const TERRAINS: TerrainDef[] = [
   { id: 'lava', label: 'Lava', category: 'besonders', texture: lava, color: '#a8401a', hazard: 'Feuerschaden' },
   { id: 'rock_wall', label: 'Massiver Fels', category: 'besonders', texture: rockWall, color: '#34302c', blocksMove: true, blocksSight: true },
   { id: 'chasm', label: 'Abgrund', category: 'besonders', texture: chasm, color: '#0e0d10', blocksMove: true, hazard: 'Sturz' },
+  { id: 'open_air', label: 'Luftraum (Blick nach unten)', category: 'besonders', texture: openAir, color: '#22263a', blocksMove: true, hazard: 'Sturz', opening: true },
 ]
 
 export const TERRAIN_BY_ID = new Map(TERRAINS.map((t) => [t.id, t]))
@@ -186,7 +190,7 @@ export const OBJECTS: ObjectDef[] = [
 
 export const OBJECT_BY_ID = new Map(OBJECTS.map((o) => [o.id, o]))
 
-export type WallKind = 'wall' | 'door' | 'door_open' | 'door_locked' | 'secret_door' | 'window' | 'portcullis' | 'curtain'
+export type WallKind = 'wall' | 'door' | 'door_open' | 'door_locked' | 'secret_door' | 'window' | 'portcullis' | 'curtain' | 'railing'
 
 export const WALL_KINDS: { value: WallKind; label: string; dmOnly?: boolean; blocksMove: boolean }[] = [
   { value: 'wall', label: 'Wand', blocksMove: true },
@@ -197,6 +201,7 @@ export const WALL_KINDS: { value: WallKind; label: string; dmOnly?: boolean; blo
   { value: 'window', label: 'Fenster', blocksMove: true },
   { value: 'portcullis', label: 'Fallgitter', blocksMove: true },
   { value: 'curtain', label: 'Vorhang', blocksMove: false },
+  { value: 'railing', label: 'Geländer', blocksMove: true },
 ]
 
 /** Reihenfolge beim Durchschalten einer Tür per Klick. */
@@ -211,5 +216,6 @@ export function effectSummary(e: Effects): string {
   if (e.cover === 'three_quarters') parts.push('Dreivierteldeckung')
   if (e.cover === 'total') parts.push('volle Deckung')
   if (e.hazard) parts.push(e.hazard)
+  if (e.opening) parts.push('Sicht zum Stockwerk darunter')
   return parts.join(' · ')
 }
