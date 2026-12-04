@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Combat, Combatant } from '@/api/combat'
@@ -32,6 +32,7 @@ const magierin = {
       { id: 'sg', name: 'Segnen', level: 1, kind: 'utility', concentration: true, prepared: true },
       { id: 'mm', name: 'Magisches Geschoss', level: 1, kind: 'utility', damage: '1W4+1', damage_type: 'force', prepared: true, rule_id: 'srd521:spell/magic-missile' },
       { id: 'hp', name: 'Person festhalten', level: 2, kind: 'save', save_ability: 'wis', prepared: true, concentration: true, rule_id: 'srd521:spell/hold-person' },
+      { id: 'kb', name: 'Kettenblitz', level: 6, kind: 'save', save_ability: 'dex', damage: '10W8', damage_type: 'lightning', half_on_save: true, prepared: true, range: '45 Meter', rule_id: 'srd521:spell/chain-lightning' },
       { id: 'sr', name: 'Sengender Strahl', level: 2, kind: 'attack', damage: '2W6', damage_type: 'fire', prepared: true, rule_id: 'srd521:spell/scorching-ray' },
     ],
   },
@@ -511,5 +512,29 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     const call = update.mock.calls.find(([a]) => a.body.conditions)
     expect(call![0].body.conditions).toEqual(['srd521:condition/paralyzed'])
     expect(call![0].body.effects[0]).toMatchObject({ condition: 'srd521:condition/paralyzed', label: 'Giftbiss', until: { who: 1, at: 'end', round: 2 } })
+  })
+
+  it('Kettenblitz: erstes Ziel gewählt → Sprünge auf Gegner im Umkreis von 9 m', async () => {
+    const list = [
+      c(1, { name: 'Thalia', kind: 'pc', pc_id: 7, ac: 16, hp_current: 30, hp_max: 30, col: 0, row: 0 }),
+      c(2, { name: 'Goblin', npc_id: 3, ac: 15, col: 10, row: 0 }),
+      c(3, { name: 'Höllenhund', npc_id: 4, ac: 15, col: 13, row: 0 }),
+      c(4, { name: 'Ork', col: 30, row: 0 }),
+      c(5, { name: 'Brom', kind: 'pc', col: 11, row: 0 }),
+    ]
+    renderTracker(1, list)
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Thalia' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Kettenblitz/ }))
+    expect(within(panel).getByTestId('chain-hint')).toHaveTextContent('auf bis zu 3 weitere Ziele im Umkreis von 9 m')
+    fireEvent.click(screen.getByRole('button', { name: 'Goblin als Ziel wählen' }))
+    // Höllenhund (Gegner, 4,5 m) zuerst, dann Brom (eigene Seite, im Umkreis); Ork zu weit
+    await waitFor(() => expect(useActionDraft.getState().draft?.targetIds).toEqual([2, 3, 5]))
+    expect(within(panel).getByTestId('chain-hint')).toHaveTextContent('(2 gewählt)')
+    expect(within(within(panel).getByTestId('target-3')).getByTestId('jump')).toHaveTextContent('Sprung von Goblin: 4,5 m')
+    // abgewählter Sprung kommt nicht wieder
+    fireEvent.click(screen.getByRole('button', { name: /^Brom als Ziel/ }))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(useActionDraft.getState().draft?.targetIds).toEqual([2, 3])
   })
 })

@@ -309,3 +309,22 @@ describe('Rettungswurf im Treffer', () => {
     expect(bite.conditions).toEqual(['srd521:condition/poisoned'])
   })
 })
+
+describe('Kettenblitz', () => {
+  it('Sprünge aus dem Zaubertext', async () => {
+    const { chainOf } = await import('./actions')
+    expect(chainOf('Du schleuderst einen Blitz auf ein Ziel in Reichweite, das du sehen kannst. Dann springen drei Blitze von diesem Ziel auf bis zu drei weitere Ziele deiner Wahl über, die sich im Abstand von bis zu neun Metern vom ersten Ziel befinden müssen. … ***Verwenden von Zauberplätzen höheren Grades:*** Für jeden Zauberplatzgrad über dem 6. springt ein zusätzlicher Blitz')).toEqual({ count: 3, radius_m: 9, perLevel: true })
+    expect(chainOf('Three bolts then leap from that target to as many as three other targets of your choice, each of which must be within 30 feet of the first target.')).toEqual({ count: 3, radius_m: 9, perLevel: false })
+    expect(chainOf('Ein Blitz trifft ein Ziel.')).toBeNull()
+  })
+
+  it('Ziele im Umkreis, Gegenseite zuerst', async () => {
+    const { chainTargets } = await import('./actions')
+    const t = (id: number, kind: string, col: number | null) => ({ id, kind, col, row: col === null ? null : 0 })
+    const actor = t(1, 'pc', 0)
+    const first = t(2, 'npc', 10)
+    const all = [actor, first, t(3, 'pc', 11), t(4, 'npc', 13), t(5, 'npc', 20), t(6, 'npc', null), t(7, 'npc', 12)]
+    const picked = chainTargets(first, all, actor, { count: 2, radius_m: 9 }, (a, b) => Math.abs(a.col! - b.col!) * 1.5)
+    expect(picked.map((c) => c.id)).toEqual([7, 4])
+  })
+})
