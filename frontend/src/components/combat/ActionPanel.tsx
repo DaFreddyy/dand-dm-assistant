@@ -71,7 +71,7 @@ type ShotInput = { d20: [string, string]; dmg: string; crit: string }
 const emptyShot = (): ShotInput => ({ d20: ['', ''], dmg: '', crit: '' })
 const plural = (noun: string, n: number) => (n === 1 ? noun : noun === 'Strahl' ? 'Strahlen' : noun === 'Geschoss' ? 'Geschosse' : `${noun}e`)
 
-type TargetInput = { d20: [string, string]; adjust: Partial<Record<DamageType, DamageAdjust>>; cover?: CoverLevel; rider?: string }
+type TargetInput = { d20: [string, string]; adjust: Partial<Record<DamageType, DamageAdjust>>; cover?: CoverLevel; rider?: string; riderDmg?: string[] }
 
 /** Deckung zwischen zwei Teilnehmern (Kampfkarte mit gebauter Karte), sonst null */
 export type CoverFn = (attacker: Combatant, target: Combatant) => CoverLevel | null
@@ -328,7 +328,18 @@ function ActionResolver({
     const auto = defaultConditions(actionConds, outcome.status !== 'pending' && triggersConditions(outcome.status), defense.conditionImmunities ?? [], t.conditions ?? [])
     const toggled = condToggle[t.id] ?? []
     const conds = actionConds.filter((c) => auto.includes(c) !== toggled.includes(c))
-    const rider = multi ? null : riderState(action.rider, outcome.status === 'hit' || outcome.status === 'crit', inp.rider ? Number(inp.rider) : null, defense, t.conditions ?? [], toggled)
+    const rider = multi
+      ? null
+      : riderState(
+          action.rider,
+          outcome.status === 'hit' || outcome.status === 'crit',
+          inp.rider ? Number(inp.rider) : null,
+          defense,
+          t.conditions ?? [],
+          toggled,
+          (inp.riderDmg ?? []).map((v) => parseRolled(v)),
+          inp.adjust,
+        )
     return { t, defense, inp, d20, outcome, saveBonus, distance, cover, autoCover, shots, conds, actionConds, rider }
   })
   const anyCrit = rows.some((r) => r.outcome.status === 'crit')
@@ -338,7 +349,7 @@ function ActionResolver({
       ? true
       : multi
         ? rows.length > 0 && assigned === shotCount && rows.every((r) => !r.shots!.pending)
-        : rows.length > 0 && rows.every((r) => r.outcome.status !== 'pending' && r.rider?.status !== 'pending') && (!damageMissing || action.parts.length === 0)
+        : rows.length > 0 && rows.every((r) => r.outcome.status !== 'pending' && r.rider?.status !== 'pending' && !r.rider?.damage.pending) && (!damageMissing || action.parts.length === 0)
   const slotFree = slot.kind === 'none' || (slotOpts.find((o) => o.choice.kind === slot.kind && o.choice.level === slot.level)?.free ?? 0) > 0
 
   function apply() {
@@ -394,7 +405,8 @@ function ActionResolver({
     }
     for (const r of rows) {
       const c = r.t
-      const total = r.outcome.total
+      // Treffer + Schaden aus dem Folge-Rettungswurf
+      const total = r.outcome.total + (r.rider?.damage.total ?? 0)
       before.push({ id: c.id, patch: { hp_current: c.hp_current, hp_temp: c.hp_temp, death_successes: c.death_successes, death_failures: c.death_failures } })
       if (action.kind === 'heal') {
         if (total > 0) {
@@ -753,6 +765,12 @@ function ActionResolver({
                       immune={defense.conditionImmunities ?? []}
                       present={t.conditions ?? []}
                       byPlayer={t.kind === 'pc'}
+                      dmg={inp.riderDmg}
+                      onDmg={(i, v) => {
+                        const next = [...(inp.riderDmg ?? [])]
+                        next[i] = v
+                        setInput(t.id, { riderDmg: next })
+                      }}
                       onToggle={(id) =>
                         setCondToggle((s) => {
                           const cur = s[t.id] ?? []

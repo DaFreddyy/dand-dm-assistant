@@ -287,6 +287,8 @@ describe('Rettungswurf im Treffer', () => {
       dc: 10,
       failText: 'Das Ziel ist bis zum Ende seines nächsten Zugs gelähmt',
       conditions: ['srd521:condition/paralyzed'],
+      parts: [],
+      halfOnSave: false,
     })
     expect(riderOf('7 (1W8 + 3) Stichschaden. Ist das Ziel eine Kreatur, muss es einen Konstitutionsrettungswurf (SG 11) bestehen, oder es ist eine Minute lang vergiftet.')).toMatchObject({ ability: 'con', dc: 11, conditions: ['srd521:condition/poisoned'] })
     expect(riderOf('Constitution Saving Throw: DC 12. Failure: The target has the Poisoned condition. Success: nothing')).toMatchObject({ ability: 'con', dc: 12, failText: 'The target has the Poisoned condition.' })
@@ -296,6 +298,27 @@ describe('Rettungswurf im Treffer', () => {
     // Effekt erst nach einer langen Rast: kein Sofort-Rettungswurf
     expect(riderOf('12 Stichschaden, und das Ziel ist vergiftet. Wann immer das vergiftete Ziel eine lange Rast beendet, erleidet es den folgenden Effekt: Konstitutionsrettungswurf: SG 15. Misserfolg: …')).toBeNull()
     expect(riderOf('5 (1W6+2) Hiebschaden')).toBeNull()
+  })
+
+  it('Schaden bei Misserfolg, halb bei Erfolg; gehört nicht zum Trefferschaden', () => {
+    const [bite, sting] = actionsFromNpc([
+      { kind: 'attack', name: 'Biss', to_hit: 5, damage: '7 (1W8+3) Stichschaden, und das Ziel muss einen Konstitutionsrettungswurf (SG 11) bestehen, oder es erleidet 9 (2W8) Giftschaden, bei Erfolg die Hälfte.' },
+      { kind: 'attack', name: 'Stachel', to_hit: 4, damage: '4 (1W6+1) Stichschaden. Konstitutionsrettungswurf: SG 12. Misserfolg: 7 (2W6) Giftschaden, und das Ziel ist vergiftet. Erfolg: Halber Schaden.' },
+    ])
+    expect(bite.parts).toEqual([{ dice: '1W8+3', type: 'piercing' }])
+    expect(bite.rider).toMatchObject({ dc: 11, parts: [{ dice: '2W8', type: 'poison' }], halfOnSave: true, failText: 'es erleidet 9 (2W8) Giftschaden' })
+    expect(sting.parts).toEqual([{ dice: '1W6+1', type: 'piercing' }])
+    expect(sting.rider).toMatchObject({ dc: 12, parts: [{ dice: '2W6', type: 'poison' }], halfOnSave: true, conditions: ['srd521:condition/poisoned'] })
+  })
+
+  it('riderState: Schaden voll, halb oder keiner, Resistenz zählt', async () => {
+    const { riderState, riderOf } = await import('./actions')
+    const rider = riderOf('Konstitutionsrettungswurf: SG 12. Misserfolg: 7 (2W6) Giftschaden. Erfolg: Halber Schaden.')!
+    const defense = { ac: 12, saves: { str: 0, dex: 0, con: 2, int: 0, wis: 0, cha: 0 }, resistances: ['poison'], immunities: [], vulnerabilities: [] } as never
+    expect(riderState(rider, true, 3, defense, [], [], [null])!.damage).toMatchObject({ needed: true, pending: true })
+    expect(riderState(rider, true, 3, defense, [], [], [9])!.damage.total).toBe(4)
+    expect(riderState(rider, true, 15, defense, [], [], [9])!.damage.total).toBe(2)
+    expect(riderState(rider, false, 3, defense, [], [], [9])).toBeNull()
   })
 
   it('NPC-Angriff: Zustand nur bei misslungenem Rettungswurf, direkter Zustand bleibt beim Treffer', () => {

@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-03 · Branch `feature/charakterbogen` (PR offen) · Version **0.38.0** (Zauberbeschreibung beim Hover); 0.20.0–0.37.0 sind gemergt. Fred hat am 2026-12-04 (10:06) beauftragt, je Punkt mergen: Flächenzauber frei zielen, Kettenblitz springt, Zauberbeschreibung beim Hover, Schaden aus Misserfolgstext, NPC-Heilzauber, Licht/Dunkelsicht. Fred hat am 2026-12-04 (09:37) beauftragt: Punkt 6 (Bereiche an Wänden), dann 1 (Dauer von Zuständen/Effekten), dann 2 (zweiter Rettungswurf im Treffer) – nacheinander mergen. Fred hat am 2026-12-04 beauftragt: vier Punkte einzeln umsetzen und **nach jedem Punkt mergen** (Mehrfachangriff, Zustände setzen, NPC-Zauberplätze, Sichtlinien/Phase D).
+Stand: 2026-12-03 · Branch `feature/charakterbogen` (PR offen) · Version **0.39.0** (Schaden aus dem Folge-Rettungswurf); 0.20.0–0.38.0 sind gemergt. Fred hat am 2026-12-04 (10:06) beauftragt, je Punkt mergen: Flächenzauber frei zielen, Kettenblitz springt, Zauberbeschreibung beim Hover, Schaden aus Misserfolgstext, NPC-Heilzauber, Licht/Dunkelsicht. Fred hat am 2026-12-04 (09:37) beauftragt: Punkt 6 (Bereiche an Wänden), dann 1 (Dauer von Zuständen/Effekten), dann 2 (zweiter Rettungswurf im Treffer) – nacheinander mergen. Fred hat am 2026-12-04 beauftragt: vier Punkte einzeln umsetzen und **nach jedem Punkt mergen** (Mehrfachangriff, Zustände setzen, NPC-Zauberplätze, Sichtlinien/Phase D).
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
 **Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Kartenbau Phasen A–C sind umgesetzt (0.20.0–0.22.0), Charakterbogen E1 (0.23.0).** Angriffe und Zauber mit Zielauswahl (E2a–E2c) und Ressourcen im Kampf (E3) sind fertig (0.24.0–0.27.0). Nächste Aufgabe: mit Fred klären (Ideen unten). Kartenbau Phase D nur auf Wunsch.
@@ -101,6 +101,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Monster-Bibliothek Format 2 | Familien mit Fließtext/Tabellen/Zitaten/Hort, erweiterter Stat-Block, Bilder als Porträt, Filter, Strg+K | 0.18.0 |
 | Gegner-Suche über alle Quellen | Ein Suchfeld in Szene und Tracker für Kampagne, Vorlagen, Bibliothek und SRD; Fehlendes wird automatisch angelegt | 0.19.0 |
 | Dauer von Zuständen | Zustände mit Dauer laufen beim Zugwechsel ab (Server), Rettungswürfe am Zugende werden abgefragt, Konzentrationsende beendet die Wirkungen | 0.34.0 |
+| Folgeschaden | Schaden aus dem Misserfolg des Folge-Rettungswurfs (halb bei Erfolg, Resistenzen) wird mit dem Treffer abgezogen | 0.39.0 |
 | Zauberbeschreibung beim Hover | Im Aktionsfeld zeigt das Überfahren eines Zaubers Werte und ganzen Text | 0.38.0 |
 | Kettenblitz springt | Erstes Ziel wählen, Sprünge im Umkreis von 9 m werden vorgeschlagen (Gegner zuerst, abwählbar), +1 je höherem Grad | 0.37.0 |
 | Flächenzauber frei zielen | Bereich folgt beim Wählen der Maus, Reichweitenkreis, Klick setzt Ziele; Kegel „Selbst“ vom Zaubernden aus | 0.36.0 |
@@ -130,7 +131,7 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 - Soft Delete ist da, aber es gibt keine Papierkorb-Ansicht zum späteren Wiederherstellen (nur „Rückgängig“ direkt nach dem Löschen).
 
 ### Als Nächstes geplant
-- **Als Nächstes:** mit Fred klären. Naheliegend: Rückmeldung zu E2/E3 am Spieltisch einarbeiten; Heilzauber von NPCs mit Zaubermodifikator; Zustände mit Größenbedingung genauer auswerten; Schaden aus dem Misserfolgstext eines Folge-Rettungswurfs automatisch anwenden. Kartenbau Phase D Rest: Licht/Dunkelsicht für die Sicht, Bildkarten-Overlay, PNG-Export, Stockwerke.
+- **Als Nächstes:** mit Fred klären. Naheliegend: Rückmeldung zu E2/E3 am Spieltisch einarbeiten; Heilzauber von NPCs mit Zaubermodifikator; Zustände mit Größenbedingung genauer auswerten; Kartenbau Phase D Rest: Licht/Dunkelsicht für die Sicht, Bildkarten-Overlay, PNG-Export, Stockwerke.
 - Kartenbau Phase D nur auf Wunsch: Layout über Bildkarten, PNG-Export, eigener Asset-Ordner, Sichtlinien/dynamischer Nebel, Stockwerke, Deckung durch Figuren.
 
 ### Ideen für später (nur auf Freds Wunsch)
