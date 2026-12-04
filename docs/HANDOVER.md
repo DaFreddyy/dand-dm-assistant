@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-04 · Version **0.42.0** (Kartenvorlagen V1); Kartenvorlagen laufen nach `docs/PLAN-KARTENVORLAGEN.md` §4 (V1–V6), Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Frühere Aufträge (Nacht 04.12., „4 Punkte“, „6 dann 1 und 2“, Auftrag 10:06) sind vollständig erledigt.
+Stand: 2026-12-04 · Version **0.43.0** (Kartenvorlagen V2: neue Gegenstände); Kartenvorlagen laufen nach `docs/PLAN-KARTENVORLAGEN.md` §4 (V1–V6), Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Frühere Aufträge (Nacht 04.12., „4 Punkte“, „6 dann 1 und 2“, Auftrag 10:06) sind vollständig erledigt.
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
 ## Nächste Session: Kartenvorlagen (Auftrag Fred, 2026-12-04 10:51)
@@ -111,6 +111,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Monster-Bibliothek Format 2 | Familien mit Fließtext/Tabellen/Zitaten/Hort, erweiterter Stat-Block, Bilder als Porträt, Filter, Strg+K | 0.18.0 |
 | Gegner-Suche über alle Quellen | Ein Suchfeld in Szene und Tracker für Kampagne, Vorlagen, Bibliothek und SRD; Fehlendes wird automatisch angelegt | 0.19.0 |
 | Dauer von Zuständen | Zustände mit Dauer laufen beim Zugwechsel ab (Server), Rettungswürfe am Zugende werden abgefragt, Konzentrationsende beendet die Wirkungen | 0.34.0 |
+| Kartenvorlagen V2 | 31 neue Gegenstände (Läden, Werkstatt, Tempel, Friedhof, Schiff, Magie) mit eigenen Grafiken, 5 Bausteine | 0.43.0 |
 | Kartenvorlagen V1 | Vorlagen-Baukasten, Dialog „Aus Vorlage“, Vorlagen als Bausteine, 4 erste Karten | 0.42.0 |
 | Licht und Dunkelsicht | Umgebungslicht, Lichtquellen, getragenes Licht, Dunkelsicht aus der Spezies für „Sicht der SC“; Schatten auf der DM-Karte | 0.41.0 |
 | NPC-Heilzauber | Heilzauber von NPCs mit Zaubermodifikator (Attribut zum Zauberwirken, sonst SG/HG) | 0.40.0 |

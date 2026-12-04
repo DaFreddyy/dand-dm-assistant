@@ -117,4 +117,62 @@ export const BUILTIN_STAMPS: BuiltinStamp[] = [
       d.door(0, 2, 0, 3, 'secret_door')
     }),
   },
+  {
+    key: 'market_row',
+    name: 'Marktstände',
+    layout: make(8, 4, (d) => {
+      d.place('market_stall', 0, 0)
+      d.place('market_stall', 3, 0)
+      d.place('market_stall', 6, 0)
+      d.place('crate', 2, 3)
+      d.place('sack', 5, 3)
+      d.place('barrel', 0, 3)
+    }),
+  },
+  {
+    key: 'smithy',
+    name: 'Schmiede-Ecke',
+    layout: make(5, 4, (d) => {
+      d.place('forge', 0, 0)
+      d.place('anvil', 3, 1)
+      d.place('workbench', 3, 3)
+      d.place('weapon_rack', 0, 3)
+      d.place('barrel', 4, 0)
+    }),
+  },
+  {
+    key: 'shrine',
+    name: 'Altar mit Kohlebecken',
+    layout: make(6, 4, (d) => {
+      d.place('altar', 2, 0)
+      d.place('brazier', 0, 0)
+      d.place('brazier', 5, 0)
+      d.place('candelabra', 1, 2)
+      d.place('candelabra', 4, 2)
+    }),
+  },
+  {
+    key: 'cell',
+    name: 'Gefängniszelle',
+    layout: make(4, 4, (d) => {
+      d.room({ c1: 0, r1: 0, c2: 3, r2: 3 }, 'stone_floor')
+      d.door(1, 4, 2, 4, 'portcullis')
+      d.door(2, 4, 3, 4, 'portcullis')
+      d.place('bones', 0, 0)
+      d.place('sack', 3, 0)
+      d.place('bed', 0, 1)
+    }),
+  },
+  {
+    key: 'graves',
+    name: 'Grabreihe',
+    layout: make(7, 3, (d) => {
+      d.place('gravestone', 0, 0)
+      d.place('gravestone', 2, 0)
+      d.place('gravestone', 4, 0)
+      d.place('gravestone', 6, 0)
+      d.place('grave', 2, 1)
+      d.place('tree_dead', 4, 1, { keepConnected: false })
+    }),
+  },
 ]
