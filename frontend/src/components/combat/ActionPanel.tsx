@@ -16,10 +16,12 @@ import {
   areaColorFor,
   attackNeeded,
   damageDice,
+  distribute,
   keptD20,
   parseRange,
   parseRolled,
   partsText,
+  resolveShots,
   resolveTarget,
   saveNeeded,
   slotOptions,
@@ -31,7 +33,7 @@ import {
 } from '@/lib/actions'
 import { formatMeters, meters, squares, tokenDistance } from '@/lib/battle'
 import { type DamageType, type Sheet, damageLabel } from '@/lib/character'
-import { CONCENTRATION, damagePatch } from '@/lib/combatRules'
+import { CONCENTRATION, concentrationDc, damagePatch } from '@/lib/combatRules'
 import { roll } from '@/lib/dice'
 import { ABILITIES, applyHp, formatBonus } from '@/lib/dnd'
 import { cn } from '@/lib/utils'
@@ -43,6 +45,10 @@ import { type CombatEntities, actionsFor, defenseFor } from './useCombatEntities
 const KIND_LABEL: Record<CombatAction['kind'], string> = { attack: 'Angriff', save: 'Rettungswurf', heal: 'Heilung', auto: 'trifft automatisch', utility: 'ohne Wurf' }
 const MODE_LABEL: Record<RollMode, string> = { normal: 'normal', advantage: 'Vorteil', disadvantage: 'Nachteil' }
 const abilityShort = (k: string | null) => ABILITIES.find((a) => a.key === k)?.short ?? ''
+
+type ShotInput = { d20: [string, string]; dmg: string; crit: string }
+const emptyShot = (): ShotInput => ({ d20: ['', ''], dmg: '', crit: '' })
+const plural = (noun: string, n: number) => (n === 1 ? noun : noun === 'Strahl' ? 'Strahlen' : noun === 'Geschoss' ? 'Geschosse' : `${noun}e`)
 
 type TargetInput = { d20: [string, string]; adjust: Partial<Record<DamageType, DamageAdjust>>; cover?: CoverLevel }
 
@@ -173,6 +179,11 @@ function ActionResolver({
   const used = actor.resources_used?.[baseAction.name] ?? 0
   const exhausted = baseAction.uses ? (baseAction.uses.kind === 'per_day' ? used >= baseAction.uses.max : used >= 1) : false
   const range = parseRange(action.range)
+  // Mehrere Geschosse/Strahlen: Anzahl (mit Hochstufen), Verteilung auf die Ziele, Würfe je Geschoss
+  const multi = action.projectiles ?? null
+  const shotCount = multi ? multi.count + extraLevels * multi.perLevel : 0
+  const [allocOverride, setAllocOverride] = useState<Record<number, number> | null>(null)
+  const [shotInputs, setShotInputs] = useState<Record<string, ShotInput>>({})
   const addNotice = useCombatNotices((s) => s.add)
   const toast = useToasts((s) => s.show)
   const [mode, setMode] = useState<RollMode>('normal')
@@ -184,6 +195,14 @@ function ActionResolver({
 
   const input = (id: number) => inputs[id] ?? emptyTarget()
   const setInput = (id: number, patch: Partial<TargetInput>) => setInputs((s) => ({ ...s, [id]: { ...(s[id] ?? emptyTarget()), ...patch } }))
+
+  const targetIds = targets.map((t) => t.id)
+  const allocation: Record<number, number> =
+    allocOverride && targetIds.length === Object.keys(allocOverride).length && targetIds.every((id) => id in allocOverride) ? allocOverride : distribute(shotCount, targetIds)
+  const assigned = targetIds.reduce((n, id) => n + (allocation[id] ?? 0), 0)
+  const setAlloc = (id: number, n: number) => setAllocOverride({ ...allocation, [id]: Math.max(0, n) })
+  const shotInput = (key: string) => shotInputs[key] ?? emptyShot()
+  const setShotInput = (key: string, patch: Partial<ShotInput>) => setShotInputs((s) => ({ ...s, [key]: { ...(s[key] ?? emptyShot()), ...patch } }))
 
   const rows = targets.map((t) => {
     const inp = input(t.id)
@@ -207,14 +226,27 @@ function ActionResolver({
           })
         : base
     const saveBonus = action.saveAbility ? defense.saves[action.saveAbility] : null
-    return { t, defense, inp, d20, outcome, saveBonus, distance, cover, autoCover }
+    const shots = multi
+      ? resolveShots({
+          action,
+          defense,
+          adjust: inp.adjust,
+          shots: Array.from({ length: allocation[t.id] ?? 0 }, (_, i) => {
+            const si = shotInput(`${t.id}:${i}`)
+            return { d20: keptD20(si.d20.map((v) => (v ? Number(v) : null)), mode), rolled: parseRolled(si.dmg), critRolled: parseRolled(si.crit) }
+          }),
+        })
+      : null
+    return { t, defense, inp, d20, outcome, saveBonus, distance, cover, autoCover, shots }
   })
   const anyCrit = rows.some((r) => r.outcome.status === 'crit')
   const damageMissing = action.parts.some((_, i) => parseRolled(dmg[i]) === null)
   const ready =
     action.kind === 'utility'
       ? true
-      : rows.length > 0 && rows.every((r) => r.outcome.status !== 'pending') && (!damageMissing || action.parts.length === 0)
+      : multi
+        ? rows.length > 0 && assigned === shotCount && rows.every((r) => !r.shots!.pending)
+        : rows.length > 0 && rows.every((r) => r.outcome.status !== 'pending') && (!damageMissing || action.parts.length === 0)
   const slotFree = slot.kind === 'none' || (slotOpts.find((o) => o.choice.kind === slot.kind && o.choice.level === slot.level)?.free ?? 0) > 0
 
   function apply() {
@@ -255,6 +287,19 @@ function ActionResolver({
           api.update.mutate({ id: c.id, body: { ...applyHp({ current: c.hp_current ?? c.hp_max ?? 0, max: c.hp_max ?? 0, temp: c.hp_temp ?? 0 }, total, 'heal'), death_successes: 0, death_failures: 0 } })
           summary.push(`${c.name} +${total}`)
         }
+      } else if (r.shots) {
+        // je Geschoss/Strahl ein eigener Treffer: eigene Konzentrationsprobe, bei 0 TP je ein Fehlschlag
+        const hits = r.shots.hits
+        const crits = r.shots.shots.filter((x) => x.status === 'crit' && x.total > 0).length
+        if (!hits.length) {
+          if (r.shots.shots.length) summary.push(`${c.name} 0`)
+          continue
+        }
+        const { patch } = damagePatch(c, r.shots.total, false)
+        if (patch.death_failures !== undefined && patch.death_failures < 3) patch.death_failures = Math.min(3, c.death_failures + hits.length + crits)
+        api.update.mutate({ id: c.id, body: patch })
+        if ((c.conditions ?? []).includes(CONCENTRATION)) hits.forEach((h) => addNotice({ combatantId: c.id, name: c.name, dc: concentrationDc(h) }))
+        summary.push(`${c.name} −${r.shots.total}${hits.length > 1 ? ` (${hits.join('+')})` : ''}`)
       } else if (total > 0) {
         const { patch, concentrationDc } = damagePatch(c, total, r.outcome.status === 'crit')
         api.update.mutate({ id: c.id, body: patch })
@@ -323,7 +368,12 @@ function ActionResolver({
               hochgestuft: +{extraLevels} × {upcast.perLevel} → {action.parts[0]?.dice}
             </span>
           )}
-          {extraLevels > 0 && upcast && !upcast.perLevel && (
+          {extraLevels > 0 && multi && multi.perLevel > 0 && (
+            <span className="text-accent" data-testid="upcast">
+              hochgestuft: {shotCount} {plural(multi.noun, shotCount)}
+            </span>
+          )}
+          {extraLevels > 0 && upcast && !upcast.perLevel && !multi && (
             <span className="text-muted" title={upcast.note}>
               höherer Grad: {upcast.note}
             </span>
@@ -362,11 +412,56 @@ function ActionResolver({
 
       {rows.length > 0 && (
         <div className="space-y-1 text-xs" role="list" aria-label="Würfe je Ziel">
-          <div className="text-muted">{rolled ? '' : action.kind === 'attack' ? 'Angriffswurf (W20) je Ziel' : 'Rettungswurf des Ziels (W20)'}</div>
-            {rows.map(({ t, defense, inp, outcome, saveBonus, distance, cover, autoCover }) => (
+          {multi ? (
+            <div className={cn('flex flex-wrap items-center gap-2', assigned !== shotCount ? 'font-semibold text-danger' : 'text-muted')} data-testid="allocation">
+              {shotCount} {plural(multi.noun, shotCount)} verteilen: {assigned} von {shotCount} vergeben
+              {action.kind === 'attack' ? ' · je ein Angriffswurf' : ' · treffen automatisch'} · Schaden je {multi.noun} einzeln
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ml-auto"
+                onClick={() =>
+                  setShotInputs((cur) => {
+                    const next = { ...cur }
+                    const dice = action.parts[0] ? splitDice(action.parts[0].dice).dice : ''
+                    for (const id of targetIds)
+                      for (let i = 0; i < (allocation[id] ?? 0); i++) {
+                        const key = `${id}:${i}`
+                        const si = next[key] ?? emptyShot()
+                        next[key] = {
+                          d20: action.kind === 'attack' && !si.d20[0] ? [rollDie('1W20'), twoDice ? rollDie('1W20') : ''] : si.d20,
+                          dmg: si.dmg || (dice ? rollDie(dice) : ''),
+                          crit: si.crit || (dice ? rollDie(dice) : ''),
+                        }
+                      }
+                    return next
+                  })
+                }
+              >
+                <Dices className="size-4" /> Fehlende würfeln
+              </Button>
+            </div>
+          ) : (
+            <div className="text-muted">{rolled ? '' : action.kind === 'attack' ? 'Angriffswurf (W20) je Ziel' : 'Rettungswurf des Ziels (W20)'}</div>
+          )}
+            {rows.map(({ t, defense, inp, outcome, saveBonus, distance, cover, autoCover, shots }) => (
               <div role="listitem" key={t.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-border py-1.5" data-testid={`target-${t.id}`}>
                 <div className="min-w-32 flex-1">
                   <div className="font-semibold">{t.name}</div>
+                  {multi && (
+                    <div className="mt-0.5 flex items-center gap-1" role="group" aria-label={`${plural(multi.noun, 2)} auf ${t.name}`}>
+                      <button aria-label={`ein ${multi.noun} weniger auf ${t.name}`} onClick={() => setAlloc(t.id, (allocation[t.id] ?? 0) - 1)} className="rounded border border-border px-1.5 leading-5 hover:bg-panel-2">
+                        −
+                      </button>
+                      <span className="w-5 text-center font-semibold tabular-nums" data-testid="alloc">
+                        {allocation[t.id] ?? 0}
+                      </span>
+                      <button aria-label={`ein ${multi.noun} mehr auf ${t.name}`} onClick={() => setAlloc(t.id, (allocation[t.id] ?? 0) + 1)} className="rounded border border-border px-1.5 leading-5 hover:bg-panel-2">
+                        +
+                      </button>
+                      <span className="text-muted">{plural(multi.noun, allocation[t.id] ?? 0)}</span>
+                    </div>
+                  )}
                   {distance !== null && t.id !== actorId && (
                     <div
                       className={cn('text-muted', range && distance > (range.long ?? range.normal) && 'font-semibold text-danger', range?.long && distance > range.normal && distance <= range.long && 'text-amber-700 dark:text-amber-400')}
@@ -418,7 +513,7 @@ function ActionResolver({
                     </div>
                   )}
                 </div>
-                {!rolled && (
+                {!rolled && !multi && (
                   <div>
                     <div className="flex items-center gap-1">
                       {(twoDice ? [0, 1] : [0]).map((i) => (
@@ -449,8 +544,22 @@ function ActionResolver({
                   </div>
                 )}
                 <div className="min-w-36 flex-1">
-                  <Status outcome={outcome} />
-                  {outcome.note && <div className="text-muted">{outcome.note}</div>}
+                  {shots && multi ? (
+                    <ShotList
+                      target={t}
+                      action={action}
+                      noun={multi.noun}
+                      shots={shots}
+                      twoDice={twoDice}
+                      input={(i) => shotInput(`${t.id}:${i}`)}
+                      onInput={(i, patch) => setShotInput(`${t.id}:${i}`, patch)}
+                    />
+                  ) : (
+                    <>
+                      <Status outcome={outcome} />
+                      {outcome.note && <div className="text-muted">{outcome.note}</div>}
+                    </>
+                  )}
                   {action.kind !== 'heal' &&
                     [...new Set(action.parts.map((p) => p.type).filter((x): x is DamageType => !!x))].map((type) => {
                       const auto = adjustFor(type, defense)
@@ -476,7 +585,19 @@ function ActionResolver({
                     })}
                 </div>
                 <div className="ml-auto min-w-12 text-right text-sm font-semibold tabular-nums" data-testid="total">
-                  {outcome.status === 'pending' ? '–' : action.kind === 'heal' ? `+${outcome.total}` : outcome.total > 0 ? `−${outcome.total}` : '0'}
+                  {shots
+                    ? shots.pending
+                      ? '–'
+                      : shots.total > 0
+                        ? `−${shots.total}`
+                        : '0'
+                    : outcome.status === 'pending'
+                      ? '–'
+                      : action.kind === 'heal'
+                        ? `+${outcome.total}`
+                        : outcome.total > 0
+                          ? `−${outcome.total}`
+                          : '0'}
                   {outcome.parts.length > 1 && <div className="text-[10px] font-normal text-muted">{outcome.parts.map((p) => `${p.final} ${damageLabel(p.type)}`).join(' + ')}</div>}
                 </div>
               </div>
@@ -499,7 +620,7 @@ function ActionResolver({
         </Button>
       )}
 
-      {action.parts.length > 0 && rows.length > 0 && (
+      {action.parts.length > 0 && rows.length > 0 && !multi && (
         <div className="space-y-1.5 rounded-md border border-border p-2">
           <div className="text-xs text-muted">{action.kind === 'heal' ? 'Heilung' : 'Schaden'} – einmal würfeln, gilt für alle Ziele. Augen eintragen (z. B. „4+6“), Boni rechnet die App.</div>
           {action.parts.map((p, i) => {
@@ -642,5 +763,90 @@ function ResourceStrip({ actor, ents, actions, combat }: { actor: Combatant; ent
         </button>
       ))}
     </div>
+  )
+}
+
+/** Würfe je Geschoss/Strahl auf ein Ziel: W20 (bei Strahlen), Schaden, bei Krit Zusatzwürfel. */
+function ShotList({
+  target,
+  action,
+  noun,
+  shots,
+  twoDice,
+  input,
+  onInput,
+}: {
+  target: Combatant
+  action: CombatAction
+  noun: string
+  shots: ReturnType<typeof resolveShots>
+  twoDice: boolean
+  input: (i: number) => ShotInput
+  onInput: (i: number, patch: Partial<ShotInput>) => void
+}) {
+  const part = action.parts[0]
+  const { dice, bonus } = part ? splitDice(part.dice) : { dice: '', bonus: 0 }
+  if (!shots.shots.length) return <span className="text-muted">kein {noun}</span>
+  return (
+    <ol className="space-y-1" aria-label={`${noun}-Würfe auf ${target.name}`}>
+      {shots.shots.map((o, i) => {
+        const si = input(i)
+        const label = `${noun} ${i + 1} ${target.name}`
+        const hit = o.status === 'hit' || o.status === 'crit' || o.status === 'auto'
+        return (
+          <li key={i} className="flex flex-wrap items-center gap-1" data-testid={`shot-${target.id}-${i}`}>
+            <span className="w-4 text-right text-muted" title={`${noun} ${i + 1}`}>
+              {i + 1}.
+            </span>
+            {action.kind === 'attack' &&
+              (twoDice ? [0, 1] : [0]).map((k) => (
+                <input
+                  key={k}
+                  aria-label={`W20 ${label}${twoDice ? ` (${k + 1})` : ''}`}
+                  inputMode="numeric"
+                  value={si.d20[k]}
+                  placeholder="W20"
+                  onChange={(e) => {
+                    const d20 = [...si.d20] as [string, string]
+                    d20[k] = e.target.value.replace(/\D/g, '').slice(0, 2)
+                    onInput(i, { d20 })
+                  }}
+                  className="h-7 w-11 rounded border border-border bg-panel text-center tabular-nums"
+                />
+              ))}
+            {action.kind === 'attack' && <Status outcome={o} />}
+            {(hit || action.kind !== 'attack') && dice && (
+              <>
+                <input
+                  aria-label={`Schaden ${label}`}
+                  value={si.dmg}
+                  placeholder={dice}
+                  onChange={(e) => onInput(i, { dmg: e.target.value })}
+                  className={cn('h-7 w-11 rounded border bg-panel px-1 tabular-nums', si.dmg && parseRolled(si.dmg) === null ? 'border-danger' : 'border-border')}
+                  title={`Augen ${dice}${bonus ? `, ${formatBonus(bonus)} rechnet die App` : ''}`}
+                />
+                {bonus ? <span className="text-muted">{formatBonus(bonus)}</span> : null}
+                <button aria-label={`Schaden ${label} würfeln`} title="App würfelt" onClick={() => onInput(i, { dmg: rollDie(dice) })} className="text-muted hover:text-fg">
+                  <Dices className="size-3.5" />
+                </button>
+              </>
+            )}
+            {o.status === 'crit' && dice && (
+              <input
+                aria-label={`Krit ${label}`}
+                value={si.crit}
+                placeholder={`+${dice}`}
+                onChange={(e) => onInput(i, { crit: e.target.value })}
+                className="h-7 w-11 rounded border border-danger/60 bg-panel px-1 tabular-nums"
+                title="Krit: zusätzliche Würfel"
+              />
+            )}
+            <span className="ml-auto font-semibold tabular-nums" data-testid="shot-total">
+              {o.status === 'pending' ? '' : o.total > 0 ? `−${o.total}` : action.kind === 'attack' && !hit ? '' : '0'}
+            </span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }

@@ -219,3 +219,62 @@ describe('Ressourcen', () => {
     expect(spendSlot(sheet, { kind: 'none' })).toBe(sheet)
   })
 })
+
+describe('Mehrere Geschosse und Strahlen', () => {
+  it('erkennt die drei SRD-Zauber aus dem Text und andere nicht', async () => {
+    const { projectilesOf } = await import('./actions')
+    const of = (id: string) => projectilesOf(rule(id).titel, rule(id).details)
+    expect(of('srd521:spell/magic-missile')).toEqual({ count: 3, perLevel: 1, noun: 'Wurfpfeil', cantrip: false })
+    expect(of('srd521:spell/scorching-ray')).toEqual({ count: 3, perLevel: 1, noun: 'Strahl', cantrip: false })
+    expect(of('srd521:spell/eldritch-blast')).toEqual({ count: 1, perLevel: 0, noun: 'Strahl', cantrip: true })
+    expect(of('srd521:spell/ray-of-frost')).toBeNull()
+    expect(of('srd521:spell/fireball')).toBeNull()
+    expect(of('srd521:spell/disintegrate')).toBeNull()
+    // eigener Eintrag ohne Regeltext: am Namen
+    expect(projectilesOf('Magic Missile', null)).toMatchObject({ count: 3, perLevel: 1 })
+  })
+
+  it('Bogen: Strahlen nach Stufe statt mehr Würfel, Magisches Geschoss auch aus alten Importen', async () => {
+    const sheet = {
+      ...newSheet({ character_class: 'Hexenmeister', level: 5 }),
+      abilities: { str: 8, dex: 14, con: 14, int: 10, wis: 10, cha: 18 },
+      spells: [
+        spellFromRule(rule('srd521:spell/eldritch-blast')),
+        { id: 'mm', name: 'Magisches Geschoss', level: 1, kind: 'utility' as const, rule_id: 'srd521:spell/magic-missile', prepared: true },
+      ],
+    }
+    const text = (id: string) => rule(id).details
+    const [blast, missile] = actionsFromSheet(sheet, 5, text)
+    expect(blast).toMatchObject({ kind: 'attack', projectiles: { count: 2, perLevel: 0, noun: 'Strahl' } })
+    expect(blast.parts[0]).toEqual({ dice: '1W10', type: 'force' })
+    expect(missile).toMatchObject({ kind: 'auto', projectiles: { count: 3, perLevel: 1 } })
+    expect(missile.parts[0]).toEqual({ dice: '1W4+1', type: 'force' })
+  })
+
+  it('verteilt und rechnet je Treffer (Resistenz je Geschoss abgerundet)', async () => {
+    const { distribute, resolveShots } = await import('./actions')
+    expect(distribute(3, [5])).toEqual({ 5: 3 })
+    expect(distribute(4, [5, 6, 7])).toEqual({ 5: 2, 6: 1, 7: 1 })
+    const missile = { kind: 'auto' as const, toHit: null, saveDc: null, saveAbility: null, halfOnSave: false, parts: [{ dice: '1W4+1', type: 'force' as const }] }
+    const res = { ...noDefense, resistances: ['force' as const] }
+    // 3 Geschosse à 1W4+1 mit 1, 2, 4 → 2, 3, 5; resistent → 1, 1, 2 = 4 (nicht ⌊10/2⌋ = 5)
+    const out = resolveShots({ action: missile, defense: res, shots: [1, 2, 4].map((r) => ({ d20: null, rolled: r, critRolled: null })) })
+    expect(out.hits).toEqual([1, 1, 2])
+    expect(out.total).toBe(4)
+    expect(out.pending).toBe(false)
+    const ray = { ...missile, kind: 'attack' as const, toHit: 7, parts: [{ dice: '2W6', type: 'fire' as const }] }
+    const rays = resolveShots({
+      action: ray,
+      defense: noDefense,
+      shots: [
+        { d20: 12, rolled: 7, critRolled: null }, // Treffer
+        { d20: 3, rolled: null, critRolled: null }, // daneben – braucht keinen Schaden
+        { d20: 20, rolled: 8, critRolled: 5 }, // Krit
+      ],
+    })
+    expect(rays.shots.map((s) => s.status)).toEqual(['hit', 'miss', 'crit'])
+    expect(rays.hits).toEqual([7, 13])
+    expect(rays.pending).toBe(false)
+    expect(resolveShots({ action: ray, defense: noDefense, shots: [{ d20: 15, rolled: null, critRolled: null }] }).pending).toBe(true)
+  })
+})
