@@ -3,7 +3,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { QuickMapDialog } from './QuickMapDialog'
 
 const mutateAsync = vi.fn(async (body: { name: string }) => ({ id: 99, name: body.name }))
-vi.mock('@/api/mapkit', () => ({ useCreateBuiltMap: () => ({ mutateAsync, isPending: false }) }))
+const createFloor = vi.fn(async () => ({ id: 100 }))
+vi.mock('@/api/mapkit', () => ({ useCreateBuiltMap: () => ({ mutateAsync, isPending: false }), useCreateFloor: () => ({ mutateAsync: createFloor, isPending: false }) }))
 vi.mock('@/stores/app', () => ({ useApp: (sel: (s: { campaignId: number }) => unknown) => sel({ campaignId: 1 }) }))
 
 beforeAll(() => {

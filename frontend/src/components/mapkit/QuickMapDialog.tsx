@@ -1,9 +1,10 @@
 import { Dices } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useCreateBuiltMap } from '@/api/mapkit'
+import { useCreateBuiltMap, useCreateFloor } from '@/api/mapkit'
 import type { GameMap } from '@/api/world'
 import { Button, Input, Kbd, Label, Modal } from '@/components/ui'
 import { type Density, GENERATORS, type GeneratorKind, generate, randomSeed } from '@/lib/mapkit/generators'
+import { levelLabel } from '@/lib/mapkit/floors'
 import { MAP_TEMPLATES, TEMPLATE_CATEGORIES, type TemplateCategory } from '@/lib/mapkit/templates'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
@@ -43,6 +44,7 @@ export function QuickMapDialog({
 }) {
   const cid = useApp((s) => s.campaignId)!
   const create = useCreateBuiltMap(cid)
+  const createFloor = useCreateFloor()
   const [kind, setKind] = useState<GeneratorKind>('tavern')
   const [size, setSize] = useState<'s' | 'm' | 'l'>('m')
   const [density, setDensity] = useState<Density>(1)
@@ -91,6 +93,12 @@ export function QuickMapDialog({
         fog_enabled: useFog,
         location_id: presetLocation,
       })
+      // mehrstöckige Vorlage: Stockwerke nacheinander anlegen (oben aufsteigend, dann Keller absteigend)
+      if (mode === 'template' && tpl?.floors) {
+        const ordered = [...tpl.floors.filter((f) => f.level > 0).sort((a, b) => a.level - b.level), ...tpl.floors.filter((f) => f.level < 0).sort((a, b) => b.level - a.level)]
+        for (const f of ordered)
+          await createFloor.mutateAsync({ mapId: m.id, direction: f.level > 0 ? 'up' : 'down', name: `${m.name} – ${f.name}`, data: f.build().layout.data })
+      }
       setName('')
       onClose()
       onCreated(m)
@@ -244,6 +252,7 @@ export function QuickMapDialog({
               tpl && (
                 <span className="text-xs text-muted">
                   {tpl.cols} × {tpl.rows} Felder · {(tpl.cols * 1.5).toLocaleString('de-DE')} × {(tpl.rows * 1.5).toLocaleString('de-DE')} m · Licht {AMBIENT[tpl.ambient]}
+                  {tpl.floors ? ` · ${tpl.floors.length + 1} Stockwerke (${[0, ...tpl.floors.map((f) => f.level)].sort((a, b) => b - a).map(levelLabel).join(', ')})` : ''}
                 </span>
               )
             )}

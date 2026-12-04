@@ -188,7 +188,7 @@ Jede Zeile = eine Vorlage. „DM-Labels“ in Klammern. Größen sind Richtwerte
 | **V1** | Infrastruktur: `templates/` (Textplan → `Draft`, `build.ts`) + Tests, Vorlagen im Schnellkarten-Dialog (Reiter „Vorlage“, Kategorien, Suche) und Knopf „Aus Vorlage“ in der Kartenliste, Vorlagen als Bausteine im Kartenbau, Export-Fixture + pytest. Erste 4 Vorlagen: `tavern_village`, `cave_small`, `forest_clearing`, `crypt` | 0.42.0 | ✅ |
 | **V2** | Neue Gegenstände und Grafiken aus §2 im gleichen Stil (+ Schiff, Arena, Labor, Bibliothek …), Bausteine, Licht der neuen Lichtquellen | 0.43.0 | ✅ (31 Gegenstände; `cell_bars` als Wandart Fallgitter, `farmland`/`wood_deck` nicht nötig) |
 | **V3** | **Stockwerke** (§7): Karten eines Gebäudes übereinander, Wechsel per Treppe/Leiter, im Kartenbau und auf der Kampfkarte | 0.44.0 | ✅ |
-| **V4** | Tavernen, Läden, Siedlung (§3) – mehrstöckige Gebäude als Stockwerke | 0.45.0 | |
+| **V4** | Tavernen, Läden, Siedlung (§3) – mehrstöckige Gebäude als Stockwerke | 0.45.0 | ✅ (Dorftaverne + OG + Keller, Gasthof + OG, Herrenhaus + OG, Friedhof + Gruft; `inn_rooms` in Dorftaverne/Gasthof aufgegangen) |
 | **V5** | Höhlen, Dungeons, Befestigung, besondere Orte (§3) | 0.46.0 | |
 | **V6** | Wildnis + Feinschliff nach Sichtprüfung aller Vorlagen | 0.47.0 | |
 
