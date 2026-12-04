@@ -119,6 +119,10 @@ export function ActionPanel({ combat, ents, coverFor }: { combat: Combat; ents: 
               key={a.id}
               role="option"
               aria-selected={a.id === action?.id}
+              data-rule={a.ruleId ?? undefined}
+              data-rule-full={a.ruleId ? '' : undefined}
+              data-rule-hint={a.ruleId ? 'Klicken wählt die Aktion' : undefined}
+              title={!a.ruleId ? (a.description ?? undefined) : undefined}
               onClick={() =>
                 setAction(
                   a.id,

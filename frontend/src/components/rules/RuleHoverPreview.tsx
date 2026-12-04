@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { renderMarkdown } from '@/rules/markdown'
 import { otherLang } from '@/rules/rulebook'
 import { getRulebooks } from '@/rules/useRulebooks'
 import { useRules } from '@/stores/rules'
@@ -12,7 +13,7 @@ const DELAY = 350
  */
 export function RuleHoverPreview() {
   const lang = useRules((s) => s.lang)
-  const [state, setState] = useState<{ id: string; rect: DOMRect } | null>(null)
+  const [state, setState] = useState<{ id: string; rect: DOMRect; full: boolean; hint: string | null } | null>(null)
 
   useEffect(() => {
     let timer: number | undefined
@@ -25,7 +26,7 @@ export function RuleHoverPreview() {
       if (!el) return setState(null)
       timer = window.setTimeout(() => {
         const id = el.getAttribute('data-rule')
-        if (id) setState({ id, rect: el.getBoundingClientRect() })
+        if (id) setState({ id, rect: el.getBoundingClientRect(), full: el.hasAttribute('data-rule-full'), hint: el.getAttribute('data-rule-hint') })
       }, DELAY)
     }
     const hide = () => {
@@ -51,8 +52,11 @@ export function RuleHoverPreview() {
   const rule = books[lang].rules.get(state.id) ?? books[otherLang(lang)].rules.get(state.id)
   if (!rule) return null
 
-  const width = 320
-  const below = state.rect.bottom + 6 + 220 < window.innerHeight
+  // Volle Ansicht (Aktionsfeld): Werte wie Reichweite/Dauer und die ganze Kurzfassung
+  const full = state.full
+  const width = full ? 380 : 320
+  const below = state.rect.bottom + 6 + (full ? 360 : 220) < window.innerHeight
+  const mechanics = full ? (rule.mechanik ?? []).filter((m) => !/^(grad|level|klassen|classes)$/i.test(m.betrifft)) : []
   return (
     <div
       role="tooltip"
@@ -67,14 +71,28 @@ export function RuleHoverPreview() {
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{rule.titel}</span>
         <RuleCategoryPill rule={rule} lang={lang} compact />
       </div>
-      <ul className="list-disc space-y-0.5 pl-4">
-        {rule.kurzfassung.slice(0, 3).map((line, i) => (
-          <li key={i} className="line-clamp-3">
-            {line}
-          </li>
-        ))}
-      </ul>
-      <div className="text-[10px] text-muted">Klicken öffnet die Regel</div>
+      {mechanics.length > 0 && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5" data-testid="rule-hover-mechanics">
+          {mechanics.map((m) => (
+            <div key={m.betrifft} className="contents">
+              <dt className="text-muted">{m.betrifft}</dt>
+              <dd>{m.effekt}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {full && rule.details ? (
+        <div className="rule-details max-h-[45vh] overflow-hidden" data-testid="rule-hover-details" dangerouslySetInnerHTML={{ __html: renderMarkdown(rule.details) }} />
+      ) : (
+        <ul className="list-disc space-y-0.5 pl-4">
+          {rule.kurzfassung.slice(0, 3).map((line, i) => (
+            <li key={i} className="line-clamp-3">
+              {line}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="text-[10px] text-muted">{state.hint ?? 'Klicken öffnet die Regel'}</div>
     </div>
   )
 }

@@ -1,8 +1,7 @@
-import DOMPurify from 'dompurify'
-import { marked } from 'marked'
 import { ChevronDown, ChevronRight, Home } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { abilityMod, CATEGORY_LABEL, DATA_LABEL, UI } from '@/rules/labels'
+import { renderMarkdown } from '@/rules/markdown'
 import { otherLang, type Rulebooks } from '@/rules/rulebook'
 import type { Lang, Rule } from '@/rules/types'
 import { cn } from '@/lib/utils'
@@ -21,10 +20,6 @@ const HIDDEN_DATA = new Set([
   'stufe',
   'art',
 ])
-
-function renderMarkdown(md: string): string {
-  return DOMPurify.sanitize(marked.parse(md, { async: false }))
-}
 
 function formatValue(v: unknown): string {
   if (Array.isArray(v)) return v.join(', ')
