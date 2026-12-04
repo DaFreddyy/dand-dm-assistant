@@ -662,6 +662,15 @@ class MapFields(BaseModel):
     scale_note: str | None = None
     dm_notes: str | None = None
     fog_enabled: bool = True
+    vision_auto: bool = False
+
+
+class RevealCells(BaseModel):
+    """Felder einer gebauten Karte aufdecken (Sichtlinien), als Rechtecke gespeichert."""
+
+    cols: int = Field(ge=1, le=500)
+    rows: int = Field(ge=1, le=500)
+    cells: list[tuple[int, int]] = Field(max_length=250_000)
 
 
 class MapCreate(MapFields):
@@ -676,6 +685,7 @@ class MapUpdate(MapFields):
     grid_offset_y: int | None = None  # type: ignore[assignment]
     show_grid: bool | None = None  # type: ignore[assignment]
     fog_enabled: bool | None = None  # type: ignore[assignment]
+    vision_auto: bool | None = None  # type: ignore[assignment]
 
 
 class MapOut(MapFields, _Meta):

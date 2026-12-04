@@ -263,3 +263,43 @@ def test_stamp_validation(client, campaign):
     bad["data"]["terrain"] = [0]
     assert client.post("/api/map-stamps", json=bad).status_code == 422
     assert client.post("/api/map-stamps", json=_stamp("X", 9999)).status_code == 404
+
+
+def test_reveal_cells_merges_and_skips_visible(client, campaign):
+    from app.services.fog import merge_cells
+
+    # Rechteck 3×2 + Einzelfeld → zwei Rechtecke
+    cells = {(c, r) for c in range(1, 4) for r in range(0, 2)} | {(5, 3)}
+    assert sorted(merge_cells(cells)) == [(1, 0, 3, 1), (5, 3, 5, 3)]
+    # L-Form: unterschiedliche Läufe werden nicht vermischt, alles abgedeckt
+    l_form = {(0, 0), (0, 1), (1, 1)}
+    covered = {
+        (c, r)
+        for c0, r0, c1, r1 in merge_cells(l_form)
+        for c in range(c0, c1 + 1)
+        for r in range(r0, r1 + 1)
+    }
+    assert covered == l_form
+
+    m = build(client, campaign["id"], fill="stone_floor")
+    client.patch(f"/api/maps/{m['id']}", json={"fog_enabled": True, "vision_auto": True})
+    out = client.post(
+        f"/api/maps/{m['id']}/reveals/cells",
+        json={
+            "cols": 6,
+            "rows": 4,
+            "cells": [[1, 0], [2, 0], [3, 0], [1, 1], [2, 1], [3, 1], [9, 9]],
+        },
+    )
+    assert out.status_code == 201, out.text
+    assert len(out.json()) == 1
+    r = out.json()[0]
+    assert (r["x1"], r["y1"], r["x2"], r["y2"]) == (1 / 6, 0, 4 / 6, 0.5)
+    # schon sichtbar → nichts Neues
+    again = client.post(
+        f"/api/maps/{m['id']}/reveals/cells", json={"cols": 6, "rows": 4, "cells": [[2, 1]]}
+    )
+    assert again.json() == []
+    got = client.get(f"/api/maps/{m['id']}").json()
+    assert got["vision_auto"] is True
+    assert len(got["reveals"]) == 1

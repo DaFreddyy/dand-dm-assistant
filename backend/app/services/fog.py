@@ -66,3 +66,34 @@ def player_image(settings: Settings, game_map: GameMap) -> Path:
 
     img.save(target, "WEBP", quality=85)
     return target
+
+
+def merge_cells(cells: set[tuple[int, int]]) -> list[tuple[int, int, int, int]]:
+    """Felder zu Rechtecken (c0, r0, c1, r1 inklusive): erst Läufe je Zeile, dann gleiche Läufe
+    in den folgenden Zeilen anhängen. Genügt für Sichtbereiche (wenige hundert Rechtecke)."""
+    runs: dict[int, list[tuple[int, int]]] = {}
+    for r in sorted({r for _, r in cells}):
+        cs = sorted(c for c, rr in cells if rr == r)
+        row_runs: list[tuple[int, int]] = []
+        for c in cs:
+            if row_runs and row_runs[-1][1] == c - 1:
+                row_runs[-1] = (row_runs[-1][0], c)
+            else:
+                row_runs.append((c, c))
+        runs[r] = row_runs
+    rects: list[tuple[int, int, int, int]] = []
+    open_rects: dict[tuple[int, int], int] = {}  # Lauf → Startzeile, solange er weitergeht
+    last_row = None
+    for r in sorted(runs):
+        current = set(runs[r])
+        continues = last_row is not None and r == last_row + 1
+        for span, start in list(open_rects.items()):
+            if not continues or span not in current:
+                rects.append((span[0], start, span[1], last_row))
+                del open_rects[span]
+        for span in current:
+            open_rects.setdefault(span, r)
+        last_row = r
+    for span, start in open_rects.items():
+        rects.append((span[0], start, span[1], last_row))
+    return rects

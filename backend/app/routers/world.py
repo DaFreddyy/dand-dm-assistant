@@ -30,12 +30,15 @@ from app.schemas import (
     MapOut,
     MapPinIO,
     MapUpdate,
+    RevealCells,
     RevealIO,
     StampIn,
     StampOut,
     StampUpdate,
 )
 from app.services import crud, map_layout
+from app.services import fog as fog_svc
+from app.services.fog import is_visible
 
 router = APIRouter(tags=["world"])
 UNPROCESSABLE = status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -419,6 +422,32 @@ def add_reveal(map_id: int, body: RevealIO, session: Session = Depends(get_sessi
     session.add(reveal)
     session.commit()
     return reveal
+
+
+@router.post("/api/maps/{map_id}/reveals/cells", response_model=list[RevealIO], status_code=201)
+def reveal_cells(
+    map_id: int, body: RevealCells, session: Session = Depends(get_session)
+) -> list[MapReveal]:
+    """Felder aufdecken (Sichtlinien der SC). Schon sichtbare Felder werden übersprungen,
+    der Rest wird zu möglichst wenigen Rechtecken zusammengefasst."""
+    game_map = crud.get_or_404(session, GameMap, map_id)
+    cols, rows = body.cols, body.rows
+    todo = {
+        (c, r)
+        for c, r in body.cells
+        if 0 <= c < cols
+        and 0 <= r < rows
+        and not is_visible(game_map, (c + 0.5) / cols, (r + 0.5) / rows)
+    }
+    created: list[MapReveal] = []
+    for c0, r0, c1, r1 in fog_svc.merge_cells(todo):
+        reveal = MapReveal(
+            map_id=map_id, x1=c0 / cols, y1=r0 / rows, x2=(c1 + 1) / cols, y2=(r1 + 1) / rows
+        )
+        session.add(reveal)
+        created.append(reveal)
+    session.commit()
+    return created
 
 
 @router.delete("/api/reveals/{reveal_id}", status_code=status.HTTP_204_NO_CONTENT)

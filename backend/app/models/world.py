@@ -78,6 +78,8 @@ class GameMap(TimestampMixin, Base):
     scale_note: Mapped[str | None] = mapped_column(String(100))
     dm_notes: Mapped[str | None] = mapped_column(Text)
     fog_enabled: Mapped[bool] = mapped_column(default=True)  # Spieler sehen nur Aufgedecktes
+    # Gebaute Karten: was die SC sehen (Wände, Türen, Hindernisse), automatisch aufdecken
+    vision_auto: Mapped[bool] = mapped_column(default=False, server_default="0")
 
     pins: Mapped[list["MapPin"]] = relationship(
         cascade="all, delete-orphan",
