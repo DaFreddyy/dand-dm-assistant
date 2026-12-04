@@ -345,3 +345,16 @@ def test_concentration_effect_expiring_ends_target_effects(client, table):
     assert got[caster]["conditions"] == []
     assert got[target]["conditions"] == []
     assert ids  # Namen bleiben unverändert
+
+
+def test_carried_light_and_darkvision(client, table):
+    combat = start(client, table)
+    c = combat["combatants"][0]
+    r = client.patch(f"/api/combatants/{c['id']}", json={"light_m": 6, "darkvision_m": 18})
+    assert r.status_code == 200, r.text
+    got = next(x for x in r.json()["combatants"] if x["id"] == c["id"])
+    assert (got["light_m"], got["darkvision_m"]) == (6, 18)
+    r = client.patch(f"/api/combatants/{c['id']}", json={"light_m": None})
+    got = next(x for x in r.json()["combatants"] if x["id"] == c["id"])
+    assert got["light_m"] is None
+    assert client.patch(f"/api/combatants/{c['id']}", json={"light_m": 100}).status_code == 422

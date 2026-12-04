@@ -3,32 +3,51 @@ import type { Combat } from '@/api/combat'
 import type { Layout } from '@/api/mapkit'
 import { type GameMap, useMapEditing } from '@/api/world'
 import { squares } from '@/lib/battle'
-import { cellRevealed, visibleCells } from '@/lib/mapkit/vision'
+import { useCombatEntities } from '@/components/combat/useCombatEntities'
+import { speciesDarkvision } from '@/lib/mapkit/darkvision'
+import { cellRevealed, lightLevels, lightSources, visibleCells } from '@/lib/mapkit/vision'
 
 /**
  * Sichtlinien (Kartenbau Phase D): Ist „Sicht der SC“ an, deckt die App auf gebauten Karten mit
  * Nebel alles auf, was die platzierten SC sehen – nach jeder Bewegung und wenn Türen auf- oder
  * zugehen. Aufgedecktes bleibt aufgedeckt (erkundet); der Server filtert die Spieleransicht.
+ * Ist die Karte dämmrig oder dunkel, zählen Lichtquellen (Gegenstände, getragenes Licht) und die
+ * Dunkelsicht der SC (eigener Wert oder aus der Spezies).
  */
 export function useAutoVision(map: GameMap | undefined, layout: Layout | undefined, combat: Combat) {
   const editing = useMapEditing(map?.id ?? 0)
   const active = !!map && !!layout && map.fog_enabled && map.vision_auto
   // nur bei Änderungen von SC-Positionen, Layout (z. B. Tür geöffnet) oder Aufgedecktem neu rechnen
+  const ents = useCombatEntities(combat.campaign_id)
   const viewers = useMemo(
     () =>
       combat.combatants
         .filter((c) => c.kind === 'pc' && c.col !== null && c.row !== null)
-        .map((c) => ({ col: c.col!, row: c.row!, size: squares(c.size) })),
+        .map((c) => ({
+          col: c.col!,
+          row: c.row!,
+          size: squares(c.size),
+          darkvision: (c.darkvision_m ?? speciesDarkvision(c.pc_id ? ents.pcs.get(c.pc_id)?.species : null)) / 1.5,
+        })),
+    [combat.combatants, ents],
+  )
+  // getragenes Licht aller Teilnehmer (auch NPC-Fackeln erhellen den Raum)
+  const carried = useMemo(
+    () =>
+      combat.combatants
+        .filter((c) => c.light_m && c.col !== null && c.row !== null)
+        .map((c) => ({ col: c.col!, row: c.row!, size: squares(c.size), bright: c.light_m! / 1.5 })),
     [combat.combatants],
   )
-  const viewerKey = viewers.map((v) => `${v.col},${v.row},${v.size}`).join(';')
+  const viewerKey = [...viewers.map((v) => `${v.col},${v.row},${v.size},${v.darkvision}`), ...carried.map((l) => `L${l.col},${l.row},${l.bright}`)].join(';')
   const revealCount = map?.reveals?.length ?? 0
   const pending = useRef(false)
   const mutate = editing.revealCells.mutate
   useEffect(() => {
     if (!active || !viewers.length || pending.current) return
     const timer = window.setTimeout(() => {
-      const seen = visibleCells(layout!, viewers)
+      const dark = (layout!.data.ambient ?? 'bright') !== 'bright'
+      const seen = visibleCells(layout!, viewers, Infinity, dark ? lightLevels(layout!, lightSources(layout!, carried)) : undefined)
       const cells: [number, number][] = []
       for (const i of seen) {
         const c = i % layout!.cols

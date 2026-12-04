@@ -82,6 +82,10 @@ class Combatant(TimestampMixin, Base):
     resources_used: Mapped[dict[str, int] | None] = mapped_column(JSON)
     # Zustände/Effekte mit Dauer (Liste von EffectIO): laufen beim Zugwechsel ab
     effects: Mapped[list[dict] | None] = mapped_column(JSON)
+    # Licht und Sicht (gebaute Karten): getragenes Licht (heller Radius in m, dämmrig noch einmal so
+    # weit) und Dunkelsicht in m (None = automatisch aus der Spezies des SC)
+    light_m: Mapped[float | None] = mapped_column(Float)
+    darkvision_m: Mapped[float | None] = mapped_column(Float)
 
     pc: Mapped[PC | None] = relationship(lazy="selectin")
     npc: Mapped[NPC | None] = relationship(lazy="selectin")

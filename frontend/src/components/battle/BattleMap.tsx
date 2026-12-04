@@ -1,4 +1,4 @@
-import { CloudSun, Crosshair, Flame, Swords, Grid3x3, Maximize, Minus, Mountain, Plus, Ruler, Undo2 } from 'lucide-react'
+import { CloudSun, Crosshair, Flame, Swords, Grid3x3, Maximize, Minus, Mountain, Plus, Ruler, Sun, Undo2 } from 'lucide-react'
 import { type DragEvent, type PointerEvent, type ReactNode, type WheelEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { mediaUrl } from '@/api/client'
 import type { Combat, CombatArea, CombatAreaIn, Combatant } from '@/api/combat'
@@ -8,7 +8,7 @@ import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
 import { addObject, addWall, edgeAt, eraseAt, paintCells, setWallKind, snapLine, wallMap } from '@/lib/mapkit/edit'
 import { DEFAULT_TERRAIN_DRAFT, DOOR_TOAST, type TerrainDraft, toggledDoor } from '@/lib/mapkit/quick'
 import { COVER_LABEL, coverBetween, findPath, footprintCost, moveRules } from '@/lib/mapkit/rules'
-import { effectReach } from '@/lib/mapkit/vision'
+import { effectReach, lightLevels, lightSources } from '@/lib/mapkit/vision'
 import { OBJECT_BY_ID } from '@/lib/mapkit/catalog'
 import { TerrainTools } from './TerrainTools'
 import { Button, Kbd } from '@/components/ui'
@@ -55,6 +55,33 @@ type Pan = { pointerId: number; startX: number; startY: number; view: View }
 type Measure = { from: Cell; to: Cell; pointerId: number }
 type KeyMove = { id: number; start: Cell }
 type Tool = 'select' | 'ruler' | 'area' | 'reveal' | 'terrain'
+
+const AMBIENT_LABEL = { bright: 'hell', dim: 'dämmrig', dark: 'dunkel' } as const
+
+/** Schatten für dämmrige (leicht) und dunkle Felder (kräftig) – zeilenweise zu Streifen zusammengefasst */
+function LightShade({ levels, cols, cell, offsetX, offsetY }: { levels: Uint8Array; cols: number; cell: number; offsetX: number; offsetY: number }) {
+  const paths = useMemo(() => {
+    const out: [string, string] = ['', '']
+    const rows = levels.length / cols
+    for (let r = 0; r < rows; r++) {
+      let c = 0
+      while (c < cols) {
+        const l = levels[r * cols + c]
+        let end = c + 1
+        while (end < cols && levels[r * cols + end] === l) end++
+        if (l < 2) out[l] += `M${offsetX + c * cell} ${offsetY + r * cell}h${(end - c) * cell}v${cell}h${-(end - c) * cell}z`
+        c = end
+      }
+    }
+    return out
+  }, [levels, cols, cell, offsetX, offsetY])
+  return (
+    <g pointerEvents="none" data-testid="light-shade">
+      {paths[0] && <path d={paths[0]} fill="rgb(5,5,15)" opacity={0.6} />}
+      {paths[1] && <path d={paths[1]} fill="rgb(5,5,15)" opacity={0.3} />}
+    </g>
+  )
+}
 type HistoryEntry = { id: number; from: Cell | null } | { layout: Layout }
 type Point = { x: number; y: number }
 type TerrainGesture = { kind: 'paint'; pointerId: number } | { kind: 'wall'; pointerId: number; from: Point; to: Point }
@@ -144,6 +171,16 @@ export function BattleMap({
   const toggleTarget = useActionDraft((s) => s.toggleTarget)
   const setActionTargets = useActionDraft((s) => s.setTargets)
   const [areaForAction, setAreaForAction] = useState(false)
+  // Licht (gebaute Karte, dämmrig/dunkel): Lichtquellen der Karte und getragenes Licht
+  const lightKey = tokens.filter((t) => t.light_m && t.col !== null).map((t) => `${t.col},${t.row},${t.size},${t.light_m}`).join(';')
+  const lighting = useMemo(() => {
+    if (!layout || (layout.data.ambient ?? 'bright') === 'bright') return null
+    const carried = tokens
+      .filter((t) => t.light_m && t.col !== null && t.row !== null)
+      .map((t) => ({ col: t.col!, row: t.row!, size: squares(t.size), bright: t.light_m! / 1.5 }))
+    return lightLevels(layout, lightSources(layout, carried))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout, lightKey])
   /** Mausposition (Rastereinheiten) beim Platzieren eines Bereichs – Vorschau folgt der Maus */
   const [areaHover, setAreaHover] = useState<Point | null>(null)
   const actionActor = actionDraft ? (tokens.find((t) => t.id === actionDraft.actorId && t.col !== null && t.row !== null) ?? null) : null
@@ -664,6 +701,25 @@ export function BattleMap({
             <Mountain className="size-4" /> Gelände <Kbd>G</Kbd>
           </Button>
         )}
+        {canEditLayout && layout && (
+          <label className="flex items-center gap-1 text-xs text-muted" title="Umgebungslicht (Regeln 2024). Lichtquellen und Dunkelsicht zählen für „Sicht der SC“.">
+            <Sun className="size-4" />
+            <select
+              aria-label="Umgebungslicht"
+              value={layout.data.ambient ?? 'bright'}
+              onChange={(e) =>
+                changeLayout({ ...layout, data: { ...layout.data, ambient: e.target.value as 'bright' | 'dim' | 'dark' } }, `Licht: ${AMBIENT_LABEL[e.target.value as 'bright']}`)
+              }
+              className="h-8 rounded-md border border-border bg-panel px-1 text-xs text-fg"
+            >
+              {(['bright', 'dim', 'dark'] as const).map((a) => (
+                <option key={a} value={a}>
+                  {AMBIENT_LABEL[a]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <Button size="sm" variant={showGrid ? 'primary' : 'secondary'} onClick={() => setShowGrid((g) => !g)} aria-pressed={showGrid} title="Raster ein/aus">
           <Grid3x3 className="size-4" /> Raster
         </Button>
@@ -771,6 +827,7 @@ export function BattleMap({
               <rect width={width} height={height} fill="rgb(20,18,16)" />
             )}
             {layout && <LayoutLayer layout={layout} cell={grid.size} offsetX={grid.offsetX} offsetY={grid.offsetY} dm />}
+            {lighting && <LightShade levels={lighting} cols={layout!.cols} cell={grid.size} offsetX={grid.offsetX} offsetY={grid.offsetY} />}
             {showGrid && (
               <rect x={grid.offsetX} y={grid.offsetY} width={gridW} height={gridH} fill="url(#battle-grid)" stroke="rgba(255,255,255,0.35)" strokeWidth={Math.max(1, grid.size / 40)} pointerEvents="none" />
             )}

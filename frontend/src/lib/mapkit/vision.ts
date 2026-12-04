@@ -6,7 +6,8 @@
  * Sicht blockieren: Wände, geschlossene/verschlossene/Geheimtüren, Vorhänge (offene Türen, Fenster
  * und Fallgitter nicht), Gelände wie massiver Fels und Gegenstände mit `blocksSight` (Bäume,
  * große Felsen, Säulen, Zelte). Blockierende Felder selbst sind sichtbar – man sieht die Wand.
- * Licht und Dunkelsicht berücksichtigt die App nicht; optional begrenzt `range` die Sichtweite.
+ * Optional begrenzt `range` die Sichtweite. Mit `light` (siehe `lightLevels`) sieht ein Betrachter
+ * dunkle Felder nur in Reichweite seiner Dunkelsicht (Regeln 2024: hell, dämmrig, dunkel).
  */
 import type { Layout } from '@/api/mapkit'
 import { OBJECT_BY_ID, TERRAIN_BY_ID } from './catalog'
@@ -14,7 +15,13 @@ import { OBJECT_BY_ID, TERRAIN_BY_ID } from './catalog'
 const SIGHT_WALLS = new Set(['wall', 'door', 'door_locked', 'secret_door', 'curtain'])
 
 type Seg = { x1: number; y1: number; x2: number; y2: number }
-export type Viewer = { col: number; row: number; size: number }
+export type Viewer = {
+  col: number
+  row: number
+  size: number
+  /** Dunkelsicht in Feldern (Kante zu Kante); 0/fehlt = keine */
+  darkvision?: number
+}
 
 /** Schneiden oder berühren sich zwei Strecken? (Berühren zählt – Strahlen schlüpfen nicht durch Wandecken.) */
 function touches(a: Seg, b: Seg): boolean {
@@ -46,7 +53,7 @@ export function opaqueCells(layout: Layout): Uint8Array {
  * Sichtbare Felder (Index `row * cols + col`) für alle Betrachter zusammen.
  * `range` in Feldern (Kante zu Kante gemessen wie Bewegung); Standard: unbegrenzt.
  */
-export function visibleCells(layout: Layout, viewers: Viewer[], range = Infinity): Set<number> {
+export function visibleCells(layout: Layout, viewers: Viewer[], range = Infinity, light?: Uint8Array): Set<number> {
   const { cols, rows } = layout
   const walls: Seg[] = (layout.data.walls ?? []).filter((w) => SIGHT_WALLS.has(w.kind ?? 'wall'))
   const opaque = opaqueCells(layout)
@@ -90,6 +97,8 @@ export function visibleCells(layout: Layout, viewers: Viewer[], range = Infinity
         }
         const gap = Math.max(Math.max(0, v.col - c, c - (v.col + v.size - 1)), Math.max(0, v.row - r, r - (v.row + v.size - 1)))
         if (gap > range) continue
+        // im Dunkeln nur mit Dunkelsicht
+        if (light && !light[i] && gap > (v.darkvision ?? 0)) continue
         const points: [number, number][] = [
           [c + 0.5, r + 0.5],
           [c + e, r + e],
@@ -179,4 +188,33 @@ export function effectReach(layout: Layout, ox: number, oy: number): (col: numbe
     cache.set(i, ok)
     return ok
   }
+}
+
+/** Lichtquelle: Fläche in Feldern, heller Radius in Feldern (dämmrig noch einmal so weit). */
+export type LightSource = { col: number; row: number; size: number; bright: number }
+
+/** Lichtquellen der Karte: Gegenstände mit Licht (Katalog oder eigener Wert) plus getragenes Licht. */
+export function lightSources(layout: Layout, carried: LightSource[] = []): LightSource[] {
+  const out: LightSource[] = []
+  for (const o of layout.data.objects ?? []) {
+    const meters = o.light_m ?? OBJECT_BY_ID.get(o.type)?.light ?? 0
+    if (meters > 0) out.push({ col: Math.floor(o.col), row: Math.floor(o.row), size: Math.max(1, Math.round(Math.max(o.w ?? 1, o.h ?? 1))), bright: meters / 1.5 })
+  }
+  return [...out, ...carried.filter((c) => c.bright > 0)]
+}
+
+/**
+ * Helligkeit je Feld: 2 = hell, 1 = dämmrig, 0 = dunkel. Grundlage ist das Umgebungslicht der Karte;
+ * Lichtquellen erhellen, was sie „sehen“ (Wände und undurchsichtige Felder werfen Schatten).
+ */
+export function lightLevels(layout: Layout, sources: LightSource[]): Uint8Array {
+  const ambient = layout.data.ambient ?? 'bright'
+  const out = new Uint8Array(layout.cols * layout.rows).fill(ambient === 'bright' ? 2 : ambient === 'dim' ? 1 : 0)
+  if (ambient === 'bright') return out
+  for (const s of sources) {
+    const viewer = { col: s.col, row: s.row, size: s.size }
+    for (const i of visibleCells(layout, [viewer], Math.floor(s.bright * 2 + 1e-6))) out[i] = Math.max(out[i], 1)
+    for (const i of visibleCells(layout, [viewer], Math.floor(s.bright + 1e-6))) out[i] = 2
+  }
+  return out
 }

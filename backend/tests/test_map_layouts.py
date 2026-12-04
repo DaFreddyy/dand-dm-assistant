@@ -303,3 +303,19 @@ def test_reveal_cells_merges_and_skips_visible(client, campaign):
     got = client.get(f"/api/maps/{m['id']}").json()
     assert got["vision_auto"] is True
     assert len(got["reveals"]) == 1
+
+
+def test_layout_light_ambient_and_object_light(client, campaign):
+    m = build(client, campaign["id"])
+    assert layout(client, m["id"])["data"]["ambient"] == "bright"
+    data = {
+        "ambient": "dark",
+        "objects": [{"id": "o1", "type": "campfire", "col": 2, "row": 1, "light_m": 9}],
+    }
+    r = save(client, m["id"], {"cols": 6, "rows": 4, "data": data, "revision": 1})
+    assert r.status_code == 200, r.text
+    lay = layout(client, m["id"])["data"]
+    assert lay["ambient"] == "dark"
+    assert lay["objects"][0]["light_m"] == 9
+    bad = {"cols": 6, "rows": 4, "data": {"ambient": "twilight"}, "revision": 2}
+    assert save(client, m["id"], bad).status_code == 422

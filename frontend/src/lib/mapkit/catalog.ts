@@ -96,6 +96,8 @@ export type ObjectDef = Effects & {
   h: number
   /** standardmäßig nur für den DM sichtbar (Falle) */
   hidden?: boolean
+  /** Lichtquelle: heller Radius in m (dämmrig noch einmal so weit) */
+  light?: number
 }
 
 export const OBJECT_CATEGORIES: { value: ObjectCategory; label: string }[] = [
@@ -120,12 +122,12 @@ export const OBJECTS: ObjectDef[] = [
   { id: 'bed', label: 'Bett', category: 'einrichtung', w: 1, h: 2, difficult: true, cover: 'half' },
   { id: 'shelf', label: 'Regal', category: 'einrichtung', w: 2, h: 1, blocksMove: true, cover: 'three_quarters' },
   { id: 'counter', label: 'Theke', category: 'einrichtung', w: 3, h: 1, blocksMove: true, cover: 'half' },
-  { id: 'fireplace', label: 'Kamin', category: 'einrichtung', w: 2, h: 1, blocksMove: true, hazard: 'Feuer' },
+  { id: 'fireplace', label: 'Kamin', category: 'einrichtung', w: 2, h: 1, blocksMove: true, hazard: 'Feuer', light: 6 },
   { id: 'barrel', label: 'Fass', category: 'einrichtung', w: 1, h: 1, blocksMove: true, cover: 'half' },
   { id: 'crate', label: 'Kiste', category: 'einrichtung', w: 1, h: 1, blocksMove: true, cover: 'half' },
   { id: 'chest', label: 'Truhe', category: 'einrichtung', w: 1, h: 1, difficult: true },
   { id: 'throne', label: 'Thron', category: 'einrichtung', w: 1, h: 1, blocksMove: true, cover: 'half' },
-  { id: 'candelabra', label: 'Kerzenleuchter', category: 'einrichtung', w: 1, h: 1 },
+  { id: 'candelabra', label: 'Kerzenleuchter', category: 'einrichtung', w: 1, h: 1, light: 1.5 },
   { id: 'pillar', label: 'Säule', category: 'dungeon', w: 1, h: 1, blocksMove: true, cover: 'three_quarters', blocksSight: true },
   { id: 'statue', label: 'Statue', category: 'dungeon', w: 1, h: 1, blocksMove: true, cover: 'three_quarters' },
   { id: 'altar', label: 'Altar', category: 'dungeon', w: 2, h: 1, blocksMove: true, cover: 'half' },
@@ -139,7 +141,7 @@ export const OBJECTS: ObjectDef[] = [
   { id: 'ladder', label: 'Leiter', category: 'dungeon', w: 1, h: 1 },
   { id: 'trapdoor', label: 'Falltür', category: 'dungeon', w: 1, h: 1 },
   { id: 'trap', label: 'Falle', category: 'dungeon', w: 1, h: 1, hidden: true, hazard: 'Falle' },
-  { id: 'campfire', label: 'Lagerfeuer', category: 'draussen', w: 1, h: 1, hazard: 'Feuer' },
+  { id: 'campfire', label: 'Lagerfeuer', category: 'draussen', w: 1, h: 1, hazard: 'Feuer', light: 6 },
   { id: 'tent', label: 'Zelt', category: 'draussen', w: 2, h: 2, blocksMove: true, blocksSight: true, cover: 'total' },
   { id: 'wagon', label: 'Wagen', category: 'draussen', w: 2, h: 3, blocksMove: true, cover: 'three_quarters' },
   { id: 'well', label: 'Brunnen', category: 'draussen', w: 2, h: 2, blocksMove: true, cover: 'half' },

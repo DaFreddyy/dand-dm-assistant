@@ -89,6 +89,8 @@ def to_out(combat: Combat) -> CombatOut:
                 reaction_used=bool(c.reaction_used),
                 resources_used=dict(c.resources_used or {}),
                 effects=list(c.effects or []),
+                light_m=c.light_m,
+                darkvision_m=c.darkvision_m,
                 player_name=player_name(c),
                 name_visible_to_players=name_visible(c),
             )

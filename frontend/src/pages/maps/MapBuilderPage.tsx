@@ -549,10 +549,10 @@ function SelectedObjects({
   onTypingStart: () => void
   onTypingEnd: () => void
   count: number
-  first: { type: string; hidden?: boolean; label?: string | null }
+  first: { type: string; hidden?: boolean; label?: string | null; light_m?: number | null }
   onRotate: (d: 1 | -1) => void
   onDelete: () => void
-  onChange: (patch: { hidden?: boolean; label?: string | null }) => void
+  onChange: (patch: { hidden?: boolean; label?: string | null; light_m?: number | null }) => void
 }) {
   const def = OBJECT_BY_ID.get(first.type)
   return (
@@ -573,6 +573,22 @@ function SelectedObjects({
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={first.hidden ?? false} onChange={(e) => onChange({ hidden: e.target.checked })} />
         verborgen (nur für mich)
+      </label>
+      <label className="flex items-center gap-2 text-sm" title="Lichtquelle: heller Radius, dämmrig noch einmal so weit (zählt bei dämmriger/dunkler Karte)">
+        Licht
+        <select
+          aria-label="Licht des Gegenstands"
+          value={first.light_m ?? ''}
+          onChange={(e) => onChange({ light_m: e.target.value === '' ? null : Number(e.target.value) })}
+          className="h-8 rounded-md border border-border bg-panel px-1 text-sm"
+        >
+          <option value="">{def?.light ? `Vorgabe (${String(def.light).replace('.', ',')} m)` : 'keins'}</option>
+          {[0, 1.5, 3, 6, 9, 12].map((m) => (
+            <option key={m} value={m}>
+              {m ? `${String(m).replace('.', ',')} m hell` : 'aus'}
+            </option>
+          ))}
+        </select>
       </label>
       {count === 1 && (
         <div>

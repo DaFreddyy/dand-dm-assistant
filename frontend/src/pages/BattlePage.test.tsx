@@ -41,6 +41,8 @@ vi.mock('@/components/battle/BattleMap', () => ({
   BattleMap: ({ tools }: { tools: React.ReactNode }) => <div data-testid="battle-map">{tools}</div>,
 }))
 vi.mock('@/api/entities', () => ({
+  usePcs: () => ({ data: [] }),
+  useNpcs: () => ({ data: [] }),
   useNpc: () => ({ data: { name: 'Goblin', actions: [{ kind: 'attack', name: 'Krummsäbel', to_hit: 4, damage: '1W6+2', save_dc: null, save_ability: null, description: null }] } }),
 }))
 vi.mock('@/components/InitiativeTracker', () => ({
