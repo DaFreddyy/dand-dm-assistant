@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Combat, Combatant } from '@/api/combat'
 import type { GameMap } from '@/api/world'
 import { gridOf } from '@/lib/battle'
+import { useActionDraft } from '@/stores/actionDraft'
 import { BattleMap } from './BattleMap'
 
 // jsdom kennt keine PointerEvents
@@ -19,7 +20,10 @@ beforeAll(() => {
     window.PointerEvent = PE
   }
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  useActionDraft.setState({ draft: null })
+})
 
 const map = {
   id: 3,
@@ -226,5 +230,36 @@ describe('BattleMap', () => {
   it('zeigt „Aufdecken“ nur bei aktivem Nebel', () => {
     setup([])
     expect(screen.queryByRole('button', { name: /Aufdecken/ })).toBeNull()
+  })
+
+  it('laufende Aktion: Klick auf eine Figur schaltet sie als Ziel, Ziehen bewegt weiter', () => {
+    const { svg, onMove } = setup([combatant(1, { col: 1, row: 1 }), combatant(2, { col: 4, row: 1 })])
+    act(() => useActionDraft.setState({ draft: { combatId: 1, actorId: 1, actionId: 'n:0', targetIds: [], area: null } }))
+    expect(screen.getByTestId('action-banner').textContent).toContain('0 gewählt')
+    expect(screen.getByTestId('acting-1')).toBeTruthy()
+    fireEvent.pointerDown(screen.getByTestId('token-2'), { ...at(4, 1), button: 0, pointerId: 3 })
+    fireEvent.pointerUp(svg, { ...at(4, 1), pointerId: 3 })
+    expect(useActionDraft.getState().draft?.targetIds).toEqual([2])
+    expect(screen.getByTestId('target-2')).toBeTruthy()
+    // nochmal klicken = abwählen
+    fireEvent.pointerDown(screen.getByTestId('token-2'), { ...at(4, 1), button: 0, pointerId: 4 })
+    fireEvent.pointerUp(svg, { ...at(4, 1), pointerId: 4 })
+    expect(useActionDraft.getState().draft?.targetIds).toEqual([])
+    // Ziehen bewegt und wählt nicht
+    fireEvent.pointerDown(screen.getByTestId('token-2'), { ...at(4, 1), button: 0, pointerId: 5 })
+    fireEvent.pointerMove(svg, { ...at(6, 1), pointerId: 5 })
+    fireEvent.pointerUp(svg, { ...at(6, 1), pointerId: 5 })
+    expect(onMove).toHaveBeenCalledWith(2, { col: 6, row: 1 })
+    expect(useActionDraft.getState().draft?.targetIds).toEqual([])
+  })
+
+  it('Bereich der Aktion platzieren wählt die Betroffenen als Ziele vor', () => {
+    const { svg, onAreaCreate } = setup([combatant(1, { col: 0, row: 0 }), combatant(2, { col: 6, row: 4 }), combatant(3, { col: 7, row: 5 }), combatant(4, { col: 15, row: 8 })])
+    act(() => useActionDraft.setState({ draft: { combatId: 1, actorId: 1, actionId: 's:fb', targetIds: [], area: { shape: 'sphere', size_m: 3, label: 'Feuerball', color: '#f97316' } } }))
+    fireEvent.click(screen.getByRole('button', { name: /Bereich platzieren \(Kugel 3 m\)/ }))
+    fireEvent.pointerDown(svg, { ...at(7, 5), button: 0, pointerId: 9 })
+    fireEvent.pointerUp(svg, { ...at(7, 5), pointerId: 9 })
+    expect(onAreaCreate).toHaveBeenCalledWith(expect.objectContaining({ shape: 'sphere', size_m: 3, label: 'Feuerball', color: '#f97316' }))
+    expect(useActionDraft.getState().draft?.targetIds.sort()).toEqual([2, 3])
   })
 })

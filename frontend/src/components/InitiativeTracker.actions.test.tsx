@@ -26,7 +26,7 @@ const magierin = {
     ...newSheet({ character_class: 'Magier', level: 5 }),
     abilities: { str: 8, dex: 14, con: 14, int: 18, wis: 12, cha: 10 },
     spells: [
-      { id: 'fb', name: 'Feuerball', level: 3, kind: 'save', save_ability: 'dex', damage: '8W6', damage_type: 'fire', half_on_save: true, prepared: true },
+      { id: 'fb', name: 'Feuerball', level: 3, kind: 'save', save_ability: 'dex', damage: '8W6', damage_type: 'fire', half_on_save: true, prepared: true, range: '45 Meter', area: { shape: 'sphere', size_m: 6 } },
     ],
   },
 }
@@ -62,12 +62,12 @@ const combatants = [
   c(3, { name: 'Höllenhund', npc_id: 4, ac: 15, hp_current: 40, hp_max: 40 }),
 ]
 
-function renderTracker(currentId: number | null = null) {
-  const combat = { id: 1, campaign_id: 1, session_id: null, scene_id: null, map_id: null, status: 'active', round: 1, current_id: currentId, shown_to_players: false, combatants, areas: [] } as Combat
+function renderTracker(currentId: number | null = null, list = combatants, coverFor?: Parameters<typeof InitiativeTracker>[0]['coverFor']) {
+  const combat = { id: 1, campaign_id: 1, session_id: null, scene_id: null, map_id: null, status: 'active', round: 1, current_id: currentId, shown_to_players: false, combatants: list, areas: [] } as Combat
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <InitiativeTracker combat={combat} />
+        <InitiativeTracker combat={combat} coverFor={coverFor} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -142,5 +142,44 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     fireEvent.change(within(panel).getByLabelText('Würfelaugen 1W6 Hieb'), { target: { value: '4' } })
     fireEvent.change(within(panel).getByLabelText('Krit-Würfelaugen 1W6'), { target: { value: '6' } })
     expect(within(panel).getByTestId('total')).toHaveTextContent('−12')
+  })
+
+  it('Kampfkarte: Abstand, Reichweite und Deckung (+2 RK) je Ziel', () => {
+    const placed = [
+      { ...combatants[0], col: 0, row: 0 },
+      { ...combatants[1], col: 1, row: 0 },
+      { ...combatants[2], col: 30, row: 0 },
+    ]
+    renderTracker(1, placed, (_a, t) => (t.id === 2 ? 'half' : 'none'))
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Thalia' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Feuerball/ }))
+    const targets = within(panel).getByRole('group', { name: 'Ziele wählen' })
+    fireEvent.click(within(targets).getByRole('button', { name: 'Goblin' }))
+    fireEvent.click(within(targets).getByRole('button', { name: 'Höllenhund' }))
+    const goblinRow = within(panel).getByTestId('target-2')
+    // Flächenzauber: Deckung zählt vom Ursprung des Bereichs → nicht automatisch, aber von Hand
+    expect(within(goblinRow).getByTestId('needed')).toHaveTextContent('geschafft ab 13')
+    expect(within(goblinRow).getByTestId('distance')).toHaveTextContent('1,5 m')
+    fireEvent.change(within(panel).getByLabelText('Deckung Goblin'), { target: { value: 'half' } })
+    expect(within(goblinRow).getByTestId('needed')).toHaveTextContent('geschafft ab 11')
+    // Feuerball 45 m – der Hund steht genau 45 m entfernt (noch in Reichweite)
+    expect(within(within(panel).getByTestId('target-3')).getByTestId('distance')).toHaveTextContent('45 m')
+    expect(within(within(panel).getByTestId('target-3')).getByTestId('distance')).not.toHaveTextContent('außer Reichweite')
+  })
+
+  it('Kampfkarte: Deckung von der Karte erhöht die RK beim Angriff', () => {
+    const placed = [
+      { ...combatants[0], col: 0, row: 0 },
+      { ...combatants[1], col: 3, row: 0 },
+    ]
+    renderTracker(null, placed, () => 'half')
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Goblin' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Krummsäbel/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Thalia als Ziel wählen' }))
+    // RK 16 + 2 = 18, Bonus +4 → Treffer ab 14
+    expect(within(panel).getByTestId('needed')).toHaveTextContent('Treffer ab 14')
+    expect(within(panel).getByLabelText('Deckung Thalia')).toHaveValue('half')
   })
 })

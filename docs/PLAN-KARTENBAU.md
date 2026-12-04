@@ -226,7 +226,7 @@ Bekannte Lücken, die das Feature schließen muss:
 | **E2 – Aktionen mit Zielauswahl** | Aktion wählen (SC-Bogen bzw. NPC-Stat-Block), Ziele im Tracker/auf der Karte (Bereiche wählen Betroffene vor), Würfelwerte eintragen, Treffer/Rettung/Schaden inkl. Resistenzen, Vorschau, anwenden; NPC-Resistenzen strukturiert | 0.24.0–0.26.0 |
 | **E3 – Ressourcen im Kampf** | Zauberplätze/„x/Tag“ beim Wirken verbrauchen (SC und NPC), Hochstufen, Konzentration setzen | 0.27.0 |
 
-E2 wird in drei Teile zerlegt und einzeln gemergt: E2a Datenbasis/Rechenkern (0.24.0 ✅), E2b Tracker (0.25.0 ✅), E2c Kampfkarte (0.26.0) – Details in `docs/HANDOVER.md`, Abschnitt „Nachtauftrag“.
+E2 wird in drei Teile zerlegt und einzeln gemergt: E2a Datenbasis/Rechenkern (0.24.0 ✅), E2b Tracker (0.25.0 ✅), E2c Kampfkarte (0.26.0 ✅) – Details in `docs/HANDOVER.md`, Abschnitt „Nachtauftrag“.
 
 ## 9. Betroffene Dateien (Überblick)
 
