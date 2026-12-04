@@ -30,6 +30,7 @@ const magierin = {
       { id: 'fb', name: 'Feuerball', level: 3, kind: 'save', save_ability: 'dex', damage: '8W6', damage_type: 'fire', half_on_save: true, prepared: true, range: '45 Meter', area: { shape: 'sphere', size_m: 6 }, rule_id: 'srd521:spell/fireball' },
       { id: 'sg', name: 'Segnen', level: 1, kind: 'utility', concentration: true, prepared: true },
       { id: 'mm', name: 'Magisches Geschoss', level: 1, kind: 'utility', damage: '1W4+1', damage_type: 'force', prepared: true, rule_id: 'srd521:spell/magic-missile' },
+      { id: 'hp', name: 'Person festhalten', level: 2, kind: 'save', save_ability: 'wis', prepared: true, concentration: true, rule_id: 'srd521:spell/hold-person' },
       { id: 'sr', name: 'Sengender Strahl', level: 2, kind: 'attack', damage: '2W6', damage_type: 'fire', prepared: true, rule_id: 'srd521:spell/scorching-ray' },
     ],
   },
@@ -351,5 +352,48 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
     expect(update).toHaveBeenCalledWith({ id: 1, body: { hp_current: 16, hp_temp: 0 } })
     expect(useToasts.getState().toasts[0].message).toBe('Mehrfachangriff: Thalia −14, Goblin 0')
+  })
+
+  it('Zustand aus dem Zauber: bei misslungenem Rettungswurf vorausgewählt, abwählbar, bei Erfolg aus', () => {
+    renderTracker(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Thalia' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Person festhalten/ }))
+    const targets = within(panel).getByRole('group', { name: 'Ziele wählen' })
+    fireEvent.click(within(targets).getByRole('button', { name: 'Goblin' }))
+    fireEvent.click(within(targets).getByRole('button', { name: 'Höllenhund' }))
+    fireEvent.change(within(panel).getByLabelText('W20 Goblin'), { target: { value: '3' } })
+    fireEvent.change(within(panel).getByLabelText('W20 Höllenhund'), { target: { value: '19' } })
+    const gob = within(panel).getByRole('group', { name: 'Zustände für Goblin' })
+    expect(within(gob).getByRole('button', { name: '+Gelähmt' })).toHaveAttribute('aria-pressed', 'true')
+    const hund = within(panel).getByRole('group', { name: 'Zustände für Höllenhund' })
+    expect(within(hund).getByRole('button', { name: 'Gelähmt' })).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
+    expect(update).toHaveBeenCalledWith({ id: 2, body: { conditions: ['srd521:condition/paralyzed'] } })
+    expect(update).not.toHaveBeenCalledWith({ id: 3, body: { conditions: ['srd521:condition/paralyzed'] } })
+    const toast = useToasts.getState().toasts[0]
+    expect(toast.message).toContain('Goblin: Gelähmt')
+    toast.action!.run()
+    expect(update).toHaveBeenCalledWith({ id: 2, body: { conditions: [] } })
+  })
+
+  it('Zustand abwählen und Immunität beachten', () => {
+    const immune = { ...combatants[1] }
+    ;(goblin as { key_bonuses?: string }).key_bonuses = 'Zustandsimmunitäten Gelähmt'
+    renderTracker(1, [combatants[0], immune, combatants[2]])
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Thalia' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Person festhalten/ }))
+    const targets = within(panel).getByRole('group', { name: 'Ziele wählen' })
+    fireEvent.click(within(targets).getByRole('button', { name: 'Goblin' }))
+    fireEvent.click(within(targets).getByRole('button', { name: 'Höllenhund' }))
+    fireEvent.change(within(panel).getByLabelText('W20 Goblin'), { target: { value: '2' } })
+    fireEvent.change(within(panel).getByLabelText('W20 Höllenhund'), { target: { value: '2' } })
+    expect(within(within(panel).getByRole('group', { name: 'Zustände für Goblin' })).getByRole('button', { name: 'Gelähmt (immun)' })).toHaveAttribute('aria-pressed', 'false')
+    const hund = within(panel).getByRole('group', { name: 'Zustände für Höllenhund' })
+    fireEvent.click(within(hund).getByRole('button', { name: '+Gelähmt' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
+    expect(update.mock.calls.some(([c]) => (c.body.conditions ?? []).includes('srd521:condition/paralyzed'))).toBe(false)
+    delete (goblin as { key_bonuses?: string }).key_bonuses
   })
 })

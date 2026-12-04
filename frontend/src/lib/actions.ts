@@ -8,6 +8,7 @@
  */
 import { type DamageType, type Sheet, type SheetSpell, damageLabel, derive, parseDamageType } from '@/lib/character'
 import { ABILITIES, type AbilityKey, modifier } from '@/lib/dnd'
+import { conditionIds, conditionImmunitiesFromBonuses, conditionsInText } from '@/lib/conditions'
 import { critTerms, diceInText, formatExpr, parseDice, type Term } from '@/lib/dice'
 
 // ------------------------------------------------------------------ Aktionen
@@ -42,6 +43,8 @@ export type CombatAction = {
   projectiles?: Projectiles | null
   /** Mehrfachangriff: IDs der Teilaktionen in Reihenfolge (jede Zeile im Aktionsfeld umstellbar) */
   steps?: string[]
+  /** Zustände, die bei Treffer bzw. misslungenem Rettungswurf vorgeschlagen werden (Regel-IDs) */
+  conditions?: string[]
 }
 
 /** Mehrere Geschosse oder Strahlen: Anzahl beim Wirken, +perLevel je höherem Platz; jedes einzeln (Angriff, Schaden). */
@@ -196,6 +199,7 @@ export function actionsFromSheet(sheet: Sheet, level: number, ruleText?: (id: st
         ruleId: s.rule_id ?? null,
         description: s.notes ?? null,
         projectiles: multi ? { count: multi.cantrip ? cantripBeams(level) : multi.count, perLevel: multi.perLevel, noun: multi.noun } : null,
+        conditions: conditionsInText((s.rule_id ? ruleText?.(s.rule_id) : null) ?? s.notes),
       }
     })
   return [...weapons, ...spells]
@@ -340,6 +344,7 @@ function singleNpcActions(actions: NpcActionLike[]): CombatAction[] {
         description: a.description ?? null,
         npcKind: a.kind ?? undefined,
         uses,
+        conditions: conditionsInText(`${a.damage ?? ''}. ${a.description ?? ''}`),
       }
     })
     .filter((a): a is CombatAction => a !== null)
@@ -348,6 +353,8 @@ function singleNpcActions(actions: NpcActionLike[]): CombatAction[] {
 // ------------------------------------------------------------------ Ziele
 
 export type Defense = {
+  /** Regel-IDs der Zustände, gegen die das Ziel immun ist */
+  conditionImmunities?: string[]
   ac: number | null
   saves: Record<AbilityKey, number | null>
   resistances: DamageType[]
@@ -375,6 +382,7 @@ export function pcDefense(pc: PcLike, acOverride?: number | null): Defense {
     resistances: (sheet?.resistances ?? []) as DamageType[],
     immunities: (sheet?.immunities ?? []) as DamageType[],
     vulnerabilities: (sheet?.vulnerabilities ?? []) as DamageType[],
+    conditionImmunities: conditionIds(sheet?.condition_immunities ?? []),
   }
 }
 
@@ -390,6 +398,7 @@ type NpcLike = {
   damage_immunities?: string[] | null
   damage_vulnerabilities?: string[] | null
   template_details?: Record<string, unknown> | null
+  key_bonuses?: string | null
 }
 
 /** Verteidigungswerte eines NPC: Rettungswürfe aus dem erweiterten Stat-Block, sonst Attributmodifikator. */
@@ -404,6 +413,12 @@ export function npcDefense(npc: NpcLike, acOverride?: number | null): Defense {
     resistances: (npc.damage_resistances ?? []) as DamageType[],
     immunities: (npc.damage_immunities ?? []) as DamageType[],
     vulnerabilities: (npc.damage_vulnerabilities ?? []) as DamageType[],
+    conditionImmunities: [
+      ...new Set([
+        ...conditionImmunitiesFromBonuses(npc.key_bonuses),
+        ...conditionIds(String(npc.template_details?.condition_immunities ?? npc.template_details?.conditionImmunities ?? '')),
+      ]),
+    ],
   }
 }
 
