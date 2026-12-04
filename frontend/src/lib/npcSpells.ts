@@ -8,6 +8,7 @@ import type { Rule } from '@/rules/types'
 import { type CombatAction, projectilesOf, upcastDice, upcastFromRule } from './actions'
 import { spellFromRule } from './character'
 import { conditionsInText } from './conditions'
+import { type AbilityKey, modifier } from './dnd'
 
 export type SpellGroup =
   | { kind: 'at_will'; spells: SpellRef[] }
@@ -15,7 +16,41 @@ export type SpellGroup =
   | { kind: 'slots'; level: number; slots: number; spells: SpellRef[] }
 
 export type SpellRef = { name: string; castLevel: number | null }
-export type Spellcasting = { dc: number | null; toHit: number | null; groups: SpellGroup[] }
+export type Spellcasting = {
+  dc: number | null
+  toHit: number | null
+  groups: SpellGroup[]
+  /** Attribut zum Zauberwirken („mit Weisheit als Attribut zum Zauberwirken“) */
+  ability: AbilityKey | null
+}
+
+const ABILITY_WORDS: [RegExp, AbilityKey][] = [
+  [/^(intelligenz|intelligence)/i, 'int'],
+  [/^(weisheit|wisdom)/i, 'wis'],
+  [/^(charisma)/i, 'cha'],
+  [/^(konstitution|constitution)/i, 'con'],
+  [/^(stärke|strength)/i, 'str'],
+  [/^(geschicklichkeit|dexterity)/i, 'dex'],
+]
+
+/**
+ * Zaubermodifikator eines NPC: aus dem Attribut zum Zauberwirken, sonst aus SG − 8 − Übungsbonus (HG),
+ * sonst der höchste Modifikator von INT/WEI/CHA.
+ */
+export function npcSpellMod(
+  casting: Pick<Spellcasting, 'ability' | 'dc'>,
+  scores: Partial<Record<AbilityKey, number | null>>,
+  challenge?: string | null,
+): number {
+  if (casting.ability && scores[casting.ability] != null) return modifier(scores[casting.ability]) ?? 0
+  const cr = challenge ? /^\s*(\d+)(?:\s*\/\s*(\d+))?/.exec(challenge) : null
+  if (casting.dc !== null && cr) {
+    const value = cr[2] ? Number(cr[1]) / Number(cr[2]) : Number(cr[1])
+    const pb = /(?:ÜB|PB)\s*\+\s*(\d+)/.exec(challenge ?? '')
+    return casting.dc - 8 - (pb ? Number(pb[1]) : value < 5 ? 2 : Math.floor((value - 1) / 4) + 2)
+  }
+  return Math.max(0, ...(['int', 'wis', 'cha'] as const).map((k) => modifier(scores[k]) ?? 0))
+}
 
 export const SPELLCASTING_NAME = /^(zauberwirken|spellcasting|angeborenes zauberwirken|innate spellcasting)\b/i
 const NUM: Record<string, number> = { ein: 1, eine: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, one: 1, two: 2, three: 3, four: 4, five: 5 }
@@ -38,7 +73,10 @@ export function parseSpellcasting(text: string | null | undefined): Spellcasting
     else groups.push({ kind: 'at_will', spells })
   }
   if (!groups.length) return null
-  return { dc: dc ? Number(dc[1]) : null, toHit: hit ? Number(hit[1].replace(/[−\s]/g, (c) => (c === '−' ? '-' : ''))) : null, groups }
+  const abilityWord = /mit (\p{L}+) als Attribut zum Zauberwirken|using (\w+) as the spellcasting ability|(?:Attribut zum Zauberwirken|spellcasting ability) (?:ist|is) (\p{L}+)/iu.exec(clean)
+  const word = abilityWord ? (abilityWord[1] ?? abilityWord[2] ?? abilityWord[3]) : null
+  const ability = word ? (ABILITY_WORDS.find(([re]) => re.test(word))?.[1] ?? null) : null
+  return { ability, dc: dc ? Number(dc[1]) : null, toHit: hit ? Number(hit[1].replace(/[−\s]/g, (c) => (c === '−' ? '-' : ''))) : null, groups }
 }
 
 /** „Feuerball (Version des 4. Grades), Unsichtbarkeit“ → Namen mit festem Wirkungsgrad */
@@ -60,6 +98,8 @@ export function spellActions(
   casting: Spellcasting,
   idPrefix: string,
   findSpell: (name: string) => Rule | null | undefined,
+  /** Zaubermodifikator für Heilzauber (Wunden heilen: 2W8 + Mod.) */
+  spellMod = 0,
 ): CombatAction[] {
   const toHit = casting.toHit ?? (casting.dc !== null ? casting.dc - 8 : null)
   const pools = casting.groups.filter((g): g is Extract<SpellGroup, { kind: 'slots' }> => g.kind === 'slots').map((g) => ({ level: g.level, max: g.slots }))
@@ -72,8 +112,10 @@ export function spellActions(
       const castLevel = ref.castLevel ?? (g.kind === 'slots' ? g.level : base)
       const upcast = rule && castLevel > base ? upcastFromRule(rule.details) : null
       const multi = rule ? projectilesOf(rule.titel, rule.details) : null
-      const dice = spell?.damage ? upcastDice(spell.damage, upcast?.perLevel ?? null, castLevel - base) : null
-      const kind = spell ? (spell.kind === 'utility' ? (dice ? 'auto' : 'utility') : (spell.kind ?? 'utility')) : 'utility'
+      const rolled = spell?.damage ? upcastDice(spell.damage, upcast?.perLevel ?? null, castLevel - base) : null
+      const kind = spell ? (spell.kind === 'utility' ? (rolled ? 'auto' : 'utility') : (spell.kind ?? 'utility')) : 'utility'
+      // Heilzauber: Würfel + Zaubermodifikator
+      const dice = rolled && kind === 'heal' && spellMod ? `${rolled}${spellMod > 0 ? '+' : '-'}${Math.abs(spellMod)}` : rolled
       const name = g.kind === 'per_day' ? `${ref.name} (${g.n}/Tag)` : ref.name
       out.push({
         id: `${idPrefix}:${gi}:${si}`,
