@@ -19,17 +19,18 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { type Combat, type Combatant, useCombatActions } from '@/api/combat'
+import { type Combat, type Combatant, type CombatantPatch, useCombatActions } from '@/api/combat'
 import { usePcs, useUpdateNpc } from '@/api/entities'
 import { EnemyPicker } from '@/components/EnemyPicker'
 import { ActionPanel, type CoverFn } from '@/components/combat/ActionPanel'
-import { useCombatEntities } from '@/components/combat/useCombatEntities'
+import { type CombatEntities, defenseFor, useCombatEntities } from '@/components/combat/useCombatEntities'
 import { useActionDraft } from '@/stores/actionDraft'
 import { Portrait } from '@/components/Portrait'
 import { Button, Kbd } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
 import { CONCENTRATION, DEATH_SAVE_RULE, damagePatch, deathSaveResult, deathState, isDying } from '@/lib/combatRules'
-import { applyHp, formatBonus } from '@/lib/dnd'
+import { ABILITIES, type AbilityKey, applyHp, formatBonus } from '@/lib/dnd'
+import { type Effect, untilText } from '@/lib/durations'
 import { cn } from '@/lib/utils'
 import { otherLang } from '@/rules/rulebook'
 import { useRulebooks } from '@/rules/useRulebooks'
@@ -91,7 +92,19 @@ export function InitiativeTracker({
     document.querySelector(`[data-combatant-id="${selectedId}"]`)?.scrollIntoView?.({ block: 'nearest' })
   }, [selectedId])
 
-  useHotkey('alt+arrowright', () => actions.next.mutate(undefined))
+  // Zugwechsel: wer gerade fertig ist, wiederholt Rettungswürfe gegen Effekte („am Ende jedes seiner Züge“)
+  const addSave = useCombatNotices((s) => s.addSave)
+  const nextTurn = () => {
+    const ended = combat.combatants.find((c) => c.id === combat.current_id)
+    const pending = (ended?.effects ?? []).filter((e) => e.save)
+    actions.next.mutate(undefined, {
+      onSuccess: () =>
+        pending.forEach((e) =>
+          addSave({ combatantId: ended!.id, name: ended!.name, effectId: e.id, label: e.label, condition: e.condition ?? null, ability: e.save!.ability, dc: e.save!.dc }),
+        ),
+    })
+  }
+  useHotkey('alt+arrowright', nextTurn)
   useHotkey('alt+arrowleft', () => actions.prev.mutate(undefined))
 
   // Aktion mit Zielauswahl (Alt+A: für den Teilnehmer am Zug öffnen/schließen)
@@ -145,7 +158,7 @@ export function InitiativeTracker({
           <Button size="sm" onClick={() => actions.prev.mutate(undefined)} disabled={!started} title="Vorheriger Zug (Alt+←)">
             <ChevronLeft className="size-4" />
           </Button>
-          <Button size="sm" variant="primary" onClick={() => actions.next.mutate(undefined)} title="Nächster Zug (Alt+→)">
+          <Button size="sm" variant="primary" onClick={nextTurn} title="Nächster Zug (Alt+→)">
             {started ? 'Nächster Zug' : 'Kampf beginnen'} <ChevronRight className="size-4" /> <Kbd>Alt →</Kbd>
           </Button>
           <Button
@@ -207,6 +220,8 @@ export function InitiativeTracker({
         </ul>
       )}
 
+      <SaveNotices combat={combat} ents={ents} onUpdate={(id, body) => actions.update.mutate({ id, body })} />
+
       <ActionPanel combat={combat} ents={ents} coverFor={coverFor} />
 
       <ol className="space-y-1.5">
@@ -215,6 +230,7 @@ export function InitiativeTracker({
             actionState={activeDraft ? (activeDraft.actorId === c.id ? 'actor' : activeDraft.targetIds.includes(c.id) ? 'target' : 'none') : null}
             onAction={() => (activeDraft?.actorId === c.id ? closeAction() : openAction(combat.id, c.id))}
             onToggleTarget={() => toggleTarget(c.id)}
+            nameOf={(id) => combat.combatants.find((x) => x.id === id)?.name ?? '?'}
             key={c.id}
             c={c}
             current={c.id === combat.current_id}
@@ -249,7 +265,10 @@ function CombatantRow({
   actionState = null,
   onAction,
   onToggleTarget,
+  nameOf = () => '?',
 }: {
+  /** Name eines Teilnehmers (für Effekt-Hinweise) */
+  nameOf?: (id: number) => string
   /** Laufende Aktion: handelt dieser Teilnehmer, ist er Ziel, oder keins (null = keine Aktion offen) */
   actionState?: 'actor' | 'target' | 'none' | null
   onAction?: () => void
@@ -352,20 +371,34 @@ function CombatantRow({
         <PlayerNameHint c={c} />
         {(c.conditions ?? []).length > 0 && (
           <div className="mt-0.5 flex flex-wrap gap-1">
-            {(c.conditions ?? []).map((id) => (
-              <span key={id} className="inline-flex items-center rounded border border-dashed border-accent/50 text-[11px]">
+            {(c.conditions ?? []).map((id) => {
+              const effect = (c.effects ?? []).find((e) => e.condition === id)
+              return (
+              <span
+                key={id}
+                className={cn('inline-flex items-center rounded border border-dashed border-accent/50 text-[11px]', effect && 'border-solid')}
+                title={effect ? effectHint(effect, nameOf) : undefined}
+                data-testid={effect ? `effect-${c.id}-${id}` : undefined}
+              >
                 <button data-rule={id} onClick={() => openRule(id)} className="px-1 hover:underline">
                   {title(id)}
+                  {effect && <span className="ml-0.5 text-muted">⏳{effect.until ? ` R${effect.until.round}` : ''}</span>}
                 </button>
                 <button
                   aria-label={`${title(id)} entfernen`}
-                  onClick={() => onChange({ conditions: (c.conditions ?? []).filter((x) => x !== id) })}
+                  onClick={() =>
+                    onChange({
+                      conditions: (c.conditions ?? []).filter((x) => x !== id),
+                      ...(effect ? { effects: (c.effects ?? []).filter((e) => e.condition !== id) } : {}),
+                    })
+                  }
                   className="px-0.5 text-muted hover:text-fg"
                 >
                   <X className="size-3" />
                 </button>
               </span>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
@@ -622,5 +655,69 @@ function Legendary({ c, onChange }: { c: Combatant; onChange: RowChange }) {
         {max - c.legendary_used} von {max} übrig
       </span>
     </div>
+  )
+}
+
+/** Hinweis zu einem Effekt: „Person festhalten · bis Beginn Zug Thalia (R11) · RW WEI SG 15 am Zugende · Konzentration Thalia“ */
+function effectHint(e: Effect, nameOf: (id: number) => string): string {
+  return [
+    e.label,
+    untilText(e.until, nameOf),
+    e.save ? `RW ${ABILITIES.find((a) => a.key === e.save!.ability)?.short ?? e.save.ability} SG ${e.save.dc} am Zugende` : '',
+    e.concentration_of ? `Konzentration ${nameOf(e.concentration_of)}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** Offene Rettungswürfe gegen Effekte (am Ende des Zugs des Betroffenen). */
+function SaveNotices({ combat, ents, onUpdate }: { combat: Combat; ents: CombatEntities; onUpdate: (id: number, body: CombatantPatch) => void }) {
+  const all = useCombatNotices((s) => s.saves)
+  const dismiss = useCombatNotices((s) => s.dismissSave)
+  const title = useRuleTitle()
+  const saves = all.filter((n) => combat.combatants.some((c) => c.id === n.combatantId))
+  if (!saves.length) return null
+  return (
+    <ul className="space-y-1" aria-label="Rettungswürfe am Zugende">
+      {saves.map((n) => {
+        const c = combat.combatants.find((x) => x.id === n.combatantId)!
+        const bonus = defenseFor(c, ents).saves[n.ability as AbilityKey]
+        const short = ABILITIES.find((a) => a.key === n.ability)?.short ?? n.ability
+        return (
+          <li key={n.id} className="flex flex-wrap items-center gap-2 rounded-md border border-sky-500/60 bg-sky-500/10 px-2 py-1 text-xs" data-testid="save-notice">
+            <span>
+              <strong>{n.name}</strong>: {short}-Rettungswurf SG {n.dc} gegen {n.condition ? title(n.condition) : n.label} ({n.label})
+              {bonus !== null && bonus !== undefined && (
+                <>
+                  {' '}
+                  · {formatBonus(bonus)} → <b>geschafft ab {n.dc - bonus}</b>
+                </>
+              )}
+            </span>
+            <span className="ml-auto flex gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  // geschafft: Effekt endet (und sein Zustand, wenn kein anderer Effekt ihn trägt)
+                  const rest = (c.effects ?? []).filter((e) => e.id !== n.effectId)
+                  const keepCond = rest.some((e) => e.condition === n.condition)
+                  onUpdate(c.id, {
+                    effects: rest,
+                    ...(n.condition && !keepCond ? { conditions: (c.conditions ?? []).filter((x) => x !== n.condition) } : {}),
+                  })
+                  dismiss(n.id)
+                }}
+              >
+                geschafft
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => dismiss(n.id)}>
+                misslungen
+              </Button>
+            </span>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

@@ -253,7 +253,13 @@ def update_combatant(
             "legendary_used",
             "reaction_used",
             "resources_used",
+            "effects",
         },
+    )
+    lost_concentration = (
+        "conditions" in values
+        and svc.CONCENTRATION in (c.conditions or [])
+        and svc.CONCENTRATION not in (values["conditions"] or [])
     )
     if "col" in values or "row" in values:
         col, row = values.get("col", c.col), values.get("row", c.row)
@@ -269,7 +275,13 @@ def update_combatant(
         maximum = values.get("hp_max", c.hp_max)
         if maximum is not None:
             values["hp_current"] = min(values["hp_current"], maximum)
+    if "effects" in values and values["effects"] is not None:
+        values["effects"] = [
+            e.model_dump() if hasattr(e, "model_dump") else e for e in values["effects"]
+        ]
     crud.apply(c, values)
+    if lost_concentration:
+        svc.end_concentration(combat, c.id)
     # wieder über 0 TP (Heilung) → Todesrettungswürfe zurücksetzen
     current, _, _ = svc.hp(c)
     if current is not None and current > 0:

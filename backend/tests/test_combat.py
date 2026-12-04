@@ -237,3 +237,111 @@ def test_resources_used_per_combatant_and_not_for_players(client, table):
     client.patch(f"/api/combats/{combat['id']}", json={"shown_to_players": True})
     player = client.get("/api/player/initiative").json()
     assert "resources_used" not in str(player)
+
+
+def test_effects_expire_on_turns_and_concentration(client, table):
+    combat = start(client, table)
+    cid = combat["id"]
+    ids = {c["name"]: c["id"] for c in combat["combatants"]}
+    for name, ini in [("Thalia", 20), ("Goblin 1", 15), ("Brom", 10)]:
+        client.patch(f"/api/combatants/{ids[name]}", json={"initiative": ini})
+    for name in ("Goblin 2", "Goblin 3", "Glasstab"):
+        client.patch(f"/api/combatants/{ids[name]}", json={"initiative": 1})
+    thalia, gob = ids["Thalia"], ids["Goblin 1"]
+    client.post(f"/api/combats/{cid}/next")  # Runde 1: Thalia ist dran
+    client.patch(f"/api/combatants/{thalia}", json={"conditions": [CONC]})
+    para = "srd521:condition/paralyzed"
+    poison = "srd521:condition/poisoned"
+    client.patch(
+        f"/api/combatants/{gob}",
+        json={
+            "conditions": [para, poison],
+            "effects": [
+                # Person festhalten: Konzentration von Thalia, RW am Zugende
+                {
+                    "id": "a",
+                    "label": "Person festhalten",
+                    "condition": para,
+                    "source_id": thalia,
+                    "concentration_of": thalia,
+                    "save": {"ability": "wis", "dc": 15},
+                },
+                # Strahl der Übelkeit: bis zum Ende von Thalias nächstem Zug (Runde 2)
+                {
+                    "id": "b",
+                    "label": "Strahl der Übelkeit",
+                    "condition": poison,
+                    "source_id": thalia,
+                    "until": {"who": thalia, "at": "end", "round": 2},
+                },
+            ],
+        },
+    )
+
+    def goblin():
+        got = client.get(f"/api/campaigns/{table['cid']}/combat").json()
+        return next(c for c in got["combatants"] if c["id"] == gob)
+
+    # Rest von Runde 1 und Thalias Zug in Runde 2: Vergiftet bleibt
+    for _ in range(6):
+        client.post(f"/api/combats/{cid}/next")
+    assert poison in goblin()["conditions"]
+    # Thalias Zug in Runde 2 endet → Vergiftet weg, Gelähmt bleibt
+    client.post(f"/api/combats/{cid}/next")
+    g = goblin()
+    assert g["conditions"] == [para]
+    assert [e["id"] for e in g["effects"]] == ["a"]
+    # Thalia verliert die Konzentration → Gelähmt endet beim Goblin
+    client.patch(f"/api/combatants/{thalia}", json={"conditions": []})
+    g = goblin()
+    assert g["conditions"] == []
+    assert g["effects"] == []
+    # Spieler sehen keine Effekte
+    client.patch(f"/api/combats/{cid}", json={"shown_to_players": True})
+    assert "concentration_of" not in str(client.get("/api/player/initiative").json())
+
+
+CONC = "srd521:rule/concentration"
+
+
+def test_concentration_effect_expiring_ends_target_effects(client, table):
+    combat = start(client, table)
+    cid = combat["id"]
+    ids = {c["name"]: c["id"] for c in combat["combatants"]}
+    for i, c in enumerate(combat["combatants"]):
+        client.patch(f"/api/combatants/{c['id']}", json={"initiative": 20 - i})
+    order = [c["id"] for c in combat["combatants"]]
+    caster, target = order[0], order[1]
+    client.post(f"/api/combats/{cid}/next")  # Runde 1, caster ist dran
+    client.patch(
+        f"/api/combatants/{caster}",
+        json={
+            "conditions": [CONC],
+            "effects": [
+                {
+                    "id": "k",
+                    "label": "Konzentration: Segnen",
+                    "condition": CONC,
+                    "until": {"who": caster, "at": "start", "round": 2},
+                }
+            ],
+        },
+    )
+    blessed = "custom:segen"
+    client.patch(
+        f"/api/combatants/{target}",
+        json={
+            "conditions": [blessed],
+            "effects": [
+                {"id": "s", "label": "Segnen", "condition": blessed, "concentration_of": caster}
+            ],
+        },
+    )
+    for _ in range(len(order)):  # einmal herum → Beginn von casters Zug in Runde 2
+        client.post(f"/api/combats/{cid}/next")
+    got = {
+        c["id"]: c for c in client.get(f"/api/campaigns/{table['cid']}/combat").json()["combatants"]
+    }
+    assert got[caster]["conditions"] == []
+    assert got[target]["conditions"] == []
+    assert ids  # Namen bleiben unverändert

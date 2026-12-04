@@ -2999,6 +2999,11 @@ export interface components {
             resources_used?: {
                 [key: string]: number;
             };
+            /**
+             * Effects
+             * @default []
+             */
+            effects?: components["schemas"]["EffectIO"][];
             /** Player Name */
             player_name: string;
             /** Name Visible To Players */
@@ -3036,6 +3041,8 @@ export interface components {
             legendary_used?: number | null;
             /** Reaction Used */
             reaction_used?: boolean | null;
+            /** Effects */
+            effects?: components["schemas"]["EffectIO"][] | null;
             /** Resources Used */
             resources_used?: {
                 [key: string]: number;
@@ -3046,6 +3053,52 @@ export interface components {
             row?: number | null;
             /** Size */
             size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
+        };
+        /**
+         * EffectIO
+         * @description Zustand oder Effekt mit Dauer an einem Teilnehmer (z. B. Gelähmt durch einen Zauber).
+         */
+        EffectIO: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Condition */
+            condition?: string | null;
+            /** Source Id */
+            source_id?: number | null;
+            until?: components["schemas"]["EffectUntil"] | null;
+            save?: components["schemas"]["EffectSave"] | null;
+            /** Concentration Of */
+            concentration_of?: number | null;
+        };
+        /**
+         * EffectSave
+         * @description Wiederholter Rettungswurf am Ende jedes Zugs des Betroffenen.
+         */
+        EffectSave: {
+            /**
+             * Ability
+             * @enum {string}
+             */
+            ability: "str" | "dex" | "con" | "int" | "wis" | "cha";
+            /** Dc */
+            dc: number;
+        };
+        /**
+         * EffectUntil
+         * @description Ablauf: zu Beginn bzw. am Ende des Zugs von `who` in Runde `round`.
+         */
+        EffectUntil: {
+            /** Who */
+            who: number;
+            /**
+             * At
+             * @enum {string}
+             */
+            at: "start" | "end";
+            /** Round */
+            round: number;
         };
         /** EntityTagsSet */
         EntityTagsSet: {

@@ -80,6 +80,8 @@ class Combatant(TimestampMixin, Base):
     reaction_used: Mapped[bool] = mapped_column(default=False, server_default="0")
     # Verbrauch begrenzter Fähigkeiten in diesem Kampf: Aktionsname → Anzahl („3/Tag“, „Aufladung“)
     resources_used: Mapped[dict[str, int] | None] = mapped_column(JSON)
+    # Zustände/Effekte mit Dauer (Liste von EffectIO): laufen beim Zugwechsel ab
+    effects: Mapped[list[dict] | None] = mapped_column(JSON)
 
     pc: Mapped[PC | None] = relationship(lazy="selectin")
     npc: Mapped[NPC | None] = relationship(lazy="selectin")
