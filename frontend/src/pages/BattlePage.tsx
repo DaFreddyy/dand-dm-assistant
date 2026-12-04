@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { type FloorRef, useMapFloors, useMapLayout } from '@/api/mapkit'
 import { FloorBar } from '@/components/mapkit/FloorBar'
-import { levelLabel } from '@/lib/mapkit/floors'
+import { type LevelExits, levelExits, levelLabel, levelName } from '@/lib/mapkit/floors'
 import { useAutoVision } from '@/hooks/useAutoVision'
 import { useLayoutSaver } from '@/hooks/useLayoutSaver'
-import { Hammer, CloudFog, Dices, Eye, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Hammer, CloudFog, Dices, Eye, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { type Combat, type Combatant, useCombat, useCombatActions } from '@/api/combat'
@@ -65,6 +65,7 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
   // Deckung für das Aktionsfeld (nur gebaute Karten kennen Wände und Hindernisse)
   const hasLayout = !!maps.find((m) => m.id === combat.map_id)?.has_layout
   const { data: floors = [] } = useMapFloors(combat.map_id)
+  const currentFloor = floors.find((f) => f.id === combat.map_id) ?? null
   const { data: battleLayout } = useMapLayout(combat.map_id, hasLayout)
   const coverFor: CoverFn | undefined = battleLayout
     ? (a, t) =>
@@ -179,6 +180,21 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
             onMove={move}
             onSize={(size) => actions.update.mutate({ id: selected.id, body: { size } })}
             onPatch={(body) => actions.update.mutate({ id: selected.id, body })}
+            exits={
+              battleLayout && selected.col !== null && selected.row !== null && (selected.level ?? 0) === (currentFloor?.level ?? 0)
+                ? levelExits(battleLayout, selected.col, selected.row, squares(selected.size))
+                : null
+            }
+            onChangeLevel={(level) => {
+              // Figur wechselt die Ebene; Karte (und Spieleransicht) folgt ihr
+              // nacheinander, damit die Antwort des Kartenwechsels die neue Ebene schon enthält
+              const target = floors.find((f) => f.level === level)
+              actions.update.mutate(
+                { id: selected.id, body: { level } },
+                { onSuccess: () => target && target.id !== combat.map_id && actions.patch.mutate({ map_id: target.id }) },
+              )
+              showToast(`${selected.name}: ${levelName(level)}${target ? ' – Karte zeigt diese Ebene' : ''}`)
+            }}
           />
         )}
         <InitiativeTracker combat={combat} selectedId={selectedId} onSelect={setSelectedId} coverFor={coverFor} />
@@ -325,9 +341,14 @@ function Inspector({
   onSize,
   onPatch,
   floors = [],
+  exits = null,
+  onChangeLevel,
 }: {
   c: Combatant
   floors?: FloorRef[]
+  /** Übergänge an der Position der Figur (nur auf der gezeigten Ebene) */
+  exits?: LevelExits | null
+  onChangeLevel?: (level: number) => void
   onClose: () => void
   onMove: (id: number, cell: Cell | null) => void
   onSize: (size: Size) => void
@@ -378,23 +399,7 @@ function Inspector({
             ))}
           </select>
         </label>
-        {onPatch && floors.length > 1 && (
-          <label className="flex items-center gap-1.5 text-xs text-muted" title="Stockwerk der Figur – z. B. nach Treppe oder Leiter wechseln">
-            Stockwerk
-            <select
-              aria-label="Stockwerk"
-              value={c.level ?? 0}
-              onChange={(e) => onPatch({ level: Number(e.target.value) })}
-              className="h-7 rounded-md border border-border bg-panel px-1 text-xs text-fg"
-            >
-              {floors.map((f) => (
-                <option key={f.id} value={f.level}>
-                  {levelLabel(f.level)} · {f.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        {onChangeLevel && floors.length > 1 && <LevelControl c={c} floors={floors} exits={exits} onChange={onChangeLevel} />}
         {onPatch && (
           <label className="flex items-center gap-1.5 text-xs text-muted" title="Getragenes Licht: heller Radius, dämmrig noch einmal so weit">
             Licht
@@ -460,5 +465,46 @@ function NpcAttacks({ npcId, name }: { npcId: number; name: string }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/**
+ * Stockwerk der Figur: Wechsel nur über einen Übergang (Treppe, Leiter, Falltür, Geheimtür) auf
+ * oder direkt neben der Figur. Nicht platzierte Figuren kommen beim Platzieren auf die gezeigte Ebene.
+ */
+function LevelControl({ c, floors, exits, onChange }: { c: Combatant; floors: FloorRef[]; exits: LevelExits | null; onChange: (level: number) => void }) {
+  const level = c.level ?? 0
+  const up = floors.find((f) => f.level === level + 1)
+  const down = floors.find((f) => f.level === level - 1)
+  const none = 'Kein Übergang – die Figur muss auf oder neben einer Treppe, Leiter, Falltür oder Geheimtür stehen'
+  const button = (target: FloorRef | undefined, allowed: boolean, dir: 'up' | 'down') =>
+    target && (
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={!allowed}
+        onClick={() => onChange(target.level)}
+        title={allowed ? `Über ${exits!.via.join('/')} nach ${levelName(target.level)}` : none}
+        aria-label={`Nach ${levelName(target.level)}`}
+      >
+        {dir === 'up' ? <ArrowUp className="size-4" /> : <ArrowDown className="size-4" />} {levelLabel(target.level)}
+      </Button>
+    )
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted" data-testid="level-control">
+      <span>
+        Stockwerk <b className="text-fg">{levelLabel(level)}</b>
+      </span>
+      {c.col === null ? (
+        <span>– kommt beim Platzieren auf die gezeigte Ebene</span>
+      ) : (
+        <>
+          {button(up, !!exits?.up, 'up')}
+          {button(down, !!exits?.down, 'down')}
+          {!exits?.up && !exits?.down && <span title={none}>kein Übergang in der Nähe</span>}
+          {(exits?.up || exits?.down) && <span>über {exits.via.join(', ')}</span>}
+        </>
+      )}
+    </div>
   )
 }

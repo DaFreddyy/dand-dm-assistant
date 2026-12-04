@@ -111,3 +111,50 @@ export function floorOutline(layout: Layout, direction: 'up' | 'down'): LayoutDa
     ambient: direction === 'down' ? 'dark' : (layout.data.ambient ?? 'bright'),
   }
 }
+
+/** Gegenstände, über die man die Ebene wechselt, und wohin */
+const EXIT_OBJECTS: Record<string, { up: boolean; down: boolean; label: string }> = {
+  stairs_up: { up: true, down: false, label: 'Treppe' },
+  stairs_down: { up: false, down: true, label: 'Treppe' },
+  ladder: { up: true, down: true, label: 'Leiter' },
+  trapdoor: { up: false, down: true, label: 'Falltür' },
+}
+
+export type LevelExits = { up: boolean; down: boolean; via: string[] }
+
+/**
+ * Übergänge zu anderen Ebenen für eine Figur (Feld `col,row`, `size` Felder): Treppe, Leiter oder
+ * Falltür auf oder direkt neben der Figur, oder eine Geheimtür an ihrem Rand (führt hoch und runter,
+ * etwa in einen verborgenen Schacht). Ohne Übergang kein Ebenenwechsel.
+ */
+export function levelExits(layout: Layout, col: number, row: number, size = 1): LevelExits {
+  const out: LevelExits = { up: false, down: false, via: [] }
+  const add = (label: string, up: boolean, down: boolean) => {
+    out.up ||= up
+    out.down ||= down
+    if (!out.via.includes(label)) out.via.push(label)
+  }
+  // Fläche der Figur plus ein Feld Rand
+  const c1 = col - 1
+  const r1 = row - 1
+  const c2 = col + size
+  const r2 = row + size
+  for (const o of layout.data.objects ?? []) {
+    const e = EXIT_OBJECTS[o.type]
+    if (!e) continue
+    const oc2 = o.col + (o.w ?? 1) - 1
+    const or2 = o.row + (o.h ?? 1) - 1
+    if (o.col <= c2 && oc2 >= c1 && o.row <= r2 && or2 >= r1) add(e.label, e.up, e.down)
+  }
+  // Geheimtür an einer Kante der Figur (außen herum)
+  const walls = wallMap(layout.data.walls ?? [])
+  const edges: string[] = []
+  for (let i = 0; i < size; i++) {
+    edges.push(unitKey({ x1: col + i, y1: row, x2: col + i + 1, y2: row }))
+    edges.push(unitKey({ x1: col + i, y1: row + size, x2: col + i + 1, y2: row + size }))
+    edges.push(unitKey({ x1: col, y1: row + i, x2: col, y2: row + i + 1 }))
+    edges.push(unitKey({ x1: col + size, y1: row + i, x2: col + size, y2: row + i + 1 }))
+  }
+  if (edges.some((k) => walls.get(k) === 'secret_door')) add('Geheimtür', true, true)
+  return out
+}
