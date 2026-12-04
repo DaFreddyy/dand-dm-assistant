@@ -249,7 +249,7 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
   })
 
   it('Größenbedingung: Zustand nur bis „höchstens Mittelgroß“, große Ziele mit Hinweis', () => {
-    const list = [combatants[0], combatants[1], { ...combatants[2], size: 'large' }]
+    const list: Combatant[] = [combatants[0], combatants[1], { ...combatants[2], size: 'large' }]
     renderTracker(null, list)
     fireEvent.click(screen.getByRole('button', { name: 'Aktion von Goblin' }))
     const panel = screen.getByTestId('action-panel')
