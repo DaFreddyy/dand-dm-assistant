@@ -69,6 +69,8 @@ Im Initiative-Tracker hat jede Zeile den Knopf **⚔ Aktion** (für den Teilnehm
 
 **Mehrfachangriff (NPCs):** steht als erste Aktion mit der Folge, z. B. „Biss + 2× Tentakel“. Jeder Teilangriff ist eine eigene Zeile: Aktion umstellbar (für „… oder …“ und „kann einen Angriff ersetzen“), Ziel je Zeile (bei mehreren gewählten Zielen), eigener W20 mit „Treffer ab …“ und eigener Schaden nur bei Treffer. „Fehlende würfeln“ füllt die leeren Felder. Treffer auf dasselbe Ziel werden beim Anwenden zusammengezählt.
 
+**Zustände:** Steht im Zauber oder in der Fähigkeit ein Zustand (z. B. „ist vergiftet“, „hat den Zustand Liegend“, „wird gepackt“), erscheint je Ziel ein Chip „+Vergiftet“. Bei Treffer bzw. misslungenem Rettungswurf ist er vorausgewählt, bei Zustandsimmunität nicht; ein Klick schaltet um. „Anwenden“ setzt die gewählten Zustände beim Ziel (Rückgängig nimmt sie zurück). Hängt ein Zustand an einer weiteren Bedingung (eigener Rettungswurf, Größe), wählst du ihn bei Bedarf ab.
+
 **Auf der Kampfkarte** läuft dieselbe Aktion: Solange sie offen ist, schaltet ein Klick auf eine Figur sie als Ziel an/aus (rotes Fadenkreuz; Ziehen bewegt weiterhin). Zauber mit Bereich (z. B. Feuerball) zeigen oben „Bereich platzieren“: klicken = Ursprung, ziehen = Richtung – alle Figuren darin sind danach Ziele, einzelne lassen sich abwählen. Im Aktionsfeld stehen dann je Ziel der Abstand (rot = außer Reichweite, gelb = große Entfernung mit Nachteil) und die Deckung (halb +2, ¾ +5 auf RK und GES-Rettung). Auf gebauten Karten kommt die Deckung bei Angriffen von der Karte; bei Flächenzaubern stellst du sie von Hand ein, weil sie dort vom Ursprung des Bereichs zählt.
 
 ### Charakterbogen

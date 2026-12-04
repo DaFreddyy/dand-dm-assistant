@@ -19,10 +19,12 @@ import { damageLabel } from '@/lib/character'
 import { CONCENTRATION, concentrationDc, damagePatch } from '@/lib/combatRules'
 import { roll } from '@/lib/dice'
 import { ABILITIES, formatBonus } from '@/lib/dnd'
+import { conditionLabel, defaultConditions, triggersConditions } from '@/lib/conditions'
 import { cn } from '@/lib/utils'
 import { useCombatNotices } from '@/stores/combatNotices'
 import { useToasts } from '@/stores/toast'
 import type { CoverFn } from './ActionPanel'
+import { ConditionChips } from './ConditionChips'
 import { Status } from './Status'
 import { type CombatEntities, defenseFor } from './useCombatEntities'
 
@@ -66,6 +68,7 @@ export function MultiattackResolver({
   const [steps, setSteps] = useState<Step[]>(() =>
     (action.steps ?? []).map((id) => ({ actionId: id, targetId: null, d20: ['', ''], dmg: (byId(id)?.parts ?? []).map(() => ''), crit: (byId(id)?.parts ?? []).map(() => '') })),
   )
+  const [condToggle, setCondToggle] = useState<Record<number, string[]>>({})
   const setStep = (i: number, patch: Partial<Step>) => setSteps((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)))
   const twoDice = mode !== 'normal'
   const targetIds = targets.map((t) => t.id)
@@ -74,7 +77,7 @@ export function MultiattackResolver({
     const sub = byId(st.actionId)
     const targetId = st.targetId !== null && targetIds.includes(st.targetId) ? st.targetId : (targetIds[0] ?? null)
     const target = targets.find((t) => t.id === targetId) ?? null
-    if (!sub || !target) return { i, st, sub, target, outcome: null, cover: 'none' as CoverLevel, saveBonus: null as number | null, ac: null as number | null }
+    if (!sub || !target) return { i, st, sub, target, outcome: null, cover: 'none' as CoverLevel, saveBonus: null as number | null, ac: null as number | null, conds: [] as string[], immune: [] as string[] }
     const cover: CoverLevel = sub.kind === 'attack' && coverFor && target.id !== actor.id ? (coverFor(actor, target) ?? 'none') : 'none'
     const defense = withCover(defenseFor(target, ents), cover)
     const d20 = keptD20(st.d20.map((v) => (v ? Number(v) : null)), mode)
@@ -84,7 +87,11 @@ export function MultiattackResolver({
         ? resolveTarget({ action: sub, defense, d20, rolls: sub.parts.map((part, k) => ({ part, rolled: (parseRolled(st.dmg[k]) ?? 0) + (parseRolled(st.crit[k]) ?? 0) })) })
         : base
     const saveBonus = sub.saveAbility ? defense.saves[sub.saveAbility] : null
-    return { i, st, sub, target, outcome, cover, saveBonus, ac: defense.ac }
+    const immune = defense.conditionImmunities ?? []
+    const auto = defaultConditions(sub.conditions ?? [], outcome.status !== 'pending' && triggersConditions(outcome.status), immune, target.conditions ?? [])
+    const toggled = condToggle[i] ?? []
+    const conds = (sub.conditions ?? []).filter((c) => auto.includes(c) !== toggled.includes(c))
+    return { i, st, sub, target, outcome, cover, saveBonus, ac: defense.ac, conds, immune }
   })
   /** braucht diese Zeile noch Schadensaugen? (Treffer, misslungen, halb bei Erfolg, automatisch) */
   const needsDamage = (r: (typeof rows)[number]) =>
@@ -119,6 +126,22 @@ export function MultiattackResolver({
       if ((c.conditions ?? []).includes(CONCENTRATION)) hits.forEach((h) => addNotice({ combatantId: c.id, name: c.name, dc: concentrationDc(h) }))
       summary.push(`${c.name} −${total}${hits.length > 1 ? ` (${hits.join('+')})` : ''}`)
     }
+    // Zustände je Ziel (aus allen Zeilen zusammen)
+    const condUndo: (() => void)[] = []
+    const condsByTarget = new Map<number, { c: Combatant; add: Set<string> }>()
+    for (const r of rows)
+      if (r.target && r.conds.length) {
+        const e = condsByTarget.get(r.target.id) ?? { c: r.target, add: new Set<string>() }
+        r.conds.forEach((x) => !(r.target!.conditions ?? []).includes(x) && e.add.add(x))
+        condsByTarget.set(r.target.id, e)
+      }
+    for (const { c, add } of condsByTarget.values()) {
+      if (!add.size) continue
+      const prev = c.conditions ?? []
+      api.update.mutate({ id: c.id, body: { conditions: [...prev, ...add] } })
+      condUndo.push(() => api.update.mutate({ id: c.id, body: { conditions: prev } }))
+      summary.push(`${c.name}: ${[...add].map(conditionLabel).join(', ')}`)
+    }
     // begrenzte Teilfähigkeiten (z. B. „Aufladung“) mitzählen
     const used = { ...(actor.resources_used ?? {}) }
     let usedChanged = false
@@ -134,6 +157,7 @@ export function MultiattackResolver({
       run: () => {
         before.forEach((b) => api.update.mutate({ id: b.id, body: b.patch }))
         if (usedChanged) api.update.mutate({ id: actor.id, body: { resources_used: usedBefore } })
+        condUndo.forEach((f) => f())
       },
     })
     onDone()
@@ -234,6 +258,21 @@ export function MultiattackResolver({
                       />
                     ))}
                   <Status outcome={outcome} />
+                  {outcome.status !== 'pending' && (
+                    <ConditionChips
+                      target={target.name}
+                      conditions={sub.conditions ?? []}
+                      selected={r.conds}
+                      immune={r.immune}
+                      present={target.conditions ?? []}
+                      onToggle={(id) =>
+                        setCondToggle((s) => {
+                          const cur = s[i] ?? []
+                          return { ...s, [i]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] }
+                        })
+                      }
+                    />
+                  )}
                 </div>
               )}
               {sub && outcome && ['hit', 'crit', 'auto', 'failed', ...(sub.halfOnSave ? ['saved'] : [])].includes(outcome.status) && (

@@ -33,6 +33,7 @@ import {
 } from '@/lib/actions'
 import { formatMeters, meters, squares, tokenDistance } from '@/lib/battle'
 import { type DamageType, type Sheet, damageLabel } from '@/lib/character'
+import { conditionLabel, defaultConditions, triggersConditions } from '@/lib/conditions'
 import { CONCENTRATION, concentrationDc, damagePatch } from '@/lib/combatRules'
 import { roll } from '@/lib/dice'
 import { ABILITIES, applyHp, formatBonus } from '@/lib/dnd'
@@ -40,6 +41,7 @@ import { cn } from '@/lib/utils'
 import { useActionDraft } from '@/stores/actionDraft'
 import { useCombatNotices } from '@/stores/combatNotices'
 import { useToasts } from '@/stores/toast'
+import { ConditionChips } from './ConditionChips'
 import { MultiattackResolver } from './MultiattackResolver'
 import { Status } from './Status'
 import { type CombatEntities, actionsFor, defenseFor } from './useCombatEntities'
@@ -211,6 +213,8 @@ function ActionResolver({
   const multi = action.projectiles ?? null
   const shotCount = multi ? multi.count + extraLevels * multi.perLevel : 0
   const [allocOverride, setAllocOverride] = useState<Record<number, number> | null>(null)
+  /** vom DM umgeschaltete Zustände je Ziel (sonst Vorauswahl nach Ergebnis) */
+  const [condToggle, setCondToggle] = useState<Record<number, string[]>>({})
   const [shotInputs, setShotInputs] = useState<Record<string, ShotInput>>({})
   const addNotice = useCombatNotices((s) => s.add)
   const toast = useToasts((s) => s.show)
@@ -265,7 +269,11 @@ function ActionResolver({
           }),
         })
       : null
-    return { t, defense, inp, d20, outcome, saveBonus, distance, cover, autoCover, shots }
+    const actionConds = !multi ? (action.conditions ?? []) : []
+    const auto = defaultConditions(actionConds, outcome.status !== 'pending' && triggersConditions(outcome.status), defense.conditionImmunities ?? [], t.conditions ?? [])
+    const toggled = condToggle[t.id] ?? []
+    const conds = actionConds.filter((c) => auto.includes(c) !== toggled.includes(c))
+    return { t, defense, inp, d20, outcome, saveBonus, distance, cover, autoCover, shots, conds, actionConds }
   })
   const anyCrit = rows.some((r) => r.outcome.status === 'crit')
   const damageMissing = action.parts.some((_, i) => parseRolled(dmg[i]) === null)
@@ -334,6 +342,15 @@ function ActionResolver({
         if (concentrationDc !== null) addNotice({ combatantId: c.id, name: c.name, dc: concentrationDc })
         summary.push(`${c.name} −${total}`)
       } else summary.push(`${c.name} 0`)
+    }
+    // Zustände setzen (vorgeschlagen aus dem Text, je Ziel bestätigt)
+    for (const r of rows) {
+      const add = r.conds.filter((x) => !(r.t.conditions ?? []).includes(x))
+      if (!add.length) continue
+      const prevConds = r.t.conditions ?? []
+      api.update.mutate({ id: r.t.id, body: { conditions: [...prevConds, ...add] } })
+      undoExtra.push(() => api.update.mutate({ id: r.t.id, body: { conditions: prevConds } }))
+      summary.push(`${r.t.name}: ${add.map(conditionLabel).join(', ')}`)
     }
     toast(`${action.name}: ${summary.join(', ') || 'gewirkt'}`, {
       label: 'Rückgängig',
@@ -472,7 +489,7 @@ function ActionResolver({
           ) : (
             <div className="text-muted">{rolled ? '' : action.kind === 'attack' ? 'Angriffswurf (W20) je Ziel' : 'Rettungswurf des Ziels (W20)'}</div>
           )}
-            {rows.map(({ t, defense, inp, outcome, saveBonus, distance, cover, autoCover, shots }) => (
+            {rows.map(({ t, defense, inp, outcome, saveBonus, distance, cover, autoCover, shots, conds, actionConds }) => (
               <div role="listitem" key={t.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-border py-1.5" data-testid={`target-${t.id}`}>
                 <div className="min-w-32 flex-1">
                   <div className="font-semibold">{t.name}</div>
@@ -587,6 +604,21 @@ function ActionResolver({
                       <Status outcome={outcome} />
                       {outcome.note && <div className="text-muted">{outcome.note}</div>}
                     </>
+                  )}
+                  {outcome.status !== 'pending' && (
+                    <ConditionChips
+                      target={t.name}
+                      conditions={actionConds}
+                      selected={conds}
+                      immune={defense.conditionImmunities ?? []}
+                      present={t.conditions ?? []}
+                      onToggle={(id) =>
+                        setCondToggle((s) => {
+                          const cur = s[t.id] ?? []
+                          return { ...s, [t.id]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] }
+                        })
+                      }
+                    />
                   )}
                   {action.kind !== 'heal' &&
                     [...new Set(action.parts.map((p) => p.type).filter((x): x is DamageType => !!x))].map((type) => {
