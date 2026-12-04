@@ -130,6 +130,7 @@ SPECS: dict[type, tuple[str, Spec]] = {
             (
                 "appearance",
                 "voice",
+                "dialogue",
                 "motivation",
                 "secrets",
                 "backstory",

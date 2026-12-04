@@ -421,6 +421,12 @@ function NpcQuick({ npc, count, role, hpPercent, members }: { npc: NPC; count: n
           <div className="space-y-1 text-sm">
             {npc.voice && <RichTextView value={npc.voice} />}
             {npc.motivation && <RichTextView value={npc.motivation} className="text-muted" />}
+            {npc.dialogue && (
+              <div className="rounded border border-border p-1.5" data-testid="npc-dialogue">
+                <div className="text-xs font-semibold text-muted">Dialoge</div>
+                <RichTextView value={npc.dialogue} />
+              </div>
+            )}
           </div>
         )}
       </div>

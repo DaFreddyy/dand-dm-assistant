@@ -1173,6 +1173,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/adventure-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Adventure File
+         * @description Ganzes Abenteuer aus einer Datei anlegen (Format: docs/ABENTEUER-FORMAT.md).
+         *     `dry_run`: nur prüfen und zählen, nichts speichern.
+         */
+        post: operations["import_adventure_file_api_campaigns__campaign_id__adventure_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/presentation": {
         parameters: {
             query?: never;
@@ -2393,6 +2414,76 @@ export interface components {
             /** Role */
             role?: string | null;
         };
+        /** AdventureFactionIn */
+        AdventureFactionIn: {
+            /** Faction */
+            faction: string;
+            /** Role */
+            role?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * AdventureFile
+         * @description Ein Abenteuer zum Import in eine Kampagne.
+         */
+        AdventureFile: {
+            /**
+             * Format
+             * @default dm-assistent/abenteuer
+             * @constant
+             */
+            format?: "dm-assistent/abenteuer";
+            /**
+             * Version
+             * @default 1
+             * @constant
+             */
+            version?: 1;
+            adventure: components["schemas"]["AdventureIn"];
+            /**
+             * Factions
+             * @default []
+             */
+            factions?: components["schemas"]["FactionIn"][];
+            /**
+             * Locations
+             * @default []
+             */
+            locations?: components["schemas"]["LocationIn"][];
+            /**
+             * Npcs
+             * @default []
+             */
+            npcs?: components["schemas"]["NpcIn"][];
+            /**
+             * Maps
+             * @default []
+             */
+            maps?: components["schemas"]["MapIn"][];
+            /**
+             * Scenes
+             * @default []
+             */
+            scenes?: components["schemas"]["SceneIn"][];
+            /**
+             * Quests
+             * @default []
+             */
+            quests?: components["schemas"]["QuestIn"][];
+            /**
+             * Handouts
+             * @default []
+             */
+            handouts?: components["schemas"]["HandoutIn"][];
+            /**
+             * Random Tables
+             * @default []
+             */
+            random_tables?: components["schemas"]["RandomTableIn"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** AdventureHookIO */
         AdventureHookIO: {
             /** Text */
@@ -2404,6 +2495,61 @@ export interface components {
              * @default false
              */
             used?: boolean;
+        };
+        /** AdventureImportResult */
+        AdventureImportResult: {
+            /** Adventure Id */
+            adventure_id: number | null;
+            /** Created */
+            created: {
+                [key: string]: number;
+            };
+            /** Warnings */
+            warnings: string[];
+        };
+        /** AdventureIn */
+        AdventureIn: {
+            /** Title */
+            title: string;
+            /**
+             * Summary
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            summary?: string | null;
+            /**
+             * Main Goal
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            main_goal?: string | null;
+            /**
+             * Possible Outcomes
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            possible_outcomes?: string | null;
+            /**
+             * Dm Notes
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            dm_notes?: string | null;
+            /**
+             * Status
+             * @default planned
+             * @enum {string}
+             */
+            status?: "planned" | "running" | "finished" | "abandoned";
+            /**
+             * Hooks
+             * @description Aufhänger, je einer ein Eintrag
+             * @default []
+             */
+            hooks?: string[];
+            /**
+             * Factions
+             * @default []
+             */
+            factions?: components["schemas"]["AdventureFactionIn"][];
+        } & {
+            [key: string]: unknown;
         };
         /** AdventureOut */
         AdventureOut: {
@@ -2581,6 +2727,21 @@ export interface components {
              * @enum {string}
              */
             kind?: "portrait" | "map" | "handout" | "other";
+        };
+        /** BranchIn */
+        BranchIn: {
+            /**
+             * Condition
+             * @description Wenn die Gruppe …
+             */
+            condition: string;
+            /**
+             * To
+             * @description Schlüssel der nächsten Szene
+             */
+            to?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** BuiltMapCreate */
         BuiltMapCreate: {
@@ -3104,6 +3265,30 @@ export interface components {
             size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
         };
         /**
+         * DialogueIn
+         * @description Mögliche Gesprächssituation eines NSC mit typischen Sätzen.
+         */
+        DialogueIn: {
+            /**
+             * Situation
+             * @description z. B. „Begrüßung“, „Wenn bedroht“
+             */
+            situation: string;
+            /**
+             * Lines
+             * @description wörtliche Sätze, je ein Eintrag
+             * @default []
+             */
+            lines?: string[];
+            /**
+             * Note
+             * @description Hinweis für den DM (Ton, Bedingung)
+             */
+            note?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * EffectIO
          * @description Zustand oder Effekt mit Dauer an einem Teilnehmer (z. B. Gelähmt durch einen Zauber).
          */
@@ -3172,6 +3357,38 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** FactionIn */
+        FactionIn: {
+            /**
+             * Key
+             * @description Eigener Schlüssel für Verweise (klein, ohne Leerzeichen), z. B. „schmied-brann“
+             */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            description?: string | null;
+            /**
+             * Goals
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            goals?: string | null;
+            /**
+             * Secrets
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            secrets?: string | null;
+            /**
+             * Known To Players
+             * @default false
+             */
+            known_to_players?: boolean;
+        } & {
+            [key: string]: unknown;
+        };
         /** FactionOut */
         FactionOut: {
             /** Id */
@@ -3232,6 +3449,19 @@ export interface components {
             /** Name */
             name: string;
             data?: components["schemas"]["LayoutData"] | null;
+        };
+        /** FloorIn */
+        FloorIn: {
+            /**
+             * Level
+             * @description 1 = erstes Obergeschoss, -1 = Keller
+             */
+            level: number;
+            /** Name */
+            name: string;
+            data: components["schemas"]["LayoutData"];
+        } & {
+            [key: string]: unknown;
         };
         /**
          * FloorRef
@@ -3308,6 +3538,25 @@ export interface components {
             shown_session_id?: number | null;
             /** Title */
             title: string;
+        };
+        /** HandoutIn */
+        HandoutIn: {
+            /** Key */
+            key?: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Text
+             * @description Text, den die Spieler sehen
+             */
+            text?: string | null;
+            /**
+             * Dm Notes
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            dm_notes?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** HandoutOut */
         HandoutOut: {
@@ -3813,6 +4062,57 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * LocationIn
+         * @description Ort oder Raum. Räume eines Dungeons: `type: room` mit `parent` auf den Dungeon.
+         */
+        LocationIn: {
+            /**
+             * Key
+             * @description Eigener Schlüssel für Verweise (klein, ohne Leerzeichen), z. B. „schmied-brann“
+             */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @default other
+             * @enum {string}
+             */
+            type?: "world" | "region" | "city" | "area" | "building" | "dungeon" | "room" | "other";
+            /**
+             * Parent
+             * @description Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags
+             */
+            parent?: string | null;
+            /**
+             * Read Aloud
+             * @description Vorlesetext (Raumbeschreibung)
+             */
+            read_aloud?: string | null;
+            /**
+             * Visible Details
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            visible_details?: string | null;
+            /**
+             * Dm Notes
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            dm_notes?: string | null;
+            /**
+             * Known To Players
+             * @default false
+             */
+            known_to_players?: boolean;
+            /**
+             * Secrets
+             * @default []
+             */
+            secrets?: components["schemas"]["SecretIn"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** LocationOut */
         LocationOut: {
             /** Id */
@@ -3962,6 +4262,47 @@ export interface components {
             name: string;
             /** Media Id */
             media_id: number;
+        };
+        /**
+         * MapIn
+         * @description Gebaute Karte: Vorlage über `template` oder eigenes Layout (`cols`, `rows`, `data`).
+         */
+        MapIn: {
+            /**
+             * Key
+             * @description Eigener Schlüssel für Verweise (klein, ohne Leerzeichen), z. B. „schmied-brann“
+             */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Location
+             * @description Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags
+             */
+            location?: string | null;
+            /**
+             * Template
+             * @description Kartenvorlage der App, z. B. „tavern_village“ (Liste in der Doku)
+             */
+            template?: string | null;
+            /**
+             * Fog
+             * @description Nebel: Spieler sehen nur Aufgedecktes
+             * @default true
+             */
+            fog?: boolean;
+            /** Cols */
+            cols?: number | null;
+            /** Rows */
+            rows?: number | null;
+            data?: components["schemas"]["LayoutData"] | null;
+            /**
+             * Floors
+             * @default []
+             */
+            floors?: components["schemas"]["FloorIn"][];
+        } & {
+            [key: string]: unknown;
         };
         /** MapOut */
         MapOut: {
@@ -4227,6 +4568,8 @@ export interface components {
             appearance?: string | null;
             /** Voice */
             voice?: string | null;
+            /** Dialogue */
+            dialogue?: string | null;
             /** Motivation */
             motivation?: string | null;
             /** Secrets */
@@ -4329,6 +4672,8 @@ export interface components {
             appearance?: string | null;
             /** Voice */
             voice?: string | null;
+            /** Dialogue */
+            dialogue?: string | null;
             /** Motivation */
             motivation?: string | null;
             /** Secrets */
@@ -4417,6 +4762,8 @@ export interface components {
             appearance?: string | null;
             /** Voice */
             voice?: string | null;
+            /** Dialogue */
+            dialogue?: string | null;
             /** Motivation */
             motivation?: string | null;
             /** Secrets */
@@ -4497,6 +4844,147 @@ export interface components {
              * @default true
              */
             is_generic?: boolean;
+        };
+        /**
+         * NpcIn
+         * @description NSC oder Gegnertyp. Werte entweder direkt oder über `creature` (Kreatur aus dem
+         *     Regelwerk, z. B. „Goblin-Krieger“ – die App übernimmt deren Werte).
+         */
+        NpcIn: {
+            /**
+             * Key
+             * @description Eigener Schlüssel für Verweise (klein, ohne Leerzeichen), z. B. „schmied-brann“
+             */
+            key: string;
+            /** Name */
+            name: string;
+            /** Title */
+            title?: string | null;
+            /**
+             * Faction
+             * @description Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags
+             */
+            faction?: string | null;
+            /**
+             * Home Location
+             * @description Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags
+             */
+            home_location?: string | null;
+            /**
+             * Current Location
+             * @description Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags
+             */
+            current_location?: string | null;
+            /**
+             * Status
+             * @default alive
+             * @enum {string}
+             */
+            status?: "alive" | "missing" | "dead" | "unknown";
+            /**
+             * Is Generic
+             * @description Gegnertyp (z. B. „Wolf“), der mehrfach vorkommt
+             * @default false
+             */
+            is_generic?: boolean;
+            /**
+             * Appearance
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            appearance?: string | null;
+            /**
+             * Voice
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            voice?: string | null;
+            /**
+             * Motivation
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            motivation?: string | null;
+            /**
+             * Secrets
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            secrets?: string | null;
+            /**
+             * Backstory
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            backstory?: string | null;
+            /**
+             * Dm Notes
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            dm_notes?: string | null;
+            /**
+             * Dialogue
+             * @description Dialoge als freier Markdown-Text
+             */
+            dialogue?: string | null;
+            /**
+             * Dialogues
+             * @description Dialoge strukturiert (werden an `dialogue` angehängt)
+             * @default []
+             */
+            dialogues?: components["schemas"]["DialogueIn"][];
+            /**
+             * Known To Players
+             * @default false
+             */
+            known_to_players?: boolean;
+            /** Public Name */
+            public_name?: string | null;
+            /** Public Description */
+            public_description?: string | null;
+            /**
+             * Creature
+             * @description Kreatur aus dem Regelwerk als Grundlage für die Werte
+             */
+            creature?: string | null;
+            /** Ac */
+            ac?: number | null;
+            /** Hp Max */
+            hp_max?: number | null;
+            /** Speed */
+            speed?: string | null;
+            /** Size */
+            size?: ("tiny" | "small" | "medium" | "large" | "huge" | "gargantuan") | null;
+            /** Str Score */
+            str_score?: number | null;
+            /** Dex Score */
+            dex_score?: number | null;
+            /** Con Score */
+            con_score?: number | null;
+            /** Int Score */
+            int_score?: number | null;
+            /** Wis Score */
+            wis_score?: number | null;
+            /** Cha Score */
+            cha_score?: number | null;
+            /**
+             * Challenge
+             * @description Herausforderungsgrad, z. B. „1/4“
+             */
+            challenge?: string | null;
+            /**
+             * Key Bonuses
+             * @description Rettungswürfe, Fertigkeiten, Sinne, Sprachen …
+             */
+            key_bonuses?: string | null;
+            /** Damage Resistances */
+            damage_resistances?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Immunities */
+            damage_immunities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Vulnerabilities */
+            damage_vulnerabilities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /**
+             * Actions
+             * @default []
+             */
+            actions?: components["schemas"]["NPCActionIO"][];
+        } & {
+            [key: string]: unknown;
         };
         /** PCCreate */
         PCCreate: {
@@ -4740,6 +5228,34 @@ export interface components {
             skills?: components["schemas"]["PCSkillIO"][] | null;
             /** Name */
             name?: string | null;
+        };
+        /** ParticipantIn */
+        ParticipantIn: {
+            /**
+             * Npc
+             * @description Schlüssel des NSC
+             */
+            npc: string;
+            /**
+             * Role
+             * @default enemy
+             * @enum {string}
+             */
+            role?: "enemy" | "ally" | "neutral" | "quest_giver";
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+            /**
+             * Hp Percent
+             * @default 100
+             */
+            hp_percent?: number;
+            /** Members */
+            members?: components["schemas"]["SceneMemberIO"][] | null;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * PlayerArea
@@ -5041,6 +5557,51 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** QuestIn */
+        QuestIn: {
+            /** Key */
+            key?: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Type
+             * @default side
+             * @enum {string}
+             */
+            type?: "main" | "side" | "personal";
+            /**
+             * Giver
+             * @description Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags
+             */
+            giver?: string | null;
+            /**
+             * Location
+             * @description Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags
+             */
+            location?: string | null;
+            /**
+             * Description
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            description?: string | null;
+            /**
+             * Player Description
+             * @description So kennen die Spieler sie
+             */
+            player_description?: string | null;
+            /**
+             * Dm Notes
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            dm_notes?: string | null;
+            /**
+             * Rewards
+             * @default []
+             */
+            rewards?: components["schemas"]["RewardIn"][];
+        } & {
+            [key: string]: unknown;
+        };
         /** QuestOut */
         QuestOut: {
             /** Id */
@@ -5159,6 +5720,29 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** RandomTableIn */
+        RandomTableIn: {
+            /** Key */
+            key?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category?: "names" | "encounters" | "loot" | "weather" | "rumors" | "other";
+            /**
+             * Entries
+             * @description je Eintrag eine Zeile; „3x Text“ = Gewicht
+             * @default []
+             */
+            entries?: string[];
+            /** Notes */
+            notes?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** RandomTableOut */
         RandomTableOut: {
             /** Name */
@@ -5245,6 +5829,20 @@ export interface components {
             given_session_id?: number | null;
             /** Name */
             name: string;
+        };
+        /** RewardIn */
+        RewardIn: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @description Markdown; Verweise wie [[npc:schlüssel|Anzeige]] erlaubt
+             */
+            description?: string | null;
+            /** Value Gp */
+            value_gp?: number | null;
+        } & {
+            [key: string]: unknown;
         };
         /** RewardOut */
         RewardOut: {
@@ -5356,6 +5954,61 @@ export interface components {
             branches?: components["schemas"]["SceneBranchIO"][];
             /** Title */
             title: string;
+        };
+        /** SceneIn */
+        SceneIn: {
+            /**
+             * Key
+             * @description Eigener Schlüssel für Verweise (klein, ohne Leerzeichen), z. B. „schmied-brann“
+             */
+            key: string;
+            /** Title */
+            title: string;
+            /**
+             * Type
+             * @default combat
+             * @enum {string}
+             */
+            type?: "combat" | "social" | "exploration" | "mixed";
+            /**
+             * Location
+             * @description Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags
+             */
+            location?: string | null;
+            /**
+             * Map
+             * @description Schlüssel eines Eintrags aus dieser Datei oder Name eines vorhandenen Eintrags
+             */
+            map?: string | null;
+            /**
+             * Description
+             * @description Beschreibung/Vorlesetext
+             */
+            description?: string | null;
+            /**
+             * Tactics
+             * @description Taktik und Ablauf (nur DM)
+             */
+            tactics?: string | null;
+            /** Music Mood */
+            music_mood?: string | null;
+            /**
+             * Participants
+             * @default []
+             */
+            participants?: components["schemas"]["ParticipantIn"][];
+            /**
+             * Branches
+             * @default []
+             */
+            branches?: components["schemas"]["BranchIn"][];
+            /**
+             * Rewards
+             * @default []
+             */
+            rewards?: components["schemas"]["RewardIn"][];
+        } & {
+            [key: string]: unknown;
         };
         /**
          * SceneMemberIO
@@ -5496,6 +6149,23 @@ export interface components {
             title: string;
             /** Subtitle */
             subtitle: string | null;
+        };
+        /**
+         * SecretIn
+         * @description Geheimnis eines Orts (nur DM), optional mit Fertigkeitsprobe.
+         */
+        SecretIn: {
+            /** Description */
+            description: string;
+            /**
+             * Skill
+             * @description Fertigkeit (englischer Schlüssel, z. B. perception, insight)
+             */
+            skill?: string | null;
+            /** Dc */
+            dc?: number | null;
+        } & {
+            [key: string]: unknown;
         };
         /** SessionCloseIn */
         SessionCloseIn: {
@@ -9757,6 +10427,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionCloseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_adventure_file_api_campaigns__campaign_id__adventure_import_post: {
+        parameters: {
+            query?: {
+                dry_run?: boolean;
+            };
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdventureFile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdventureImportResult"];
                 };
             };
             /** @description Validation Error */
