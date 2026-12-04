@@ -157,9 +157,8 @@ CREATE TABLE npcs (
   ac INTEGER, hp_max INTEGER, speed TEXT,
   str INTEGER, dex INTEGER, con INTEGER, int INTEGER, wis INTEGER, cha INTEGER,
   challenge TEXT,                             -- HG/CR
-  key_bonuses TEXT,
+  key_bonuses TEXT,                           -- "Heimlichkeit +6, Täuschung +5"
   damage_resistances JSON, damage_immunities JSON, damage_vulnerabilities JSON,  -- 0.24.0, NULL = Vorlage
-  damage_resistances JSON, damage_immunities JSON, damage_vulnerabilities JSON,  -- 0.24.0                           -- "Heimlichkeit +6, Täuschung +5"
   template_id INTEGER REFERENCES stat_templates(id) ON DELETE SET NULL
                                               -- Stat-Vorlage: leere Stat-Felder/Aktionen werden geerbt
 );
