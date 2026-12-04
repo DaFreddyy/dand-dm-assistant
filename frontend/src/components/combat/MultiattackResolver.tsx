@@ -32,7 +32,7 @@ import { RiderSave } from './RiderSave'
 import { Status } from './Status'
 import { type CombatEntities, defenseFor } from './useCombatEntities'
 
-type Step = { actionId: string; targetId: number | null; d20: [string, string]; dmg: string[]; crit: string[]; rider?: string }
+type Step = { actionId: string; targetId: number | null; d20: [string, string]; dmg: string[]; crit: string[]; rider?: string; riderDmg?: string[] }
 const MODE_LABEL: Record<RollMode, string> = { normal: 'normal', advantage: 'Vorteil', disadvantage: 'Nachteil' }
 const abilityShort = (k: string | null) => ABILITIES.find((a) => a.key === k)?.short ?? ''
 const rollDie = (expr: string) => String(roll(expr).total)
@@ -95,7 +95,15 @@ export function MultiattackResolver({
     const auto = defaultConditions(sub.conditions ?? [], outcome.status !== 'pending' && triggersConditions(outcome.status), immune, target.conditions ?? [])
     const toggled = condToggle[i] ?? []
     const conds = (sub.conditions ?? []).filter((c) => auto.includes(c) !== toggled.includes(c))
-    const rider = riderState(sub.rider, outcome.status === 'hit' || outcome.status === 'crit', st.rider ? Number(st.rider) : null, defense, target.conditions ?? [], toggled)
+    const rider = riderState(
+      sub.rider,
+      outcome.status === 'hit' || outcome.status === 'crit',
+      st.rider ? Number(st.rider) : null,
+      defense,
+      target.conditions ?? [],
+      toggled,
+      (st.riderDmg ?? []).map((v) => parseRolled(v)),
+    )
     return { i, st, sub, target, outcome, cover, saveBonus, ac: defense.ac, conds, immune, rider }
   })
   /** braucht diese Zeile noch Schadensaugen? (Treffer, misslungen, halb bei Erfolg, automatisch) */
@@ -103,15 +111,16 @@ export function MultiattackResolver({
     !!r.outcome &&
     ['hit', 'crit', 'auto', 'failed'].concat(r.sub?.halfOnSave ? ['saved'] : []).includes(r.outcome.status) &&
     r.sub!.parts.some((_, k) => parseRolled(r.st.dmg[k]) === null)
-  const ready = rows.length > 0 && rows.every((r) => r.outcome && r.outcome.status !== 'pending' && r.rider?.status !== 'pending' && !needsDamage(r))
+  const ready = rows.length > 0 && rows.every((r) => r.outcome && r.outcome.status !== 'pending' && r.rider?.status !== 'pending' && !r.rider?.damage.pending && !needsDamage(r))
 
   function apply() {
     const byTarget = new Map<number, { c: Combatant; hits: number[]; crits: number }>()
     for (const r of rows) {
       if (!r.target || !r.outcome) continue
       const e = byTarget.get(r.target.id) ?? { c: r.target, hits: [], crits: 0 }
-      if (r.outcome.total > 0) {
-        e.hits.push(r.outcome.total)
+      const dealt = r.outcome.total + (r.rider?.damage.total ?? 0)
+      if (dealt > 0) {
+        e.hits.push(dealt)
         if (r.outcome.status === 'crit') e.crits++
       }
       byTarget.set(r.target.id, e)
@@ -322,6 +331,12 @@ export function MultiattackResolver({
                       immune={r.immune}
                       present={target.conditions ?? []}
                       byPlayer={target.kind === 'pc'}
+                      dmg={st.riderDmg}
+                      onDmg={(k, v) => {
+                        const next = [...(st.riderDmg ?? [])]
+                        next[k] = v
+                        setStep(i, { riderDmg: next })
+                      }}
                       onToggle={(id) =>
                         setCondToggle((s) => {
                           const cur = s[i] ?? []

@@ -1,9 +1,13 @@
 import { Dices } from 'lucide-react'
 import { ConditionChips } from '@/components/combat/ConditionChips'
 import type { RiderState } from '@/lib/actions'
+import { splitDice } from '@/lib/actions'
+import { damageLabel } from '@/lib/character'
 import { ABILITIES, formatBonus } from '@/lib/dnd'
 import { roll } from '@/lib/dice'
 import { cn } from '@/lib/utils'
+
+const diceOnly = (expr: string) => splitDice(expr).dice ?? ''
 
 /** Folge-Rettungswurf nach einem Treffer (z. B. „KON SG 10, sonst gelähmt“) – je Ziel. */
 export function RiderSave({
@@ -15,6 +19,8 @@ export function RiderSave({
   present,
   onToggle,
   byPlayer,
+  dmg = [],
+  onDmg,
 }: {
   target: string
   state: RiderState
@@ -24,6 +30,8 @@ export function RiderSave({
   present: string[]
   onToggle: (id: string) => void
   byPlayer: boolean
+  dmg?: string[]
+  onDmg?: (i: number, v: string) => void
 }) {
   const { rider } = state
   const ability = ABILITIES.find((a) => a.key === rider.ability)?.short ?? 'Rettungswurf'
@@ -53,6 +61,39 @@ export function RiderSave({
         )}
       </div>
       <div className="text-[11px] text-muted">Misserfolg: {rider.failText}</div>
+      {state.damage.needed && (
+        <div className="mt-0.5 flex flex-wrap items-center gap-1" data-testid="rider-damage">
+          {rider.parts.map((p, i) => (
+            <span key={i} className="flex items-center gap-1">
+              <span className="text-muted">
+                {p.dice} {damageLabel(p.type)}
+              </span>
+              <input
+                aria-label={`Würfelaugen ${diceOnly(p.dice)} ${damageLabel(p.type)} Folge bei ${target}`}
+                inputMode="numeric"
+                value={dmg[i] ?? ''}
+                onChange={(e) => onDmg?.(i, e.target.value.replace(/[^\d+ ]/g, ''))}
+                className="h-6 w-14 rounded border border-border bg-panel text-center tabular-nums"
+                placeholder="Augen"
+              />
+              <button
+                aria-label={`Folgeschaden ${p.dice} für ${target} würfeln`}
+                title="App würfelt"
+                onClick={() => onDmg?.(i, diceOnly(p.dice) ? String(roll(diceOnly(p.dice)).total) : '0')}
+                className="text-muted hover:text-fg"
+              >
+                <Dices className="size-4" />
+              </button>
+            </span>
+          ))}
+          {!state.damage.pending && (
+            <span className="font-semibold tabular-nums" data-testid="rider-total">
+              −{state.damage.total}
+              {state.status === 'saved' ? ' (halb)' : ''}
+            </span>
+          )}
+        </div>
+      )}
       {state.status === 'failed' && <ConditionChips target={target} conditions={rider.conditions} selected={state.selected} immune={immune} present={present} onToggle={onToggle} />}
     </div>
   )

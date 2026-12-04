@@ -48,6 +48,12 @@ const goblin = {
     { kind: 'ability', name: 'Feuerodem (Aufladung 5–6)', save_dc: 12, save_ability: 'GES', description: '14 (4W6) Feuerschaden, bei Erfolg die Hälfte.' },
     {
       kind: 'attack',
+      name: 'Giftstachel',
+      to_hit: 4,
+      damage: '4 (1W4+2) Stichschaden. Konstitutionsrettungswurf: SG 12. Misserfolg: 7 (2W6) Giftschaden. Erfolg: Halber Schaden.',
+    },
+    {
+      kind: 'attack',
       name: 'Giftbiss',
       to_hit: 4,
       damage: '4 (1W4+2) Stichschaden. Ist das Ziel eine Kreatur, erleidet es den folgenden Effekt: Konstitutionsrettungswurf: SG 10. Misserfolg: Das Ziel ist bis zum Ende seines nächsten Zugs gelähmt',
@@ -539,5 +545,23 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Brom als Ziel/ }))
     await new Promise((r) => setTimeout(r, 20))
     expect(useActionDraft.getState().draft?.targetIds).toEqual([2, 3])
+  })
+
+  it('Schaden aus dem Folge-Rettungswurf: halb bei Erfolg, mit dem Treffer zusammen abgezogen', () => {
+    renderTracker(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Goblin' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Giftstachel/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Thalia als Ziel wählen' }))
+    fireEvent.change(within(panel).getByLabelText('W20 Thalia'), { target: { value: '15' } })
+    fireEvent.change(within(panel).getByLabelText('Würfelaugen 1W4 Stich'), { target: { value: '2' } })
+    fireEvent.change(within(panel).getByLabelText('Folge-Rettungswurf Thalia'), { target: { value: '19' } })
+    // geschafft: halber Schaden – Würfel trotzdem nötig
+    expect(within(panel).getByRole('button', { name: 'Anwenden' })).toBeDisabled()
+    fireEvent.change(within(panel).getByLabelText('Würfelaugen 2W6 Gift Folge bei Thalia'), { target: { value: '9' } })
+    expect(within(panel).getByTestId('rider-total')).toHaveTextContent('−4 (halb)')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
+    // 4 (Treffer) + 4 (halb Gift) = 8
+    expect(update).toHaveBeenCalledWith({ id: 1, body: { hp_current: 22, hp_temp: 0 } })
   })
 })

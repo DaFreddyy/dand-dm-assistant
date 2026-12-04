@@ -53,7 +53,16 @@ export type CombatAction = {
   rider?: Rider | null
 }
 
-export type Rider = { ability: AbilityKey | null; dc: number; failText: string; conditions: string[] }
+export type Rider = {
+  ability: AbilityKey | null
+  dc: number
+  failText: string
+  conditions: string[]
+  /** Schaden bei Misserfolg („… erleidet 9 (2W8) Giftschaden“) */
+  parts: DamagePart[]
+  /** bei Erfolg halber Schaden */
+  halfOnSave: boolean
+}
 
 const ABILITY_STEMS: [RegExp, AbilityKey][] = [
   [/^(stärke|strength)/i, 'str'],
@@ -75,9 +84,13 @@ export function riderOf(text: string | null | undefined): Rider | null {
   const t = text.replace(/[*_]/g, '').replace(/\s+/g, ' ')
   const make = (abilityWord: string | null, dc: string, fail: string, at: number): Rider | null => {
     if (/(lange Rast|long rest)/i.test(t.slice(Math.max(0, at - 120), at))) return null
-    const failText = fail.split(/\b(?:Erfolg|Success|Misserfolg um|Failure by)\b/)[0].trim()
+    const failText = fail
+      .split(/\b(?:Erfolg|Success|Misserfolg um|Failure by)\b/)[0]
+      .replace(/[,;]?\s*(?:bei(?: einem)?|on a)\s*$/i, '')
+      .trim()
     const ability = abilityWord ? (ABILITY_STEMS.find(([re]) => re.test(abilityWord))?.[1] ?? null) : null
-    return { ability, dc: Number(dc), failText, conditions: conditionsInText(failText) }
+    const halfOnSave = /(Erfolg:\s*Halber Schaden|Erfolg (?:die|nur die) Hälfte|halb so viel|Success:\s*Half|half as much)/i.test(fail)
+    return { ability, dc: Number(dc), failText, conditions: conditionsInText(failText), parts: npcDamageParts(failText), halfOnSave }
   }
   let m = /(\p{L}+?)s?-?rettungswurf:?\s*SG\s*(\d+)\.?\s*(?:Erster\s+)?Misserfolg:\s*(.+)$/iu.exec(t)
   if (m) return make(m[1], m[2], m[3], m.index)
@@ -367,16 +380,20 @@ export function parseMultiattack(text: string, actions: CombatAction[]): string[
 }
 
 /** Zustände der Aktion und – bei Angriffen – der Rettungswurf im Treffer (seine Zustände kommen erst bei Misserfolg). */
+const RIDER_START = /(\p{L}*rettungswurf|Saving Throw|following effect|folgenden Effekt)/iu
+
 function withRider(kind: ActionKind, text: string): { conditions: string[]; rider: Rider | null } {
   const rider = kind === 'attack' ? riderOf(text) : null
-  const all = conditionsInText(rider ? text.slice(0, text.search(/(rettungswurf|Saving Throw|following effect|folgenden Effekt)/i)) : text)
+  const all = conditionsInText(rider ? text.slice(0, text.search(RIDER_START)) : text)
   return { conditions: all.filter((c) => !rider?.conditions.includes(c)), rider }
 }
 
 function singleNpcActions(actions: NpcActionLike[]): CombatAction[] {
   return actions
     .map((a, i): CombatAction | null => {
-      const fromDamage = npcDamageParts(a.damage)
+      // Schaden nach dem Rettungswurf im Treffer gehört zum Rider, nicht zum Treffer
+      const riderAt = a.to_hit != null && a.damage ? a.damage.search(RIDER_START) : -1
+      const fromDamage = npcDamageParts(riderAt > 0 ? a.damage!.slice(0, riderAt) : a.damage)
       const parts = fromDamage.length ? fromDamage : npcDamageParts(a.description)
       const kind: ActionKind = a.to_hit != null ? 'attack' : a.save_dc != null ? 'save' : parts.length ? 'auto' : 'utility'
       const uses = usesOf(a.name, a.description)
@@ -799,6 +816,8 @@ export type RiderState = {
   status: 'pending' | 'saved' | 'failed'
   /** gewählte Zustände (bei Misserfolg vorausgewählt, per Klick umschaltbar) */
   selected: string[]
+  /** Schaden des Riders (Misserfolg voll, Erfolg halb bzw. keiner) */
+  damage: { needed: boolean; pending: boolean; parts: TargetOutcome['parts']; total: number }
 }
 
 /** Folge-Rettungswurf eines Treffers für ein Ziel – nur wenn der Angriff getroffen hat. */
@@ -809,6 +828,8 @@ export function riderState(
   defense: Defense,
   present: string[],
   toggled: string[],
+  rolls: (number | null)[] = [],
+  adjust?: Partial<Record<DamageType, DamageAdjust>>,
 ): RiderState | null {
   if (!rider || !hit) return null
   const bonus = (rider.ability ? defense.saves[rider.ability] : null) ?? 0
@@ -816,7 +837,26 @@ export function riderState(
   // Regeln 2024: bei Rettungswürfen gilt keine natürliche 20/1
   const status = total === null ? 'pending' : total >= rider.dc ? 'saved' : 'failed'
   const auto = defaultConditions(rider.conditions, status === 'failed', defense.conditionImmunities ?? [], present)
-  return { rider, bonus, total, status, selected: rider.conditions.filter((c) => auto.includes(c) !== toggled.includes(c)) }
+  const needed = rider.parts.length > 0 && (status === 'failed' || (status === 'saved' && rider.halfOnSave))
+  const factor = status === 'failed' ? 1 : status === 'saved' && rider.halfOnSave ? 0.5 : 0
+  const parts = needed
+    ? rider.parts.map((part, i) => {
+        const rolled = rolls[i] ?? null
+        const { bonus: plus } = splitDice(part.dice)
+        const raw = rolled === null ? 0 : Math.max(0, rolled + plus)
+        const scaled = factor === 0.5 ? Math.floor(raw / 2) : raw
+        const adj: DamageAdjust = (part.type ? adjust?.[part.type] : undefined) ?? adjustFor(part.type, defense)
+        return { type: part.type, raw: scaled, adjust: adj, final: applyAdjust(scaled, adj) }
+      })
+    : []
+  return {
+    rider,
+    bonus,
+    total,
+    status,
+    selected: rider.conditions.filter((c) => auto.includes(c) !== toggled.includes(c)),
+    damage: { needed, pending: needed && rider.parts.some((_, i) => (rolls[i] ?? null) === null), parts, total: parts.reduce((n, p) => n + p.final, 0) },
+  }
 }
 
 const num = (w: string) => (/^\d+$/.test(w) ? Number(w) : (NUMBER_WORDS[w.toLowerCase()] ?? null))
