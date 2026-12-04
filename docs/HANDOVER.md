@@ -1,20 +1,44 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-04 · Version **0.54.0** (NSC an Orten). **Alle Aufträge sind erledigt** (zuletzt Auftrag 19:35 „NSC Gebäuden zuordnen“, PR #69); offene Arbeit gibt es nicht. Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Nächster Schritt: Fred fragen, was als Nächstes kommt (Vorschläge in §4 „Als Nächstes“).
-Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
+**Stand: 2026-12-04, 20:30 · Version 0.54.0 · alles auf `main`, keine offenen PRs, keine angefangene Arbeit.**
 
-## Auftrag Fred 2026-12-04 14:51 und 15:16 – erledigt (0.49.0–0.53.0)
+Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
-Fred: „Übergang beim Kartenbau mit mehreren Etagen Pflicht“, dann „1–3 und danach eine Funktion, ganze Abenteuer, Szenen etc. per Datei zu importieren, die ich z. B. hier in einem bestimmten Format designen lasse – mit Blueprint des Formats, inklusive Raumbeschreibungen, Dialogen möglicher NPCs usw.“
+## 0. Schnellstart
 
-| PR | Version | Inhalt | Einstieg im Code |
+### Was als Erstes tun
+1. `CLAUDE.md`, diese Datei und für das betroffene Gebiet `docs/ARCHITEKTUR.md` und `docs/ANLEITUNG.md` lesen.
+2. Fred fragen, was als Nächstes kommt – Vorschläge stehen in §4 „Als Nächstes“. Es gibt keinen laufenden Auftrag.
+3. Für jede Aufgabe: `git checkout main && git pull`, Branch `feature/<kurzname>` anlegen, dann der Ablauf aus §2.
+
+### Feste Regeln von Fred
+- **Mergen:** Fred hat am 2026-12-04 per Rückfrage freigegeben, **nach jedem PR bei grüner CI (`backend` und `frontend`) selbst zu mergen** und ihm danach kurz Bescheid zu geben. Gilt, bis Fred etwas anderes sagt. Bei unumkehrbaren oder unklaren Entscheidungen vorher fragen.
+- Repo ist **öffentlich**: keine Buchinhalte (Monster-JSON aus Freds Sammlung, Fotos, Screenshots mit Buchtext/-bildern, Abenteuertexte aus Büchern) ins Repo, auch nicht in Testdaten oder Commit-Historie. Solche Ergebnisse nur als ZIP per Datei-Versand an Fred. Beispiele und Vorlagen sind eigene Entwürfe.
+- Keine Tags pushen, keine Remote-Branches löschen; pushen nur mit `git -c push.negotiate=true push`.
+- App bleibt offline; einzige Ausnahme ist die Update-Prüfung. Neue Netzzugriffe nur nach Rückfrage.
+- Fred schreibt Deutsch, direkt und knapp; Antworten ebenso. Nach jedem Merge eine kurze Zeile: was neu ist, Version, PR.
+- Helfer-Agenten (z. B. Bild-/Texterkennung): höchstens 3 parallel (Nutzungslimit), Modell sonnet reicht.
+
+### Ablauf je Aufgabe (bewährt)
+1. Umsetzen mit Tests (Backend: Router/Services; Frontend: `lib/*` + Komponententests). Schemaänderung = Alembic-Migration (§5 Fallstricke), danach `pnpm gen:api` und `src/api/schema.ts` mitcommitten.
+2. Prüfen (§7): ruff, pytest, typecheck, lint, test **und `pnpm build`** (prüft auch die Testdateien).
+3. Im Browser prüfen: `pnpm build`, Testserver `cd backend && DM_DATA_DIR=/tmp/dmtest uv run uvicorn --factory app.main:create_app --port 8765`, Playwright-Skript (`NODE_PATH=/opt/node-tools/node_modules node skript.cjs`, `localStorage` `dm-assistant-ui` auf `campaignId: 1` setzen), Screenshot ansehen.
+4. Doku im selben PR: README (Funktionen), `docs/ANLEITUNG.md` (Bedienung, Stand-Version oben), `docs/ARCHITEKTUR.md` (§5 Eintrag mit Version), diese Datei (Tabelle §4, Testzahlen §7), ggf. `docs/ABENTEUER-FORMAT.md`.
+5. Version in `backend/pyproject.toml` anheben (Funktion → Minor) und `uv lock` – der Merge löst das Release der exe aus.
+6. Commit (deutsch, mit Attribution-Zeilen), Push, PR per `gh api`, CI abwarten, mergen, `main` ziehen, Fred kurz berichten.
+
+## Letzte Aufträge (2026-12-04 nachmittags/abends) – alle erledigt
+
+| PR | Version | Auftrag / Inhalt | Einstieg im Code |
 |---|---|---|---|
-| #63 | 0.49.0 | Übergang Pflicht: neues Stockwerk nur mit Treppe/Leiter/Falltür/Geheimtür, Warnbalken, Gegenstück per Klick | `lib/mapkit/floors.ts` (`floorLink`, `hasExitTowards`), `components/mapkit/FloorLinks.tsx`, `FloorBar.tsx` |
-| #64 | 0.50.0 | Sicht und Fernkampf zwischen Stockwerken: Untergrund „Luftraum“, Wandart „Geländer“, Figuren der Nachbarebene halbtransparent auf der Kampfkarte, Abstand mit Höhe, Deckung über die Ebenen | `lib/mapkit/levels.ts`, `api/mapkit.ts` (`useFloorLayouts`), `BattlePage.tsx` (`useAcross`, `coverOnFloors`) |
-| #65 | 0.51.0 | Gegner einzeln in Szenen: je Gegner TP-Zustand und Zustände zu Kampfbeginn | `scene_npcs.members`, `routers/combat.py` (`_npc_combatants`), `ScenePage.tsx` (`MembersEditor`), `lib/dnd.ts` (`groupMembers`) |
-| #66 | 0.52.0 | Zustände mit Größenbedingung („höchstens Groß“, „Medium or smaller“, „eine Größe größer als du“) | `lib/conditions.ts` (`sizeLimitIn`, `sizeAllows`), `ActionPanel`, `MultiattackResolver`, `ConditionChips` |
-| #67 | 0.53.0 | Abenteuer-Import per Datei + Blueprint; NPC-Feld „Dialoge & typische Sätze“ | siehe nächster Abschnitt |
-| #69 | 0.54.0 | NSC an Orten (Auftrag 19:35: „NSC Gebäuden zuordnen wie Wachen, Ladenbesitzer, damit man sie dort antrifft – mit Dialog-Optionen und Beschreibungen für die Spieler“) | `location_npcs`, `components/LocationNpcs.tsx`, `lib/locationNpcs.ts`, `SessionModePage` |
+| #62 | 0.48.0 | Ebenenwechsel nur über Treppe, Leiter, Falltür, Geheimtür an der Figur | `lib/mapkit/floors.ts` (`levelExits`), `LevelControl` in `BattlePage.tsx` |
+| #63 | 0.49.0 | 14:51 „Übergang beim Kartenbau mit mehreren Etagen Pflicht“ – neues Stockwerk nur mit Übergang, Warnbalken, Gegenstück per Klick | `lib/mapkit/floors.ts` (`floorLink`, `hasExitTowards`), `components/mapkit/FloorLinks.tsx`, `FloorBar.tsx` |
+| #64 | 0.50.0 | 15:16 Punkt 1: Sicht und Fernkampf zwischen Stockwerken – Untergrund „Luftraum“, Wandart „Geländer“, Figuren der Nachbarebene halbtransparent, Abstand mit Höhe, Deckung über die Ebenen | `lib/mapkit/levels.ts`, `api/mapkit.ts` (`useFloorLayouts`), `BattlePage.tsx` (`useAcross`, `coverOnFloors`) |
+| #65 | 0.51.0 | 15:16 Punkt 2: Gegner einzeln in Szenen – je Gegner TP-Zustand und Zustände zu Kampfbeginn | `scene_npcs.members`, `routers/combat.py` (`_npc_combatants`), `ScenePage.tsx` (`MembersEditor`), `lib/dnd.ts` (`groupMembers`) |
+| #66 | 0.52.0 | 15:16 Punkt 3: Zustände mit Größenbedingung („höchstens Groß“, „Medium or smaller“, „eine Größe größer als du“) | `lib/conditions.ts` (`sizeLimitIn`, `sizeAllows`), `ActionPanel`, `MultiattackResolver`, `ConditionChips` |
+| #67 | 0.53.0 | 15:16 Punkt 4: Abenteuer-Import per Datei + Blueprint; NPC-Feld „Dialoge & typische Sätze“ | siehe unten |
+| #68 | – | Doku und Übergabe | – |
+| #69 | 0.54.0 | 19:35 „NSC Gebäuden zuordnen (Wachen, Ladenbesitzer), damit man sie dort antrifft – mit Dialog-Optionen und Beschreibungen für die Spieler“; dazu **fett**/_kursiv_/Listen in Texten | `location_npcs`, `components/LocationNpcs.tsx`, `lib/locationNpcs.ts` (`presenceAround`), `SessionModePage`, `RichTextView` + `lib/richtext.ts` (`markSegments`) |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.
@@ -22,61 +46,16 @@ Fred: „Übergang beim Kartenbau mit mehreren Etagen Pflicht“, dann „1–3 
 - Import-Ablauf: Frontend `lib/adventureImport.ts` löst Kartenvorlagen und `creature` (SRD) auf → `POST /api/campaigns/{id}/adventure-import?dry_run=true` (Probelauf: anlegen, zählen, Rollback) → ohne `dry_run` speichern. Dienst `services/adventure_import.py`: eine Transaktion, Verweise über `key`, sonst gleichnamiger Eintrag der Kampagne, `[[typ:schlüssel|…]]` in Texten → IDs, unbekannte Felder als Hinweis.
 - Blueprint und Beispiel sind per `?raw` ins Frontend gebündelt (Download im Dialog); dafür `server.fs.allow: ['..']` in `vite.config.ts`.
 - Offen/Ideen: Export eines Abenteuers in dasselbe Format (Rundreise, zum Teilen), Porträts per Datei, Bildkarten.
+- `locations[].npcs` (seit 0.54.0) ordnet NSC Orten zu – gleiche Felder wie „Hier anzutreffen“.
 
-## Kartenvorlagen und Stockwerke (Auftrag Fred, 2026-12-04 10:51 / 13:31) – erledigt (0.42.0–0.47.0)
+**NSC an Orten – Kurzüberblick:** Tabelle `location_npcs` wird als Liste `npcs` am Ort gespeichert (PATCH ersetzt die Liste wie bei den Geheimnissen). Der Sitzungsmodus zeigt bei einer Szene alle Einträge vom Ort, allen Unterorten und darüber liegenden Gebäuden/Dungeons. „Den Spielern zeigen“ = `POST /api/presentation` mit `mode: portrait`, `npc_id` und `text` (ersetzt die öffentliche Beschreibung).
 
-Fred will **fertige Standardkarten** aus den Assets des Karteneditors: Tavernen, Läden, Siedlung, Höhlen, Dungeons, Wildnis, Befestigung. Der vollständige Plan steht in **`docs/PLAN-KARTENVORLAGEN.md`** – dort beginnen.
+## Frühere Aufträge (kurz)
 
-- Umgesetzt in sechs PRs (#56–#61): V1 Baukasten + Dialog „Aus Vorlage“ (0.42.0), V2 31 neue Gegenstände (0.43.0), V3 Stockwerke (0.44.0), V4 Tavernen/Läden/Siedlung (0.45.0), V5 Höhlen/Dungeons/Befestigung/besondere Orte (0.46.0), V6 Wildnis (0.47.0). 47 Vorlagen, 8 davon mehrstöckig.
-- Kein Backend-Umbau nötig (Anlegen über `useCreateBuiltMap` wie die Schnellkarte); Tests prüfen jede Vorlage automatisch, Playwright-Sichtprüfung jeder Karte vor dem PR.
-- Nur eigene Entwürfe (Repo öffentlich), keine Buch-/Abenteuerkarten nachbauen.
-- Freds Antworten (13:31) stehen in §6 des Plans: fehlende Orte + Assets im gleichen Stil, **Stockwerke** (§7, Phase V3), Vorlagen als Bausteine (erledigt), nach jedem PR mergen.
-- Werkzeug zur Sichtprüfung: Vorlagen als SVG rendern (`renderToStaticMarkup(<LayoutLayer …/>)` in einem temporären vitest) und per Playwright abfotografieren; Texturpfade `/src/…` dabei auf `file://…/frontend/src/…` umschreiben.
-
-**Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Kartenbau Phasen A–C sind umgesetzt (0.20.0–0.22.0), Charakterbogen E1 (0.23.0).** Angriffe und Zauber mit Zielauswahl (E2a–E2c) und Ressourcen im Kampf (E3) sind fertig (0.24.0–0.27.0). Nächste Aufgabe: mit Fred klären (Ideen unten). Kartenbau Phase D nur auf Wunsch.
-
-## Nachtauftrag 2026-12-04 (ab 01:00 Uhr, Europe/Berlin)
-
-Fred hat am 2026-12-03 um 22:07 beauftragt: **E2 und E3 ab 01:00 Uhr selbstständig umsetzen und nach jedem Teil mergen.** Diese Merge-Erlaubnis gilt nur für diese Nacht und nur für die Teile unten. Sie gilt außerdem nur, wenn die CI-Checks `backend` und `frontend` grün sind. Fred ist nicht erreichbar – keine Rückfragen, vernünftig entscheiden und Entscheidungen im PR und hier notieren.
-
-**Ablauf je Teil:**
-1. Vom aktuellen `main` einen Branch anlegen.
-2. Umsetzen, mit Tests.
-3. Checks aus §7 lokal grün.
-4. Im Browser mit Playwright prüfen (dunkel und hell).
-5. Doku nachziehen: README, ANLEITUNG, ARCHITEKTUR, PLAN §8b, diese Datei.
-6. Version in `backend/pyproject.toml` hochzählen und `uv lock` ausführen.
-7. Den PR öffnen.
-8. Auf die CI warten.
-9. Mergen mit `merge_method=merge` und `sha`.
-10. Danach den nächsten Teil.
-
-**Wenn etwas schiefgeht:** Ist die CI rot und nicht behebbar, oder ist eine Entscheidung unumkehrbar und unklar, dann nicht mergen. In diesem Fall den PR offen lassen, Stand und Problem hier notieren und aufhören.
-
-| Teil | Inhalt | Version |
-|---|---|---|
-| **E2a – Datenbasis und Rechenkern** | NPC- und Vorlagen-Resistenzen, -Immunitäten und -Anfälligkeiten strukturiert, mit Migration und Datentest. Übernahme aus dem bisherigen Text per `parseDamageTypes`. Auswahl als Chips im Stat-Block. Neu `lib/actions.ts`: Aktionen eines Teilnehmers sammeln (SC-Bogen: Waffen und Zauber; NPC: `actions` mit Angriffsbonus, Schaden, SG). Die Rechnung umfasst Treffer ab (RK − Bonus), geschafft ab (SG − RW-Bonus), nat. 20/1, Vorteil/Nachteil, Krit (Schadenswürfel doppelt), halb bei Erfolg, Resistenz ½ (abrunden), Immunität 0, Anfälligkeit ×2. Mit Unit-Tests. | 0.24.0 |
-| **E2b – Aktion im Initiative-Tracker** | Beim Teilnehmer am Zug: Knopf „Aktion“, dann Aktion wählen und Ziele per Klick in der Liste setzen. Je Ziel ein Feld für den Würfelwert, dazu Bonus und „Treffer ab …“ bzw. „geschafft ab …“ (Rettungswürfe der SC tragen die Spieler-Würfel ein). Schaden einmal eintragen oder „App würfelt“. Resistenz je Ziel umschaltbar. Vorschau „−12 TP“, dann Anwenden über die bestehende TP-Logik (Konzentration, Todesrettungswürfe), mit Rückgängig. | 0.25.0 |
-| **E2c – Ziele auf der Kampfkarte** | Aktion auch auf der Karte starten: Figuren anklicken. Bei Bereich (Zauber mit `area`) den Bereich platzieren, die Betroffenen sind über `lib/areas.ts` vorausgewählt und abwählbar. Derselbe Eingabedialog wie im Tracker; Reichweite und Deckung als Hinweis. | 0.26.0 |
-| **E3 – Ressourcen im Kampf** | Beim Wirken einen Zauberplatz (Grad wählbar = Hochstufen; Schaden pro Grad, wo erkennbar) bzw. Paktmagie verbrauchen, bei NPC „x/Tag“ bzw. Zauberplätze aus dem Stat-Block. Konzentration setzen und den alten Konzentrationszauber beenden. Ressourcen sind im Tracker sichtbar. Rast füllt auf (bei SC schon da; für NPC ergänzen). | 0.27.0 |
-
-**Stand:**
-- 0.23.0 (E1) ist gemergt.
-- Nachtfortschritt: E2a ✅ (0.24.0, Resistenzen strukturiert + `lib/actions.ts`), E2b ✅ (0.25.0, Aktion im Tracker), E2c ✅ (0.26.0, Ziele und Bereiche auf der Kampfkarte), E3 ✅ (0.27.0, Ressourcen im Kampf). **Nachtauftrag abgeschlossen.**
-
-### So startet eine neue Session
-1. `CLAUDE.md`, diese Datei und – für das betroffene Gebiet – `docs/ARCHITEKTUR.md` und `docs/ANLEITUNG.md` lesen.
-2. `git checkout main && git pull`, Branch `feature/<kurzname>` anlegen.
-3. Bei teuren oder mehrdeutigen Wünschen kurz nachfragen (AskUserQuestion), sonst loslegen.
-4. Umsetzen mit Tests, Checks aus §7 grün, Doku nachziehen (README, ARCHITEKTUR, ANLEITUNG, diese Datei).
-5. Version anheben (Funktionsänderung → Minor, z. B. 0.20.0), PR anlegen, CI abwarten, Fred berichten. **Mergen erst, wenn Fred „merge“ sagt.**
-
-### Feste Regeln von Fred
-- **Mergen nur auf ausdrückliches „merge“** von Fred (ein eigenmächtiger Merge wurde blockiert).
-- Repo ist **öffentlich**: keine Buchinhalte (Monster-JSON aus Freds Sammlung, Fotos, Screenshots mit Buchtext/-bildern) ins Repo, auch nicht in Testdaten oder Commit-Historie. Solche Ergebnisse nur als ZIP per Datei-Versand an Fred.
-- Keine Tags pushen, keine Remote-Branches löschen; pushen nur mit `git -c push.negotiate=true push`.
-- App bleibt offline; einzige Ausnahme ist die Update-Prüfung. Neue Netzzugriffe nur nach Rückfrage.
-- Bild-/Texterkennung über Helfer-Agenten: höchstens 3 parallel (Nutzungslimit), Modell sonnet reicht.
+- **Kartenvorlagen und Stockwerke** (10:51/13:31, #56–#61, 0.42.0–0.47.0): 47 Vorlagen in 8 Kategorien, 8 mehrstöckig, 31 neue Gegenstände; Plan und Entscheidungen in `docs/PLAN-KARTENVORLAGEN.md`. Sichtprüfung: Vorlagen per `renderToStaticMarkup(<LayoutLayer …/>)` in einem temporären vitest als SVG rendern und mit Playwright abfotografieren (Texturpfade `/src/…` auf `file://…/frontend/src/…` umschreiben). Nur eigene Entwürfe.
+- **Vormittag 04.12.** (#48–#55, 0.35.0–0.41.0): Rettungswurf im Treffer, Flächenzauber frei zielen, Kettenblitz, Zauberbeschreibung beim Hover, Folgeschaden, NPC-Heilzauber, Licht und Dunkelsicht.
+- **Nachtauftrag 03./04.12.** (E2a–E3, 0.24.0–0.27.0): Aktionen mit Zielen im Tracker und auf der Kampfkarte, Ressourcen im Kampf.
+- Alles davor (Phase 0–5, Kartenbau A–C, Charakterbogen, Monster-Bibliothek …): §3 und Tabelle in §4.
 
 ---
 
@@ -94,13 +73,13 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 - **Branch → PR → CI grün → mergen** per `gh api` (REST). GraphQL und `gh pr …` gehen nicht.
   - PR anlegen: `gh api repos/DaFreddyy/<repo>/pulls -f title=… -f head=<branch> -f base=main -F body=@datei.md`
   - CI abwarten: `gh api repos/DaFreddyy/<repo>/commits/<sha>/check-runs --jq '.check_runs[]|"\(.name)=\(.status)/\(.conclusion)"'` (Jobs `backend`, `frontend`)
-  - Mergen (nur nach Freds „merge“): `gh api -X PUT repos/DaFreddyy/<repo>/pulls/<n>/merge -f merge_method=merge -f sha=<head-sha>`
+  - Mergen (freigegeben bei grüner CI, siehe §0): `gh api -X PUT repos/DaFreddyy/<repo>/pulls/<n>/merge -f merge_method=merge -f sha=<head-sha>`
 - **Pushen** nur mit `git -c push.negotiate=true push`.
 - **Aus der Session nicht möglich** (Proxy 403, nicht umgehen): Tags pushen, Remote-Branches löschen. Fred klickt „Delete branch“ im PR. Releases automatisch per Workflow: **Version im PR anheben** (`backend/pyproject.toml` + `uv lock`) → nach dem Merge entsteht `v<version>`; reine Doku-PRs ohne Versionssprung erzeugen kein Release.
 - **Netz:** `api.github.com` ist aus der Session erreichbar (die Update-Prüfung lief dort gegen das echte Release). Tests mocken `urllib` trotzdem.
 - Commit-Nachrichten und PR-Texte auf Deutsch; Attribution-Zeilen laut System-Hinweis anhängen.
 - Fred: Deutsch, direkt, knapp; Windows (PowerShell), Repo-Klon unter `C:\Users\Frederick\Documents\dand-dm-assistant`. Nutzt die exe und aktualisiert per „Über & Updates“.
-- **Lokal testen:** `cd frontend && pnpm build`, dann `cd backend && DM_DATA_DIR=/tmp/dmtest uv run dm-assistant --no-browser` (Port 8765). Testdaten per `curl` gegen die API anlegen. Screenshots mit Playwright (in der Cloud-Session vorinstalliert: `require('playwright')`, `chromium.launch()` ohne Optionen). HTML5-Drag & Drop klappt dort mit `locator.dragTo(...)`. Nach dem Test den Server beenden (`pkill -f "dm-assistant --no-browser"`).
+- **Lokal testen:** `cd frontend && pnpm build`, dann `cd backend && DM_DATA_DIR=/tmp/dmtest uv run dm-assistant --no-browser` (Port 8765) oder direkt `uv run uvicorn --factory app.main:create_app --port 8765`. Testdaten per `curl` gegen die API anlegen. Screenshots mit Playwright (in der Cloud-Session vorinstalliert: `require('playwright')`, `chromium.launch()` ohne Optionen). HTML5-Drag & Drop klappt dort mit `locator.dragTo(...)`. Nach dem Test den Server beenden (`pkill -f "dm-assistant --no-browser"`).
 - **Ende jeder Aufgabe:** README (Funktionen), `docs/ANLEITUNG.md` (Bedienung, Tastenkürzel), `docs/ARCHITEKTUR.md` (§2 Schema, §5 Umsetzung/Abweichungen) und diese Datei (§4 Status, §7 Testzahlen) im selben PR nachziehen.
 
 ## 3. Was es schon gibt (alles auf `main`)
@@ -115,6 +94,9 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 - **Gegner-Suche:** `hooks/useEnemySearch.ts` sucht NPCs/Gegnertypen, Vorlagen, Bibliothek und SRD-Kreaturen (MiniSearch-Filter `kreatur`) und entdoppelt (Vorlage mit Gegnertyp → nur NPC; kopiertes Monster → nur Vorlage). `useResolveEnemy` legt Fehlendes an (Bibliothek/SRD → Vorlage → Gegnertyp, vorhandener Gegnertyp wird wiederverwendet). UI: `components/EnemyPicker.tsx` in `ScenePage` und `InitiativeTracker` (dort mit SC als Extra-Treffern und freiem Namen).
 - **Kartenbau (Phase A):** gebaute Karten (`maps.media_id` NULL + Tabelle `map_layouts`, JSON-Layout), Editor `/karten/:id/bauen` (`pages/maps/MapBuilderPage.tsx`, `components/mapkit/*`, `lib/mapkit/*`, `hooks/useLayoutEditor.ts`), Anzeige auf Kampfkarte, Kartenansicht und Spieleransicht (serverseitig gefiltert in `services/map_layout.py`). Texturen/Grafiken eigene Werke (`tools/mapkit/generate_textures.py`, `lib/mapkit/objectArt.ts`). Details: ARCHITEKTUR §5.
 - **Holz-Design:** Themen „Taverne“/„Pergament“ über Tokens in `frontend/src/index.css` (`--paper-*`/`--wood-*`, `@theme inline`), Klassen `wood` (Rahmenflächen mit Maserung) und `paper` (zurücksetzen), Schriften Cinzel/Alegreya über `@fontsource`. Neue Oberflächen nur mit Theme-Tokens bauen (`bg-panel`, `text-muted`, `text-accent` …), feste Farben nur als Hell/Dunkel-Paar (`text-amber-700 dark:text-amber-400`).
+- **Kampf mit Aktionen (E2/E3 und Folgearbeiten):** Aktionsfeld im Tracker und auf der Kampfkarte (`components/combat/*`, Rechenkern `lib/actions.ts`): Ziele, W20, Schaden mit Krit/Resistenzen, Deckung, Rettungswurf im Treffer, Mehrfachangriff, Geschosse/Strahlen, Kettenblitz, Flächenzauber frei gezielt, Zustände mit Dauer und Größenbedingung, Zauberplätze/Konzentration/„x/Tag“.
+- **Kartenbau Phase D (teilweise):** Sichtlinien („Sicht der SC“), Bereiche enden an Wänden, Licht und Dunkelsicht, Stockwerke mit Übergängen und Sicht zwischen den Ebenen (`lib/mapkit/{vision,floors,levels}.ts`); 47 Kartenvorlagen (`lib/mapkit/templates/*`).
+- **Abenteuer-Import und NSC an Orten:** siehe „Letzte Aufträge“ oben.
 - Details zu allem: `docs/ARCHITEKTUR.md` §3, §4 und §5, README.
 
 ## 4. Stand der Aufgaben und mögliche nächste Schritte
@@ -182,7 +164,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
   3. Sicht zwischen Stockwerken auch in der **Spieleransicht** und im automatischen Nebel („Sicht der SC“ deckt die Nachbarebene auf); Licht/Dunkelsicht über die Ebenen.
   4. **Papierkorb-Ansicht** (bekannte Lücke).
   5. Kartenbau Phase D Rest: Layout über Bildkarten, PNG-Export, eigener Asset-Ordner, Deckung durch Figuren.
-- Rückmeldung von Fred am Tisch zu Vorlagen, Stockwerken und E2/E3 steht noch aus.
+- Rückmeldung von Fred am Tisch zu Vorlagen, Stockwerken, E2/E3, Abenteuer-Import und NSC an Orten steht noch aus.
+- Weitere kleine Ideen aus der letzten Arbeit: „Hier anzutreffen“ auch in der Ortsansicht des Sitzungsmodus ohne Szene; Zeit-Filter (tagsüber/nachts) am Spieltisch; NSC-Einträge am Ort direkt aus dem Kontextmenü eines NSC anlegen.
 
 ### Ideen für später (nur auf Freds Wunsch)
 - Monster-Bibliothek in der Regelsuche (Alt+R) anzeigen; „Aus Bibliothek aktualisieren“ für schon kopierte Vorlagen.
@@ -256,8 +239,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 191 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 649 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 193 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 657 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 
