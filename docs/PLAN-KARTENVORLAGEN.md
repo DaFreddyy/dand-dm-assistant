@@ -1,6 +1,7 @@
 # Plan: Mitgelieferte Kartenvorlagen (Standardkarten)
 
 Stand: 2026-12-04 · Auftrag von Fred (2026-12-04, 10:51): Mit den Assets des Karteneditors einen Satz **fertiger Standardkarten** bauen – Gebäude, Läden, Tavernen, Höhlen, Wälder, Dungeons und was man am Tisch sonst braucht.
+**Entscheidungen Fred (2026-12-04, 13:31):** fehlende Orte ergänzen und fehlende Assets **im gleichen Stil** zeichnen; **Stockwerke** nach oben und unten entwickeln (statt Obergeschoss als lose Karte); Vorlagen **auch als Bausteine** einsetzbar; **nach jedem PR bei grüner CI mergen**.
 Grundlage: `docs/PLAN-KARTENBAU.md` §5.2 („Mitgelieferte Beispielvorlagen“) – war bisher offen. Einstieg: `CLAUDE.md`, `docs/HANDOVER.md`, dann diese Datei.
 
 ## 0. Ziel und Abgrenzung
@@ -103,7 +104,7 @@ Jede Zeile = eine Vorlage. „DM-Labels“ in Klammern. Größen sind Richtwerte
 | key | Name | Größe | Inhalt |
 |---|---|---|---|
 | `tavern_village` | Dorftaverne | 24×18 | Schankraum mit Theke, Tischen, Kamin; Küche; Vorratslager mit Fässern; Hintertür zum Hof mit Brunnen (Schankraum, Küche, Lager, Hof) |
-| `inn_rooms` | Gasthaus – Obergeschoss | 22×16 | Flur, 6 Gästezimmer mit Bett/Truhe, Treppe abwärts (eigene Karte, solange es keine Stockwerke gibt) |
+| `inn_rooms` | Gasthaus (2 Stockwerke + Keller) | 22×16 je Ebene | EG Schankraum, OG Flur mit 6 Gästezimmern, Keller mit Vorräten – als Stockwerke |
 | `inn_stable` | Gasthof mit Stall | 30×22 | Gasthaus klein + Stall mit Heu, Tränke, Wagen im Hof, Zaun, Tor zur Straße |
 | `harbor_tavern` | Hafenkneipe | 24×18 | enger Schankraum, Hinterzimmer (Glücksspiel), Steg mit Boot, Wasser |
 
@@ -160,21 +161,36 @@ Jede Zeile = eine Vorlage. „DM-Labels“ in Klammern. Größen sind Richtwerte
 | `ruins_forest` | Ruine im Wald | 24×18 | Mauerreste (Wände mit Lücken), Säulen, Bäume |
 | `winter_woods` | Winterwald | 24×18 | Schnee, Eis-Teich, Nadelbäume |
 
+### Besondere Orte (Freds Wunsch: fehlende Orte ergänzen)
+| key | Name | Größe | Inhalt |
+|---|---|---|---|
+| `ship_deck` | Schiffsdeck | 30×14 | Rumpf auf tiefem Wasser, Masten, Steuerrad, Kanonen/Ballisten, Ladeluke (Stockwerk Laderaum) |
+| `ship_hold` | Laderaum | 30×14 | Kisten, Fässer, Hängematten, Leiter nach oben (Stockwerk unter `ship_deck`) |
+| `harbor` | Hafen mit Pier | 30×22 | Kaimauer, Stege, Boote, Lagerschuppen, Kräne/Kisten |
+| `wizard_tower` | Zauberturm | 16×16 je Ebene | runder Turm über 3 Stockwerke: Eingang/Bibliothek, Labor, Observatorium mit Teleskop |
+| `arena` | Arena | 30×24 | Sandfläche, Tribünen (Stufen), Tore mit Fallgittern, Zellen für Kämpfer |
+| `library` | Bibliothek | 24×18 | Regalreihen (Sichtschutz), Lesetische, Galerie-Andeutung, verbotene Abteilung |
+| `stone_circle` | Steinkreis / Druidenhain | 24×20 | Menhire im Kreis, Altarstein, heilige Bäume, Quelle |
+| `dwarf_hall` | Zwergenhalle | 30×22 | Säulenhalle, Esse, Thron, Rinne mit Lava, Tore |
+| `barracks` | Kaserne | 24×18 | Schlafsaal, Waffenkammer, Übungsplatz |
+| `bathhouse` | Badehaus | 22×16 | Becken (Wasser), Umkleiden, Dampfraum |
+
 ### Befestigung
 | key | Name | Größe | Inhalt |
 |---|---|---|---|
 | `watchtower` | Wachturm | 16×16 | runder/quadratischer Turm, Treppe, Palisade außen |
 | `throne_room` | Thronsaal | 22×18 | Säulenreihen, Thron, Teppich, Kohlebecken, Seitentüren |
 
-## 4. Umsetzung in Phasen (je ein PR, Version anheben, Doku, mergen nur nach Freds Freigabe)
+## 4. Umsetzung in Phasen (je ein PR, Version anheben, Doku, bei grüner CI mergen – Freigabe Fred 2026-12-04)
 
-| Phase | Inhalt | Version |
-|---|---|---|
-| **V1** | Infrastruktur: `templates/` + Tests (§1.3), `TemplateDialog`, Einstiege Kartenliste/Kampfkarte/Szene, Export-Fixture + pytest. Erste 4 Vorlagen mit vorhandenen Assets: `tavern_village`, `cave_small`, `forest_clearing`, `crypt` | 0.42.0 |
-| **V2** | Neue Gegenstände und Grafiken aus §2 (+ Bausteine), Kartenbau-Palette zeigt sie, Licht der neuen Lichtquellen | 0.43.0 |
-| **V3** | Tavernen, Läden, Siedlung (§3, 18 Karten) | 0.44.0 |
-| **V4** | Höhlen, Dungeons, Befestigung (13 Karten) | 0.45.0 |
-| **V5** | Wildnis (8 Karten) + Feinschliff nach Sichtprüfung aller Vorlagen | 0.46.0 |
+| Phase | Inhalt | Version | Stand |
+|---|---|---|---|
+| **V1** | Infrastruktur: `templates/` (Textplan → `Draft`, `build.ts`) + Tests, Vorlagen im Schnellkarten-Dialog (Reiter „Vorlage“, Kategorien, Suche) und Knopf „Aus Vorlage“ in der Kartenliste, Vorlagen als Bausteine im Kartenbau, Export-Fixture + pytest. Erste 4 Vorlagen: `tavern_village`, `cave_small`, `forest_clearing`, `crypt` | 0.42.0 | ✅ |
+| **V2** | Neue Gegenstände und Grafiken aus §2 im gleichen Stil (+ Schiff, Arena, Labor, Bibliothek …), Bausteine, Licht der neuen Lichtquellen | 0.43.0 | |
+| **V3** | **Stockwerke** (§7): Karten eines Gebäudes übereinander, Wechsel per Treppe/Leiter, im Kartenbau und auf der Kampfkarte | 0.44.0 | |
+| **V4** | Tavernen, Läden, Siedlung (§3) – mehrstöckige Gebäude als Stockwerke | 0.45.0 | |
+| **V5** | Höhlen, Dungeons, Befestigung, besondere Orte (§3) | 0.46.0 | |
+| **V6** | Wildnis + Feinschliff nach Sichtprüfung aller Vorlagen | 0.47.0 | |
 
 **Ablauf je Phase:** Branch von `main` → umsetzen → `pnpm typecheck && pnpm lint && pnpm test`, `uv run pytest`, `ruff` → Playwright-Screenshots aller neuen Vorlagen ansehen → Doku (README Funktionen, ANLEITUNG „Karte aus Vorlage“, ARCHITEKTUR §5, HANDOVER-Tabelle, diese Datei: erledigte Vorlagen abhaken) → Version + `uv lock` → PR → CI grün → nur nach Freds „merge“ mergen (es sei denn, er erlaubt es für die Session ausdrücklich).
 
@@ -188,9 +204,19 @@ Jede Zeile = eine Vorlage. „DM-Labels“ in Klammern. Größen sind Richtwerte
 - **Verstecktes:** Fallen/Geheimtüren als `hidden`-Gegenstände bzw. Wandart `secret_door`; Hinweise als DM-Label („Falle SG 13“ nur als Beispiel, keine Regeltexte kopieren).
 - **Keine Namen** aus Büchern; neutrale Namen („Dorftaverne“), Fred benennt beim Anlegen.
 
-## 6. Offene Fragen an Fred (vor V1 kurz klären, sonst Annahme)
+## 6. Fragen an Fred – geklärt (2026-12-04, 13:31)
 
-1. Reicht die Liste in §3, oder fehlen Orte (z. B. Schiffsdeck, Zauberturm, Arena, Kanalisation, Bibliothek)? – Annahme: Liste wie oben, Schiffsdeck als Idee für später (braucht Rumpf-Grafik).
-2. Obergeschosse als eigene Karten (bis es Stockwerke gibt)? – Annahme: ja, nur `inn_rooms`.
-3. Sollen Vorlagen auch als **Bausteine** einsetzbar sein (ganze Taverne in eine Stadtkarte)? – Annahme: nein, nur einzelne neue Bausteine (§2).
-4. Mergen je Phase ohne Rückfrage erlaubt? – Annahme: nein, wie üblich Freds „merge“ abwarten.
+1. Fehlende Orte ergänzen, Assets im gleichen Stil selbst zeichnen → §3 „Besondere Orte“, §2.
+2. Keine losen Obergeschoss-Karten, sondern **Stockwerke nach oben und unten** → §7, Phase V3.
+3. Vorlagen auch als Bausteine → umgesetzt in V1 (Kartenbau → Bausteine → „Ganze Vorlagen“).
+4. Nach jedem PR bei grüner CI mergen → ja.
+
+## 7. Stockwerke (Phase V3, Entwurf)
+
+- **Datenmodell:** Karten bekommen `building_id` (Gruppe) und `level` (0 = Erdgeschoss, +1 … oben, −1 … unten); Migration mit Daten-Test. Eine Karte ohne Gruppe bleibt einstöckig.
+- **Kartenbau:** Ebenen-Leiste über der Arbeitsfläche („UG 1 | EG | OG 1“, + darüber/+ darunter). Neue Ebene übernimmt auf Wunsch Außenwände und Treppenpositionen der Nachbarebene; die Nachbarebene liegt halbtransparent darunter (Pausmodus).
+- **Treppen/Leitern/Falltüren** verbinden Ebenen: `stairs_up` auf Ebene n ↔ `stairs_down` auf n+1 an derselben Stelle (Prüfung/Warnung, wenn das Gegenstück fehlt).
+- **Kampfkarte:** Ebenen-Umschalter; Teilnehmer tragen ihre Ebene (Migration `combatants.level` bzw. Karte je Teilnehmer). Eine Figur auf einer Treppe kann per Klick die Ebene wechseln; Figuren anderer Ebenen werden ausgegraut/ausgeblendet. Sicht und Nebel je Ebene.
+- **Spieleransicht:** zeigt die Ebene, auf der die SC stehen (bzw. die der DM freigibt); serverseitig gefiltert wie bisher.
+- **Vorlagen:** `MapTemplate` mit `levels` (mehrere Pläne); „Aus Vorlage“ legt alle Ebenen als Gebäude an.
+- Offene Feinheiten (in V3 entscheiden und hier nachtragen): Flächenwirkungen über Ebenen hinweg ignorieren; Fernkampf zwischen Ebenen nicht berechnen (Hinweis).

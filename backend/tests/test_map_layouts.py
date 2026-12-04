@@ -1,6 +1,8 @@
 """Kartenbau: gebaute Karten anlegen, speichern, kopieren und gefiltert an Spieler geben."""
 
 import io
+import json
+from pathlib import Path
 
 from PIL import Image
 
@@ -319,3 +321,15 @@ def test_layout_light_ambient_and_object_light(client, campaign):
     assert lay["objects"][0]["light_m"] == 9
     bad = {"cols": 6, "rows": 4, "data": {"ambient": "twilight"}, "revision": 2}
     assert save(client, m["id"], bad).status_code == 422
+
+
+def test_builtin_map_templates_are_valid_layouts(client, campaign):
+    """Alle Kartenvorlagen des Frontends (Fixture: `pnpm templates:export`) sind gültig."""
+    fixture = Path(__file__).parent / "fixtures" / "map_templates.json"
+    templates = json.loads(fixture.read_text(encoding="utf-8"))
+    assert templates
+    for key, lay in templates.items():
+        m = build(client, campaign["id"])
+        body = {"cols": lay["cols"], "rows": lay["rows"], "data": lay["data"], "revision": 1}
+        r = save(client, m["id"], body)
+        assert r.status_code == 200, f"{key}: {r.text}"

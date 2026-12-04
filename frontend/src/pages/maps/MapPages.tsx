@@ -1,4 +1,4 @@
-import { Copy, Dices, EyeOff, Hammer, Hand, ImagePlus, Loader2, Map as MapIcon, MapPin as PinIcon, MonitorUp, Square, Trash2, Undo2 } from 'lucide-react'
+import { Copy, Dices, EyeOff, Hammer, Hand, ImagePlus, LayoutTemplate, Loader2, Map as MapIcon, MapPin as PinIcon, MonitorUp, Square, Trash2, Undo2 } from 'lucide-react'
 import { type DragEvent, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { uploadMedia, useNpcs } from '@/api/entities'
@@ -49,6 +49,7 @@ export function MapListPage() {
   const [uploadOpen, setUploadOpen] = useState(presetLocation !== null)
   const [buildOpen, setBuildOpen] = useState(false)
   const [quickOpen, setQuickOpen] = useState(false)
+  const [tplOpen, setTplOpen] = useState(false)
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const locationName = new Map(locations.map((l) => [l.id, l.name]))
@@ -69,10 +70,21 @@ export function MapListPage() {
           <Button onClick={() => setQuickOpen(true)} title="Taverne, Dungeon, Höhle, Wald, Feld, Dorf, Stadt oder Burg per Zufall erzeugen">
             <Dices className="size-4" /> Schnellkarte
           </Button>
+          <Button onClick={() => setTplOpen(true)} title="Fertige Karte wählen: Taverne, Läden, Höhlen, Dungeons, Wildnis …">
+            <LayoutTemplate className="size-4" /> Aus Vorlage
+          </Button>
           <Button onClick={() => setBuildOpen(true)} title="Karte aus Untergründen, Wänden und Gegenständen bauen">
             <Hammer className="size-4" /> Karte bauen
           </Button>
           <QuickMapDialog open={quickOpen} onClose={() => setQuickOpen(false)} presetLocation={presetLocation} confirmLabel="Anlegen und bearbeiten" onCreated={(m) => navigate(`/karten/${m.id}/bauen`)} />
+          <QuickMapDialog
+            open={tplOpen}
+            initialMode="template"
+            onClose={() => setTplOpen(false)}
+            presetLocation={presetLocation}
+            confirmLabel="Anlegen und bearbeiten"
+            onCreated={(m) => navigate(`/karten/${m.id}/bauen`)}
+          />
         </>
       }
       empty={

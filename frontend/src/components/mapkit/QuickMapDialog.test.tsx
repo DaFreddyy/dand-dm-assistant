@@ -45,4 +45,25 @@ describe('QuickMapDialog', () => {
     expect(body.name).toMatch(/^Dungeon \d\d:\d\d$/)
     expect(body.data.terrain).toHaveLength(16 * 14)
   })
+
+  it('Vorlage: Kategorie wählen, suchen, Vorschau und Anlegen mit dem Layout der Vorlage', async () => {
+    const onCreated = vi.fn()
+    render(<QuickMapDialog open onClose={() => {}} onCreated={onCreated} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Vorlage' }))
+    expect(screen.getByLabelText('Vorschau Dorftaverne')).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: 'Dungeons' }))
+    fireEvent.click(screen.getByRole('button', { name: /Krypta/ }))
+    expect(screen.getByLabelText('Vorschau Krypta')).toBeTruthy()
+    expect((screen.getByLabelText(/Nebel/) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByText(/Licht dunkel/)).toBeTruthy()
+    // Suche über alle Kategorien
+    fireEvent.change(screen.getByLabelText('Vorlagen durchsuchen'), { target: { value: 'pilz' } })
+    expect(screen.getByRole('button', { name: /Waldlichtung/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Krypta/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Übernehmen' }))
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled())
+    const body = mutateAsync.mock.calls[0][0] as unknown as { name: string; cols: number; data: { ambient: string } }
+    expect(body).toMatchObject({ name: 'Krypta', cols: 24, fog_enabled: true })
+    expect(body.data.ambient).toBe('dark')
+  })
 })
