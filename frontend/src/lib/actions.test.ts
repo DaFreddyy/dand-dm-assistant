@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest'
+import {
+  abilityKey,
+  actionsFromNpc,
+  actionsFromSheet,
+  adjustFor,
+  applyAdjust,
+  attackNeeded,
+  cantripDice,
+  damageDice,
+  keptD20,
+  npcDamageParts,
+  npcDefense,
+  parseRolled,
+  pcDefense,
+  resolveTarget,
+  saveNeeded,
+  splitDice,
+} from './actions'
+import { newSheet, spellFromRule, weaponFromRule } from './character'
+import { getRulebooks } from '@/rules/useRulebooks'
+
+const rule = (id: string) => getRulebooks().de.rules.get(id)!
+const noDefense = { ac: 15, saves: { str: 0, dex: 2, con: 1, int: -1, wis: 0, cha: 0 }, resistances: [], immunities: [], vulnerabilities: [] }
+
+describe('Aktionen sammeln', () => {
+  it('aus dem SC-Bogen: Waffen mit Bonus, Zauber mit SG, Zaubertricks skaliert, Heilung mit Mod.', () => {
+    const sheet = {
+      ...newSheet({ character_class: 'Kleriker', level: 5 }),
+      abilities: { str: 16, dex: 10, con: 14, int: 10, wis: 16, cha: 10 },
+      weapons: [{ ...weaponFromRule(rule('srd521:weapon/longsword')), extra_damage: '+1W6 Feuer' }],
+      spells: [
+        spellFromRule(rule('srd521:spell/sacred-flame')),
+        spellFromRule(rule('srd521:spell/cure-wounds')),
+        spellFromRule(rule('srd521:spell/bless')),
+        { ...spellFromRule(rule('srd521:spell/fireball')), prepared: false },
+      ],
+    }
+    const actions = actionsFromSheet(sheet, 5)
+    expect(actions.map((a) => a.name)).toEqual(['Langschwert', 'Heilige Flamme', 'Wunden heilen'])
+    const sword = actions[0]
+    expect(sword).toMatchObject({ kind: 'attack', toHit: 6 })
+    expect(sword.parts).toEqual([
+      { dice: '1W8+3', type: 'slashing' },
+      { dice: '1W6', type: 'fire' },
+    ])
+    // Heilige Flamme: Zaubertrick 1W8 → 2W8 ab Stufe 5, GES-Rettungswurf gegen SG 8 + 3 + 3
+    expect(actions[1]).toMatchObject({ kind: 'save', saveDc: 14, saveAbility: 'dex', level: 0 })
+    expect(actions[1].parts[0]).toEqual({ dice: '2W8', type: 'radiant' })
+    expect(actions[2]).toMatchObject({ kind: 'heal' })
+    expect(actions[2].parts[0].dice).toBe('2W8+3')
+  })
+
+  it('aus dem NPC-Stat-Block: Angriffe, Fähigkeiten mit SG, Zusatzschaden', () => {
+    const actions = actionsFromNpc([
+      { kind: 'attack', name: 'Krummsäbel', to_hit: 4, damage: '5 (1W6+2) Hiebschaden plus 2 (1W4) Hiebschaden, wenn der Angriffswurf im Vorteil war' },
+      { kind: 'attack', name: 'Biss', to_hit: 6, damage: '7 (1W8 + 3) Stichschaden plus 7 (2W6) Giftschaden' },
+      { kind: 'ability', name: 'Feuerodem', save_dc: 13, save_ability: 'GES', description: 'Jede Kreatur in einem Kegel: 24 (7W6) Feuerschaden, bei Erfolg die Hälfte.' },
+      { kind: 'bonus', name: 'Behändes Entkommen', description: 'Rückzug' },
+    ])
+    expect(actions.map((a) => a.name)).toEqual(['Krummsäbel', 'Biss', 'Feuerodem'])
+    expect(actions[0].parts).toEqual([{ dice: '1W6+2', type: 'slashing' }])
+    expect(actions[1].parts).toEqual([
+      { dice: '1W8+3', type: 'piercing' },
+      { dice: '2W6', type: 'poison' },
+    ])
+    expect(actions[2]).toMatchObject({ kind: 'save', saveDc: 13, saveAbility: 'dex', halfOnSave: true })
+    expect(actions[2].parts).toEqual([{ dice: '7W6', type: 'fire' }])
+    expect(npcDamageParts('9 (2d6 + 2) slashing damage')).toEqual([{ dice: '2W6+2', type: 'slashing' }])
+  })
+
+  it('Hilfen: Attribute, Zaubertricks, Würfeleingabe, Würfel teilen', () => {
+    expect(abilityKey('GES')).toBe('dex')
+    expect(abilityKey('Weisheit')).toBe('wis')
+    expect(abilityKey('Strength')).toBe('str')
+    expect(cantripDice('1W10', 11)).toBe('3W10')
+    expect(cantripDice('1W10', 4)).toBe('1W10')
+    expect(parseRolled('4+6')).toBe(10)
+    expect(parseRolled('4 6 2')).toBe(12)
+    expect(parseRolled('x')).toBeNull()
+    expect(splitDice('2W6+3')).toEqual({ dice: '2W6', bonus: 3 })
+    expect(damageDice('1W8+3', true)).toBe('2W8+3')
+  })
+})
+
+describe('Ziele', () => {
+  it('Verteidigung von SC und NPC', () => {
+    const pc = pcDefense({ ac: 16, save_dex: 5, sheet: { ...newSheet({ character_class: 'Barbar', level: 1 }), resistances: ['fire'] } })
+    expect(pc).toMatchObject({ ac: 16, resistances: ['fire'] })
+    expect(pc.saves.dex).toBe(5)
+    const npc = npcDefense({ ac: 13, dex_score: 14, wis_score: 8, damage_immunities: ['poison'], template_details: { saves: { wis: 3 } } })
+    expect(npc.saves).toMatchObject({ dex: 2, wis: 3, str: null })
+    expect(npc.immunities).toEqual(['poison'])
+  })
+})
+
+describe('Würfe', () => {
+  it('nötiges Ergebnis', () => {
+    expect(attackNeeded(5, 15)).toBe(10)
+    expect(attackNeeded(10, 8)).toBe(2) // die 1 verfehlt immer
+    expect(attackNeeded(2, 25)).toBe(20) // die 20 trifft immer
+    expect(saveNeeded(3, 14)).toBe(11)
+  })
+
+  it('Vorteil und Nachteil', () => {
+    expect(keptD20([7, 15], 'advantage')).toBe(15)
+    expect(keptD20([7, 15], 'disadvantage')).toBe(7)
+    expect(keptD20([null, 12], 'advantage')).toBe(12)
+    expect(keptD20([0, 21], 'normal')).toBeNull()
+  })
+
+  it('Angriff: Treffer, Krit, natürliche 1', () => {
+    const action = { kind: 'attack' as const, toHit: 5, saveDc: null, saveAbility: null, halfOnSave: false }
+    const rolls = [{ part: { dice: '1W8+3', type: 'slashing' as const }, rolled: 6 }]
+    expect(resolveTarget({ action, defense: noDefense, d20: 12, rolls })).toMatchObject({ status: 'hit', total: 9, note: '12 + 5 = 17 gegen RK 15 → Treffer' })
+    expect(resolveTarget({ action, defense: noDefense, d20: 9, rolls })).toMatchObject({ status: 'miss', total: 0 })
+    // Krit: Fred trägt die Augen beider Würfel ein (z. B. 6+5), Bonus einfach
+    expect(resolveTarget({ action, defense: noDefense, d20: 20, rolls: [{ ...rolls[0], rolled: 11 }] })).toMatchObject({ status: 'crit', total: 14 })
+    expect(resolveTarget({ action, defense: { ...noDefense, ac: 3 }, d20: 1, rolls })).toMatchObject({ status: 'miss' })
+    expect(resolveTarget({ action, defense: noDefense, d20: null, rolls })).toMatchObject({ status: 'pending' })
+  })
+
+  it('Rettungswurf: halber Schaden bei Erfolg (abgerundet), keine Automatik bei 20', () => {
+    const action = { kind: 'save' as const, toHit: null, saveDc: 15, saveAbility: 'dex' as const, halfOnSave: true }
+    const rolls = [{ part: { dice: '8W6', type: 'fire' as const }, rolled: 27 }]
+    expect(resolveTarget({ action, defense: noDefense, d20: 13, rolls })).toMatchObject({ status: 'saved', total: 13, note: '13 + 2 = 15 gegen SG 15 → geschafft' })
+    expect(resolveTarget({ action, defense: noDefense, d20: 12, rolls })).toMatchObject({ status: 'failed', total: 27 })
+    const noHalf = { ...action, halfOnSave: false }
+    expect(resolveTarget({ action: noHalf, defense: noDefense, d20: 19, rolls }).total).toBe(0)
+  })
+
+  it('Resistenzen automatisch, je Ziel überschreibbar', () => {
+    const def = { ...noDefense, resistances: ['fire' as const], immunities: ['poison' as const], vulnerabilities: ['cold' as const] }
+    expect(adjustFor('fire', def)).toBe('resistant')
+    expect(adjustFor('poison', def)).toBe('immune')
+    expect(adjustFor('cold', def)).toBe('vulnerable')
+    expect(adjustFor(null, def)).toBe('normal')
+    expect(adjustFor('fire', { ...def, vulnerabilities: ['fire'] })).toBe('both')
+    expect(applyAdjust(7, 'resistant')).toBe(3)
+    expect(applyAdjust(7, 'both')).toBe(6)
+    expect(applyAdjust(7, 'vulnerable')).toBe(14)
+
+    const action = { kind: 'auto' as const, toHit: null, saveDc: null, saveAbility: null, halfOnSave: false }
+    const rolls = [
+      { part: { dice: '1W8+3', type: 'fire' as const }, rolled: 6 },
+      { part: { dice: '2W6', type: 'poison' as const }, rolled: 7 },
+    ]
+    const out = resolveTarget({ action, defense: def, d20: null, rolls })
+    expect(out.parts.map((p) => p.final)).toEqual([4, 0])
+    expect(out.total).toBe(4)
+    // DM stellt um: Resistenz gilt hier nicht (z. B. magische Waffe gegen besondere Kreatur)
+    expect(resolveTarget({ action, defense: def, d20: null, rolls, adjust: { fire: 'normal' } }).total).toBe(9)
+  })
+
+  it('Heilung ignoriert Resistenzen', () => {
+    const action = { kind: 'heal' as const, toHit: null, saveDc: null, saveAbility: null, halfOnSave: false }
+    const out = resolveTarget({ action, defense: noDefense, d20: null, rolls: [{ part: { dice: '2W8+3', type: null }, rolled: 9 }] })
+    expect(out).toMatchObject({ status: 'heal', total: 12 })
+  })
+})

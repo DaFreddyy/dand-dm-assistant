@@ -68,6 +68,16 @@ describe('Kreatur → NPC', () => {
 })
 
 describe('sizeFromType', () => {
+  it('Resistenzen und Immunitäten strukturiert, Zustandsimmunitäten bleiben Text', () => {
+    const air = creatureToNpc(creature('de', 'srd521:monster/air-elemental'), 'de')
+    expect(air.damage_resistances).toEqual(['bludgeoning', 'lightning', 'piercing', 'slashing'])
+    expect(air.damage_immunities).toEqual(['poison', 'thunder'])
+    expect(air.key_bonuses).not.toContain('Resistenzen')
+    expect(air.key_bonuses).toContain('Zustandsimmunitäten Bewusstlos')
+    const dragon = creatureToNpc(creature('en', 'srd521:monster/adult-red-dragon'), 'en')
+    expect(dragon.damage_immunities).toEqual(['fire'])
+  })
+
   it('liest die Größe aus dem Kreaturtyp (de/en)', () => {
     expect(sizeFromType('Mittelgroßer Humanoide')).toBe('medium')
     expect(sizeFromType('Mittelgroß Humanoide')).toBe('medium')

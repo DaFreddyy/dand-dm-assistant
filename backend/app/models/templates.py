@@ -30,6 +30,9 @@ STAT_FIELDS = (
     "cha_score",
     "challenge",
     "key_bonuses",
+    "damage_resistances",
+    "damage_immunities",
+    "damage_vulnerabilities",
 )
 ACTION_FIELDS = ("kind", "name", "to_hit", "damage", "save_dc", "save_ability", "description")
 
@@ -55,6 +58,9 @@ class StatTemplate(TimestampMixin, Base):
     cha_score: Mapped[int | None] = mapped_column("cha", Integer)
     challenge: Mapped[str | None] = mapped_column(String(20))
     key_bonuses: Mapped[str | None] = mapped_column(Text)
+    damage_resistances: Mapped[list[str] | None] = mapped_column(JSON)
+    damage_immunities: Mapped[list[str] | None] = mapped_column(JSON)
+    damage_vulnerabilities: Mapped[list[str] | None] = mapped_column(JSON)
     notes: Mapped[str | None] = mapped_column(Text)
     # SRD-Kreatur, aus der die Vorlage stammt
     source_rule_id: Mapped[str | None] = mapped_column(String(200))

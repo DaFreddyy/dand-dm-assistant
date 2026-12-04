@@ -1,5 +1,6 @@
 import type { components } from '@/api/schema'
 import type { Size } from '@/lib/battle'
+import { type DamageType, parseDamageTypes } from '@/lib/character'
 import { ABILITIES, type ActionKind } from '@/lib/dnd'
 import { ruleLink } from './rulebook'
 import type { Lang, Rule } from './types'
@@ -129,6 +130,22 @@ export function sizeFromType(type: string | null | undefined): Size | null {
   return best?.size ?? null
 }
 
+const DAMAGE_MECHANICS = [
+  ['damage_resistances', /^(resistenzen|resistances|damage resistances)$/i],
+  ['damage_immunities', /^(immunitäten|immunities|damage immunities)$/i],
+  ['damage_vulnerabilities', /^(anfälligkeiten|vulnerabilities|damage vulnerabilities)$/i],
+] as const
+
+/** Resistenzen, Immunitäten, Anfälligkeiten aus den Mechanik-Zeilen des SRD (zum Rechnen). */
+export function damageTypesFromMechanics(mechanik: { betrifft: string; effekt: string }[]) {
+  const out: Partial<Record<(typeof DAMAGE_MECHANICS)[number][0], DamageType[]>> = {}
+  for (const [field, re] of DAMAGE_MECHANICS) {
+    const found = mechanik.filter((m) => re.test(m.betrifft.trim())).flatMap((m) => parseDamageTypes(m.effekt))
+    if (found.length) out[field] = [...new Set(found)]
+  }
+  return out
+}
+
 /**
  * Kreatur aus dem SRD als NPC-Gegnertyp mit Stat-Block.
  * Ein Verweis auf die Regelkarte steht in den DM-Notizen (inkl. Lizenzhinweis).
@@ -136,9 +153,17 @@ export function sizeFromType(type: string | null | undefined): Size | null {
 export function creatureToNpc(rule: Rule, lang: Lang): NPCCreate {
   const d = (rule.daten ?? {}) as Record<string, unknown>
   const scores = Object.values((d.attribute as Record<string, number>) ?? {})
+  // Schadensarten stehen strukturiert im Stat-Block; als Text bleiben nur Zustandsimmunitäten
   const bonuses = (rule.mechanik ?? [])
     .filter((m) => !OWN_FIELDS.has(m.betrifft.toLowerCase()))
-    .map((m) => `${m.betrifft} ${m.effekt}`)
+    .flatMap((m) => {
+      const kind = DAMAGE_MECHANICS.find(([, re]) => re.test(m.betrifft.trim()))
+      if (!kind) return [`${m.betrifft} ${m.effekt}`]
+      const conditions = m.effekt.split(';')[1]?.trim()
+      const leftover = parseDamageTypes(m.effekt).length ? conditions : m.effekt
+      if (!leftover) return []
+      return [kind[0] === 'damage_immunities' && conditions ? `${lang === 'de' ? 'Zustandsimmunitäten' : 'Condition Immunities'} ${leftover}` : `${m.betrifft} ${leftover}`]
+    })
   const source = lang === 'de' ? 'Werte aus dem SRD 5.2.1 (CC-BY-4.0)' : 'Stats from SRD 5.2.1 (CC-BY-4.0)'
   return {
     name: rule.titel.slice(0, 200),
@@ -156,6 +181,7 @@ export function creatureToNpc(rule: Rule, lang: Lang): NPCCreate {
     cha_score: scores[5] ?? null,
     challenge: typeof d.hg === 'string' ? d.hg : null,
     key_bonuses: bonuses.join(' · ') || null,
+    ...damageTypesFromMechanics(rule.mechanik ?? []),
     dm_notes: `${source}: ${ruleLink(rule.id, rule.titel)}`,
     actions: parseActions(rule.details ?? ''),
   }
@@ -165,7 +191,7 @@ type StatTemplateCreate = components['schemas']['StatTemplateCreate']
 
 /** Kreatur aus dem SRD als Stat-Vorlage (Werte, Boni, Aktionen; Quelle in den Notizen). */
 export function creatureToTemplate(rule: Rule, lang: Lang): StatTemplateCreate {
-  const { name, title, ac, hp_max, speed, size, str_score, dex_score, con_score, int_score, wis_score, cha_score, challenge, key_bonuses, dm_notes, actions } =
+  const { name, title, ac, hp_max, speed, size, str_score, dex_score, con_score, int_score, wis_score, cha_score, challenge, key_bonuses, damage_resistances, damage_immunities, damage_vulnerabilities, dm_notes, actions } =
     creatureToNpc(rule, lang)
   return {
     name,
@@ -182,6 +208,9 @@ export function creatureToTemplate(rule: Rule, lang: Lang): StatTemplateCreate {
     cha_score,
     challenge,
     key_bonuses,
+    damage_resistances,
+    damage_immunities,
+    damage_vulnerabilities,
     notes: dm_notes,
     source_rule_id: rule.id,
     actions,

@@ -337,3 +337,46 @@ def test_kartenbau_migration_keeps_maps_pins_reveals_and_references(settings: Se
         f" '{now}', '{now}')"
     )
     con.close()
+
+
+def test_damage_types_migration_backfills_from_text(settings: Settings):
+    cfg = alembic_config(settings)
+    settings.data_dir.mkdir(parents=True)
+    command.upgrade(cfg, "b307dde32ea0")  # Stand vor strukturierten Schadensarten
+
+    con = sqlite3.connect(settings.db_path)
+    now = "2026-01-01 00:00:00"
+    details = '{"resistances": "Feuer, Kälte", "immunities": "Gift; Vergiftet"}'
+    con.executescript(
+        f"""
+        PRAGMA foreign_keys=ON;
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (1, 'K', '{now}', '{now}');
+        INSERT INTO stat_templates (id, campaign_id, name, details, created_at, updated_at)
+            VALUES (1, 1, 'Höllenhund', '{details}', '{now}', '{now}');
+        INSERT INTO npcs (id, campaign_id, name, status, is_generic, known_to_players,
+                          key_bonuses, created_at, updated_at)
+            VALUES (1, 1, 'Luftelementar', 'alive', 1, 0,
+                    'Fertigkeiten Wahrnehmung +2 · Resistenzen Blitz, Hieb, Stich, Wucht · '
+                    || 'Immunitäten Gift, Schall; Bewusstlos, Vergiftet', '{now}', '{now}');
+        INSERT INTO npcs (id, campaign_id, name, status, is_generic, known_to_players,
+                          template_id, created_at, updated_at)
+            VALUES (2, 1, 'Hund', 'alive', 0, 0, 1, '{now}', '{now}');
+        """
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(cfg, "head")
+    con = sqlite3.connect(settings.db_path)
+    rows = con.execute(
+        "SELECT damage_resistances, damage_immunities, damage_vulnerabilities FROM stat_templates"
+    ).fetchall()
+    assert rows == [('["cold", "fire"]', '["poison"]', None)]
+    npcs = con.execute(
+        "SELECT id, damage_resistances, damage_immunities FROM npcs ORDER BY id"
+    ).fetchall()
+    assert npcs == [
+        (1, '["bludgeoning", "lightning", "piercing", "slashing"]', '["poison", "thunder"]'),
+        (2, None, None),  # erbt von der Vorlage
+    ]
+    con.close()

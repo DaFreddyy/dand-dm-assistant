@@ -1,0 +1,424 @@
+/**
+ * Rechenkern für Aktionen mit Zielauswahl (Angriffe, Zauber, Fähigkeiten).
+ *
+ * Fred würfelt selbst und trägt nur die Würfelwerte ein; diese Datei sammelt die Aktionen eines
+ * Teilnehmers (SC-Bogen oder NPC-Stat-Block), sagt, welches Würfelergebnis nötig ist
+ * („Treffer ab 13“, „geschafft ab 11“), und rechnet Treffer, Rettung und Schaden aus –
+ * inklusive kritischer Treffer, Vorteil/Nachteil, halbem Schaden und Resistenzen (Regeln 2024).
+ */
+import { type DamageType, type Sheet, type SheetSpell, damageLabel, derive, parseDamageType } from '@/lib/character'
+import { ABILITIES, type AbilityKey, modifier } from '@/lib/dnd'
+import { critTerms, diceInText, formatExpr, parseDice, type Term } from '@/lib/dice'
+
+// ------------------------------------------------------------------ Aktionen
+
+export type ActionKind = 'attack' | 'save' | 'heal' | 'auto' | 'utility'
+
+/** Ein Schadensanteil: Würfel plus fester Bonus und Schadensart („1W8+3 Hieb“, „+1W6 Feuer“). */
+export type DamagePart = { dice: string; type: DamageType | null }
+
+export type CombatAction = {
+  id: string
+  source: 'weapon' | 'spell' | 'npc'
+  name: string
+  kind: ActionKind
+  toHit: number | null
+  saveDc: number | null
+  saveAbility: AbilityKey | null
+  parts: DamagePart[]
+  halfOnSave: boolean
+  area: SheetSpell['area'] | null
+  range: string | null
+  /** Zaubergrad (0 = Zaubertrick); null bei Waffen und NPC-Aktionen */
+  level: number | null
+  concentration: boolean
+  ruleId: string | null
+  description: string | null
+  /** NPC-Aktionsart (Aktion, Bonusaktion, Reaktion, legendär) */
+  npcKind?: string
+}
+
+const ABILITY_WORDS: [RegExp, AbilityKey][] = [
+  [/^(stä|stae|str|stärke|staerke|strength)/i, 'str'],
+  [/^(ges|dex|geschick)/i, 'dex'],
+  [/^(kon|con|konstitution)/i, 'con'],
+  [/^(int)/i, 'int'],
+  [/^(wei|wis|weisheit)/i, 'wis'],
+  [/^(cha)/i, 'cha'],
+]
+
+/** Attribut aus „GES“, „dex“, „Geschicklichkeit“, „Wisdom“ … */
+export function abilityKey(text: string | null | undefined): AbilityKey | null {
+  if (!text) return null
+  const t = text.trim()
+  return ABILITY_WORDS.find(([re]) => re.test(t))?.[1] ?? null
+}
+
+/** Zaubertricks werden stärker (Regeln 2024): Würfelzahl ×2 ab Stufe 5, ×3 ab 11, ×4 ab 17. */
+export function cantripDice(dice: string, level: number): string {
+  const factor = 1 + (level >= 5 ? 1 : 0) + (level >= 11 ? 1 : 0) + (level >= 17 ? 1 : 0)
+  if (factor === 1) return dice
+  try {
+    return formatExpr(parseDice(dice).map((t) => (t.kind === 'dice' ? { ...t, count: t.count * factor } : t)))
+  } catch {
+    return dice
+  }
+}
+
+/** Schadensanteile aus einem Zusatztext wie „+1W6 Feuer“ oder „1W4 Gift, 1W6 Kälte“. */
+export function extraParts(text: string | null | undefined): DamagePart[] {
+  if (!text) return []
+  return text
+    .split(/,|\bund\b|\bplus\b/i)
+    .map((chunk) => ({ dice: diceInText(chunk), type: parseDamageType(chunk) }))
+    .filter((p): p is DamagePart => !!p.dice)
+}
+
+const withBonus = (dice: string, bonus: number) => {
+  if (!bonus) return dice
+  try {
+    return formatExpr([...parseDice(dice), { kind: 'flat', sign: bonus < 0 ? -1 : 1, value: Math.abs(bonus) }])
+  } catch {
+    return dice
+  }
+}
+
+/** Aktionen aus einem SC-Bogen: Waffen und vorbereitete Zauber (mit Schaden, Rettungswurf oder Heilung). */
+export function actionsFromSheet(sheet: Sheet, level: number): CombatAction[] {
+  const d = derive(sheet, level)
+  const spellMod = sheet.spell_ability ? d.mods[sheet.spell_ability] : 0
+  const weapons: CombatAction[] = d.weapons.map(({ weapon: w, toHit, damageBonus }) => ({
+    id: `w:${w.id}`,
+    source: 'weapon',
+    name: w.name,
+    kind: 'attack',
+    toHit,
+    saveDc: null,
+    saveAbility: null,
+    parts: [...(w.damage ? [{ dice: withBonus(w.damage, damageBonus), type: w.damage_type ?? null }] : []), ...extraParts(w.extra_damage)],
+    halfOnSave: false,
+    area: null,
+    range: w.range ?? null,
+    level: null,
+    concentration: false,
+    ruleId: w.rule_id ?? null,
+    description: w.notes ?? null,
+  }))
+  const spells: CombatAction[] = d.spells
+    .filter(({ spell: s }) => s.prepared !== false && (s.kind !== 'utility' || !!s.damage))
+    .map(({ spell: s, toHit, dc }) => {
+      const kind: ActionKind = s.kind === 'utility' ? 'auto' : (s.kind ?? 'auto')
+      let dice = s.damage ? ((s.level ?? 0) === 0 ? cantripDice(s.damage, level) : s.damage) : null
+      // Heilzauber: Würfel + Zaubermodifikator (z. B. Wunden heilen 2W8 + Mod.)
+      if (dice && kind === 'heal') dice = withBonus(dice, spellMod)
+      return {
+        id: `s:${s.id}`,
+        source: 'spell' as const,
+        name: s.name,
+        kind,
+        toHit,
+        saveDc: dc,
+        saveAbility: s.save_ability ?? null,
+        parts: dice ? [{ dice, type: kind === 'heal' ? null : (s.damage_type ?? null) }] : [],
+        halfOnSave: !!s.half_on_save,
+        area: s.area ?? null,
+        range: s.range ?? null,
+        level: s.level ?? 0,
+        concentration: !!s.concentration,
+        ruleId: s.rule_id ?? null,
+        description: s.notes ?? null,
+      }
+    })
+  return [...weapons, ...spells]
+}
+
+export type NpcActionLike = {
+  kind?: string | null
+  name: string
+  to_hit?: number | null
+  damage?: string | null
+  save_dc?: number | null
+  save_ability?: string | null
+  description?: string | null
+}
+
+/** Schadensanteile aus einem NPC-Schadenstext: „5 (1W6+2) Hiebschaden plus 2 (1W4) Giftschaden“. */
+export function npcDamageParts(text: string | null | undefined): DamagePart[] {
+  if (!text) return []
+  // Bedingte Zusätze („plus 2 (1W4) Hiebschaden, wenn der Angriffswurf im Vorteil war“) nicht mitrechnen
+  const chunks = text.split(/\s+(?:plus|und|and)\s+/i).filter((c, i) => i === 0 || !/\b(wenn|falls|sofern|if|when|while)\b/i.test(c))
+  const parts = chunks.map((chunk) => ({ dice: diceInText(chunk), type: parseDamageType(chunk) ?? parseEnglishType(chunk) })).filter((p): p is DamagePart => !!p.dice)
+  return parts
+}
+
+const EN_TYPES: DamageType[] = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
+function parseEnglishType(text: string): DamageType | null {
+  const t = text.toLowerCase()
+  return EN_TYPES.find((x) => t.includes(x)) ?? null
+}
+
+/** Aktionen aus einem NPC-Stat-Block (Angriffe mit Angriffsbonus, Fähigkeiten mit SG). */
+export function actionsFromNpc(actions: NpcActionLike[]): CombatAction[] {
+  return actions
+    .map((a, i): CombatAction | null => {
+      const fromDamage = npcDamageParts(a.damage)
+      const parts = fromDamage.length ? fromDamage : npcDamageParts(a.description)
+      const kind: ActionKind = a.to_hit != null ? 'attack' : a.save_dc != null ? 'save' : parts.length ? 'auto' : 'utility'
+      if (kind === 'utility') return null
+      const text = `${a.damage ?? ''} ${a.description ?? ''}`
+      return {
+        id: `n:${i}`,
+        source: 'npc',
+        name: a.name,
+        kind,
+        toHit: a.to_hit ?? null,
+        saveDc: a.save_dc ?? null,
+        saveAbility: abilityKey(a.save_ability),
+        parts,
+        halfOnSave: kind === 'save' && /halb|hälfte|half/i.test(text),
+        area: null,
+        range: null,
+        level: null,
+        concentration: false,
+        ruleId: null,
+        description: a.description ?? null,
+        npcKind: a.kind ?? undefined,
+      }
+    })
+    .filter((a): a is CombatAction => a !== null)
+}
+
+// ------------------------------------------------------------------ Ziele
+
+export type Defense = {
+  ac: number | null
+  saves: Record<AbilityKey, number | null>
+  resistances: DamageType[]
+  immunities: DamageType[]
+  vulnerabilities: DamageType[]
+}
+
+type PcLike = {
+  ac?: number | null
+  save_str?: number | null
+  save_dex?: number | null
+  save_con?: number | null
+  save_int?: number | null
+  save_wis?: number | null
+  save_cha?: number | null
+  sheet?: unknown
+}
+
+/** Verteidigungswerte eines SC (Rettungswürfe aus den Feldern, Resistenzen vom Bogen). */
+export function pcDefense(pc: PcLike, acOverride?: number | null): Defense {
+  const sheet = (pc.sheet ?? null) as Sheet | null
+  return {
+    ac: acOverride ?? pc.ac ?? null,
+    saves: { str: pc.save_str ?? null, dex: pc.save_dex ?? null, con: pc.save_con ?? null, int: pc.save_int ?? null, wis: pc.save_wis ?? null, cha: pc.save_cha ?? null },
+    resistances: (sheet?.resistances ?? []) as DamageType[],
+    immunities: (sheet?.immunities ?? []) as DamageType[],
+    vulnerabilities: (sheet?.vulnerabilities ?? []) as DamageType[],
+  }
+}
+
+type NpcLike = {
+  ac?: number | null
+  str_score?: number | null
+  dex_score?: number | null
+  con_score?: number | null
+  int_score?: number | null
+  wis_score?: number | null
+  cha_score?: number | null
+  damage_resistances?: string[] | null
+  damage_immunities?: string[] | null
+  damage_vulnerabilities?: string[] | null
+  template_details?: Record<string, unknown> | null
+}
+
+/** Verteidigungswerte eines NPC: Rettungswürfe aus dem erweiterten Stat-Block, sonst Attributmodifikator. */
+export function npcDefense(npc: NpcLike, acOverride?: number | null): Defense {
+  const listed = (npc.template_details?.saves ?? {}) as Partial<Record<AbilityKey, number>>
+  const saves = Object.fromEntries(
+    ABILITIES.map((a) => [a.key, listed[a.key] ?? modifier((npc as Record<string, number | null | undefined>)[`${a.key}_score`])]),
+  ) as Record<AbilityKey, number | null>
+  return {
+    ac: acOverride ?? npc.ac ?? null,
+    saves,
+    resistances: (npc.damage_resistances ?? []) as DamageType[],
+    immunities: (npc.damage_immunities ?? []) as DamageType[],
+    vulnerabilities: (npc.damage_vulnerabilities ?? []) as DamageType[],
+  }
+}
+
+// ------------------------------------------------------------------ Würfe
+
+export type RollMode = 'normal' | 'advantage' | 'disadvantage'
+
+/** Welcher W20 zählt (bei Vorteil der höhere, bei Nachteil der niedrigere). */
+export function keptD20(rolls: (number | null | undefined)[], mode: RollMode): number | null {
+  const vals = rolls.filter((r): r is number => typeof r === 'number' && r >= 1 && r <= 20)
+  if (!vals.length) return null
+  if (mode === 'normal' || vals.length === 1) return vals[0]
+  return mode === 'advantage' ? Math.max(...vals) : Math.min(...vals)
+}
+
+/** Nötiges W20-Ergebnis für einen Treffer (2–20; die natürliche 20 trifft immer, die 1 nie). */
+export function attackNeeded(toHit: number, ac: number): number {
+  return Math.min(20, Math.max(2, ac - toHit))
+}
+
+/** Nötiges W20-Ergebnis für einen geschafften Rettungswurf (Regeln 2024: keine Automatik bei 1/20). */
+export function saveNeeded(bonus: number, dc: number): number {
+  return dc - bonus
+}
+
+export type AttackResult = { d20: number; total: number; hit: boolean; crit: boolean }
+
+export function resolveAttack(d20: number, toHit: number, ac: number | null): AttackResult {
+  const total = d20 + toHit
+  if (d20 === 20) return { d20, total, hit: true, crit: true }
+  if (d20 === 1) return { d20, total, hit: false, crit: false }
+  return { d20, total, hit: ac === null ? true : total >= ac, crit: false }
+}
+
+export type SaveResult = { d20: number; total: number; success: boolean }
+
+export function resolveSave(d20: number, bonus: number, dc: number): SaveResult {
+  const total = d20 + bonus
+  return { d20, total, success: total >= dc }
+}
+
+// ------------------------------------------------------------------ Schaden
+
+/** Würfelausdruck für den Schaden – bei einem kritischen Treffer alle Würfel doppelt. */
+export function damageDice(dice: string, crit: boolean): string {
+  try {
+    const terms: Term[] = parseDice(dice)
+    return formatExpr(crit ? critTerms(terms) : terms)
+  } catch {
+    return dice
+  }
+}
+
+/** Nur die Würfel eines Ausdrucks („2W6+3“ → „2W6“) und der feste Bonus (3). */
+export function splitDice(dice: string): { dice: string; bonus: number } {
+  try {
+    const terms = parseDice(dice)
+    const bonus = terms.filter((t) => t.kind === 'flat').reduce((s, t) => s + t.sign * (t as { value: number }).value, 0)
+    const only = terms.filter((t) => t.kind === 'dice')
+    return { dice: only.length ? formatExpr(only) : '', bonus }
+  } catch {
+    return { dice, bonus: 0 }
+  }
+}
+
+/** Eingegebene Würfelaugen: „4+6“, „4 6“, „10“ → 10; leer/ungültig → null. */
+export function parseRolled(input: string | null | undefined): number | null {
+  if (!input?.trim()) return null
+  const nums = input.split(/[+,\s]+/).filter(Boolean)
+  if (!nums.every((n) => /^\d+$/.test(n))) return null
+  return nums.reduce((s, n) => s + Number(n), 0)
+}
+
+export type DamageAdjust = 'normal' | 'resistant' | 'immune' | 'vulnerable' | 'both'
+
+/** Wie eine Schadensart ein Ziel trifft (Immunität vor Resistenz und Anfälligkeit). */
+export function adjustFor(type: DamageType | null, def: Pick<Defense, 'resistances' | 'immunities' | 'vulnerabilities'>): DamageAdjust {
+  if (!type) return 'normal'
+  if (def.immunities.includes(type)) return 'immune'
+  const res = def.resistances.includes(type)
+  const vul = def.vulnerabilities.includes(type)
+  if (res && vul) return 'both'
+  if (res) return 'resistant'
+  if (vul) return 'vulnerable'
+  return 'normal'
+}
+
+/** Schaden nach Resistenz (halbiert, abgerundet), Immunität (0) oder Anfälligkeit (doppelt). */
+export function applyAdjust(amount: number, adjust: DamageAdjust): number {
+  if (amount <= 0) return 0
+  switch (adjust) {
+    case 'immune':
+      return 0
+    case 'resistant':
+      return Math.floor(amount / 2)
+    case 'vulnerable':
+      return amount * 2
+    case 'both': // Regeln 2024: erst Resistenz, dann Anfälligkeit
+      return Math.floor(amount / 2) * 2
+    default:
+      return amount
+  }
+}
+
+export const ADJUST_LABEL: Record<DamageAdjust, string> = {
+  normal: 'normal',
+  resistant: 'Resistenz (½)',
+  immune: 'Immunität (0)',
+  vulnerable: 'Anfälligkeit (×2)',
+  both: 'Resistenz + Anfälligkeit',
+}
+
+export type PartInput = { part: DamagePart; rolled: number | null }
+
+export type TargetOutcome = {
+  status: 'hit' | 'crit' | 'miss' | 'saved' | 'failed' | 'auto' | 'heal' | 'pending'
+  /** Schaden bzw. Heilung je Anteil vor und nach Resistenz */
+  parts: { type: DamageType | null; raw: number; adjust: DamageAdjust; final: number }[]
+  total: number
+  /** Kurze Erklärung, z. B. „12 + 5 = 17 → Treffer“ */
+  note: string
+}
+
+/**
+ * Ergebnis für ein Ziel. `parts` sind die gewürfelten Schadenswerte (Würfelaugen ohne Bonus),
+ * `adjust` erlaubt je Schadensart eine Abweichung vom Automatischen.
+ */
+export function resolveTarget(args: {
+  action: Pick<CombatAction, 'kind' | 'toHit' | 'saveDc' | 'saveAbility' | 'halfOnSave'>
+  defense: Defense
+  d20: number | null
+  rolls: PartInput[]
+  adjust?: Partial<Record<DamageType, DamageAdjust>>
+}): TargetOutcome {
+  const { action, defense, d20, rolls } = args
+  let status: TargetOutcome['status'] = 'auto'
+  let factor = 1
+  let note = ''
+  if (action.kind === 'attack') {
+    if (d20 === null || action.toHit === null) return { status: 'pending', parts: [], total: 0, note: '' }
+    const r = resolveAttack(d20, action.toHit, defense.ac)
+    status = r.crit ? 'crit' : r.hit ? 'hit' : 'miss'
+    note = `${d20} ${sign(action.toHit)} = ${r.total}${defense.ac != null ? ` gegen RK ${defense.ac}` : ''} → ${r.crit ? 'kritischer Treffer' : r.hit ? 'Treffer' : d20 === 1 ? 'natürliche 1, daneben' : 'daneben'}`
+    if (!r.hit) factor = 0
+  } else if (action.kind === 'save') {
+    const bonus = action.saveAbility ? (defense.saves[action.saveAbility] ?? 0) : 0
+    if (d20 === null || action.saveDc === null) return { status: 'pending', parts: [], total: 0, note: '' }
+    const r = resolveSave(d20, bonus, action.saveDc)
+    status = r.success ? 'saved' : 'failed'
+    note = `${d20} ${sign(bonus)} = ${r.total} gegen SG ${action.saveDc} → ${r.success ? 'geschafft' : 'misslungen'}`
+    if (r.success) factor = action.halfOnSave ? 0.5 : 0
+  } else if (action.kind === 'heal') {
+    status = 'heal'
+  }
+
+  const parts = rolls.map(({ part, rolled }) => {
+    const { bonus } = splitDice(part.dice)
+    const raw = rolled === null ? 0 : Math.max(0, rolled + bonus)
+    const override = part.type ? args.adjust?.[part.type] : undefined
+    const adjust: DamageAdjust = action.kind === 'heal' ? 'normal' : (override ?? adjustFor(part.type, defense))
+    const scaled = factor === 0.5 ? Math.floor(raw / 2) : raw * factor
+    return { type: part.type, raw: scaled, adjust, final: applyAdjust(scaled, adjust) }
+  })
+  const total = parts.reduce((s, p) => s + p.final, 0)
+  return { status, parts, total, note }
+}
+
+function sign(v: number) {
+  return v >= 0 ? `+ ${v}` : `− ${Math.abs(v)}`
+}
+
+/** Lesbarer Schaden einer Aktion: „1W8+3 Hieb + 1W6 Feuer“. */
+export function partsText(parts: DamagePart[]): string {
+  return parts.map((p) => [p.dice, damageLabel(p.type)].filter(Boolean).join(' ')).join(' + ')
+}

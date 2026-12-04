@@ -43,7 +43,7 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 | Bereich | Wofür | Tipps |
 |---|---|---|
 | **Spielercharaktere** | SC mit **Charakterbogen** (Regeln 2024), TP, Story, Porträt | Bogen einmal anlegen: RK, Initiative, Rettungswürfe, Fertigkeiten und passive Werte rechnet die App; Waffen, Rüstung und Zauber aus dem Regelwerk übernehmen |
-| **NPCs** | Rollenspiel (Auftreten, Stimme, Ziele), Stat-Block, Begegnungen & Haltung, Geheimnisse, „Für Spieler“ | „Öffentlicher Name“ = was die Spieler sehen (sonst „Unbekannte Gestalt“) |
+| **NPCs** | Rollenspiel (Auftreten, Stimme, Ziele), Stat-Block mit Resistenzen/Immunitäten/Anfälligkeiten (anklickbar, geerbte kursiv), Begegnungen & Haltung, Geheimnisse, „Für Spieler“ | „Öffentlicher Name“ = was die Spieler sehen (sonst „Unbekannte Gestalt“) |
 | **Fraktionen** | Gruppen, Ziele, Mitglieder | NPCs einer Fraktion zuordnen → erscheint im Graph |
 | **Orte** | Baum Welt → Region → Stadt → Gebäude → Raum | Hinweise mit SG (z. B. Wahrnehmung 14), abhakbar wenn entdeckt |
 | **Karten** | Übersichtskarten und Battlemaps – hochladen oder **selbst bauen** | Pins setzen (P), Nebel aufdecken (A); für Kämpfe Raster einstellen („Feld (px)“); gebaute Karten haben das Raster schon |

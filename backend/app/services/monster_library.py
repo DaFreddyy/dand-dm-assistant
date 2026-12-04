@@ -20,6 +20,7 @@ from pydantic import ValidationError
 from app.config import Settings
 from app.schemas import StatTemplateCreate
 from app.services.app_settings import read_app_settings, write_app_settings
+from app.services.damage_types import parse_damage_types
 
 log = logging.getLogger("dm.monster_library")
 
@@ -144,6 +145,11 @@ FIELD_ALIASES: dict[str, str] = {
     "boni": "key_bonuses",
     "notizen": "notes",
     "aktionen": "actions",
+    "resistenzen": "resistances",
+    "immunitäten": "immunities",
+    "immunitaeten": "immunities",
+    "anfälligkeiten": "vulnerabilities",
+    "anfaelligkeiten": "vulnerabilities",
 }
 ACTION_ALIASES: dict[str, str] = {
     "art": "kind",
@@ -265,6 +271,14 @@ def normalize(raw: dict[str, Any]) -> dict[str, Any]:
         out["challenge"] = f"{out['challenge']:g}"
     if isinstance(out.get("actions"), list):
         out["actions"] = [_normalize_action(a) for a in out["actions"]]
+    # Schadensarten zum Rechnen aus dem Text ableiten (der Text bleibt für die Anzeige in `details`)
+    for text_key, target in (
+        ("resistances", "damage_resistances"),
+        ("immunities", "damage_immunities"),
+        ("vulnerabilities", "damage_vulnerabilities"),
+    ):
+        if target not in out and out.get(text_key):
+            out[target] = parse_damage_types(out[text_key]) or None
     return out
 
 

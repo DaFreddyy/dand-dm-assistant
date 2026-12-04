@@ -286,6 +286,9 @@ def test_copy_to_campaign_with_details_and_portrait(client: TestClient, settings
     assert t["details"]["traits"][0]["name"] == "Untote Ausdauer"
     assert t["portrait_media_id"] is not None
     assert t["actions"][0]["name"] == "Hieb"
+    # Schadensarten zum Rechnen aus dem Text; der Text bleibt für die Anzeige
+    assert t["damage_immunities"] == ["poison"]
+    assert t["details"]["immunities"].startswith("Gift")
 
     # zweites Kopieren liefert dieselbe Vorlage
     again = client.post(f"/api/campaigns/{cid}/library/copy", json={"id": mid}).json()

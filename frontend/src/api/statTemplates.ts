@@ -22,6 +22,9 @@ export const STAT_FIELDS = [
   'cha_score',
   'challenge',
   'key_bonuses',
+  'damage_resistances',
+  'damage_immunities',
+  'damage_vulnerabilities',
 ] as const
 export type StatField = (typeof STAT_FIELDS)[number]
 
