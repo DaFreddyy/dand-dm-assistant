@@ -265,6 +265,32 @@ describe('BattleMap', () => {
     expect(useActionDraft.getState().draft?.targetIds.sort()).toEqual([2, 3])
   })
 
+  it('Flächenzauber gewählt: Bereich folgt sofort der Maus, Reichweite sichtbar, Klick setzt Ziele', () => {
+    const { svg, onAreaCreate } = setup([combatant(1, { col: 0, row: 0 }), combatant(2, { col: 6, row: 4 }), combatant(3, { col: 15, row: 8 })])
+    act(() => useActionDraft.setState({ draft: { combatId: 1, actorId: 1, actionId: 's:fb', targetIds: [], area: { shape: 'sphere', size_m: 3, label: 'Feuerball', color: '#f97316', range_m: 9 } } }))
+    // ohne Knopf: Vorschau unter der Maus, Betroffene werden angezeigt
+    fireEvent.pointerMove(svg, { ...at(6, 4), pointerId: 1 })
+    expect(screen.getByText(/1 betroffen/)).toBeInTheDocument()
+    expect(screen.getByTestId('range-ring')).toBeInTheDocument()
+    // zu weit weg: Warnung
+    fireEvent.pointerMove(svg, { ...at(15, 8), pointerId: 1 })
+    expect(screen.getByText(/außer Reichweite \(9 m\)/)).toBeInTheDocument()
+    fireEvent.pointerMove(svg, { ...at(6, 4), pointerId: 1 })
+    fireEvent.pointerDown(svg, { ...at(6, 4), button: 0, pointerId: 2 })
+    fireEvent.pointerUp(svg, { ...at(6, 4), pointerId: 2 })
+    expect(onAreaCreate).toHaveBeenCalledTimes(1)
+    expect(useActionDraft.getState().draft?.targetIds).toEqual([2])
+  })
+
+  it('Kegel mit Reichweite „Selbst“: geht vom Handelnden aus, ein Klick gibt die Richtung', () => {
+    const { svg, onAreaCreate } = setup([combatant(1, { col: 2, row: 2 }), combatant(2, { col: 4, row: 2 }), combatant(3, { col: 0, row: 2 })])
+    act(() => useActionDraft.setState({ draft: { combatId: 1, actorId: 1, actionId: 's:bh', targetIds: [], area: { shape: 'cone', size_m: 4.5, label: 'Brennende Hände', color: null, self: true } } }))
+    fireEvent.pointerDown(svg, { ...at(6, 2), button: 0, pointerId: 3 })
+    const call = onAreaCreate.mock.calls[0][0]
+    expect(call).toMatchObject({ shape: 'cone', direction: 0, origin_x: 3, origin_y: 2.5 })
+    expect(useActionDraft.getState().draft?.targetIds).toEqual([2])
+  })
+
   it('gebaute Karte: Bereich der Aktion endet an Wänden (Zeichnung und Ziele)', () => {
     const layout = addRoom(emptyLayout(20, 10, 'stone_floor'), { col: 4, row: 2 }, { col: 9, row: 7 }, null)
     const { svg } = setup([combatant(1, { col: 0, row: 0 }), combatant(2, { col: 6, row: 4 }), combatant(3, { col: 11, row: 4 })], null, { layout })
