@@ -6,7 +6,16 @@ import { create } from 'zustand'
  * an- und abwählen.
  */
 /** Wirkungsbereich der gewählten Aktion, damit die Karte ihn vorbelegen kann */
-export type ActionAreaPreset = { shape: string; size_m: number; label: string; color: string | null }
+export type ActionAreaPreset = {
+  shape: string
+  size_m: number
+  label: string
+  color: string | null
+  /** Reichweite in Metern (Ursprung muss so nah am Handelnden liegen); null = beliebig */
+  range_m?: number | null
+  /** Reichweite „Selbst“: Kegel/Linie gehen vom Handelnden aus, nur die Richtung wird gezielt */
+  self?: boolean
+}
 
 export type ActionDraft = {
   combatId: number

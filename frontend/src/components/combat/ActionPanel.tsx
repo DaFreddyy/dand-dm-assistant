@@ -120,7 +120,16 @@ export function ActionPanel({ combat, ents, coverFor }: { combat: Combat; ents: 
               onClick={() =>
                 setAction(
                   a.id,
-                  a.area ? { shape: a.area.shape, size_m: a.area.size_m, label: a.name, color: areaColorFor(a.parts[0]?.type) } : null,
+                  a.area
+                    ? {
+                        shape: a.area.shape,
+                        size_m: a.area.size_m,
+                        label: a.name,
+                        color: areaColorFor(a.parts[0]?.type),
+                        range_m: parseRange(a.range)?.normal ?? null,
+                        self: /^\s*(selbst|self)/i.test(a.range ?? ''),
+                      }
+                    : null,
                 )
               }
               className={cn(
@@ -509,6 +518,11 @@ function ActionResolver({
         <div className="mb-1 flex items-center gap-1 text-xs text-muted">
           <Crosshair className="size-3.5" /> Ziele – hier oder in der Liste mit <Crosshair className="inline size-3" /> wählen
         </div>
+        {action.area && (
+          <p className="mb-1 text-xs text-muted" data-testid="area-hint">
+            Flächenwirkung: Auf der Kampfkarte folgt der Bereich der Maus{action.range && !/^\s*(selbst|self)/i.test(action.range) ? ` (Reichweite ${action.range})` : ''} – Klick setzt ihn, alle Figuren darin werden Ziele (hier abwählbar).
+          </p>
+        )}
         <div className="flex flex-wrap gap-1" role="group" aria-label="Ziele wählen">
           {others.map((c) => {
             const on = targets.some((t) => t.id === c.id)

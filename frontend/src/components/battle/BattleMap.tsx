@@ -21,6 +21,7 @@ import {
   clampCell,
   formatMeters,
   freeCellNear,
+  SQUARE_M,
   meters,
   movementLabel,
   occupiedCells,
@@ -143,6 +144,45 @@ export function BattleMap({
   const toggleTarget = useActionDraft((s) => s.toggleTarget)
   const setActionTargets = useActionDraft((s) => s.setTargets)
   const [areaForAction, setAreaForAction] = useState(false)
+  /** Mausposition (Rastereinheiten) beim Platzieren eines Bereichs – Vorschau folgt der Maus */
+  const [areaHover, setAreaHover] = useState<Point | null>(null)
+  const actionActor = actionDraft ? (tokens.find((t) => t.id === actionDraft.actorId && t.col !== null && t.row !== null) ?? null) : null
+  const actorCenter = actionActor ? { x: actionActor.col! + squares(actionActor.size) / 2, y: actionActor.row! + squares(actionActor.size) / 2 } : null
+  const preset = areaForAction ? (actionDraft?.area ?? null) : null
+  /** Ursprung und Richtung für den Bereich der Aktion: frei (Feuerball) oder vom Handelnden aus (Kegel „Selbst“) */
+  function aimAt(g: Point): { origin_x: number; origin_y: number; direction: number } {
+    if (preset?.self && actorCenter && !isRound(areaDraft.shape)) {
+      const direction = directionTo(actorCenter.x, actorCenter.y, g.x, g.y)
+      const r = squares(actionActor!.size) / 2
+      const rad = (direction * Math.PI) / 180
+      return { origin_x: snapHalf(actorCenter.x + Math.cos(rad) * r), origin_y: snapHalf(actorCenter.y + Math.sin(rad) * r), direction }
+    }
+    return { origin_x: snapHalf(g.x), origin_y: snapHalf(g.y), direction: 0 }
+  }
+  /** Ursprung außerhalb der Reichweite des Zaubers? (Abstand zum Rand des Handelnden) */
+  const outOfRange = (o: { origin_x: number; origin_y: number }) =>
+    !!preset?.range_m && !!actorCenter && meters(Math.max(0, Math.hypot(o.origin_x - actorCenter.x, o.origin_y - actorCenter.y) - squares(actionActor!.size) / 2)) > preset.range_m + 0.01
+
+  function startActionArea() {
+    const p = actionDraft?.area
+    if (!p) return
+    const shape = (AREA_SHAPES.some((x) => x.value === p.shape) ? p.shape : 'sphere') as AreaShape
+    setAreaDraft((d) => ({ ...d, shape, size_m: p.size_m, color: p.color ?? d.color, label: p.label }))
+    setToolState('area')
+    setAreaForAction(true)
+    setPlacing(null)
+  }
+  // Flächenzauber gewählt → gleich zielen: Bereich folgt der Maus, Klick setzt ihn
+  const areaKey = actionDraft?.area && onAreaCreate ? `${actionDraft.actorId}:${actionDraft.actionId}` : null
+  const [seenAreaKey, setSeenAreaKey] = useState<string | null>(null)
+  if (areaKey !== seenAreaKey) {
+    setSeenAreaKey(areaKey)
+    if (areaKey) startActionArea()
+    else if (areaForAction) {
+      setAreaForAction(false)
+      setToolState('select')
+    }
+  }
 
   function setTool(next: Tool) {
     setToolState((t) => (t === next ? 'select' : next))
@@ -285,7 +325,13 @@ export function BattleMap({
     }
     if (e.button === 0 && tool === 'area') {
       const g = gridUnits(p)
-      setPlacing({ origin_x: snapHalf(g.x), origin_y: snapHalf(g.y), direction: 0, pointerId: e.pointerId })
+      const aim = aimAt(g)
+      // Kegel/Linie vom Handelnden: Richtung steht schon, ein Klick genügt
+      if (preset?.self && actorCenter && !isRound(areaDraft.shape)) {
+        finishPlacing(aim)
+        return
+      }
+      setPlacing({ ...aim, pointerId: e.pointerId })
       e.currentTarget.setPointerCapture?.(e.pointerId)
       return
     }
@@ -320,6 +366,7 @@ export function BattleMap({
     const p = toImage(e.clientX, e.clientY)
     setHover(cellAt(grid, p.x, p.y))
     if (layout) setHoverPoint(gridUnits(p))
+    if (tool === 'area') setAreaHover(gridUnits(p))
     if (terrainGesture && e.pointerId === terrainGesture.pointerId && layout) {
       const g = gridUnits(p)
       if (terrainGesture.kind === 'paint') {
@@ -353,6 +400,31 @@ export function BattleMap({
     }
   }
 
+  /** Bereich setzen; bei einer laufenden Aktion werden alle Figuren darin Ziele (abwählbar) */
+  function finishPlacing(geometry: { origin_x: number; origin_y: number; direction: number }) {
+    if (areaForAction && actionDraft && tool === 'area') {
+      const hit = affected(
+        { ...geometry, shape: areaDraft.shape, size_m: areaDraft.size_m, width_m: areaDraft.width_m },
+        tokens.map((t) => ({ ...t, size: t.size as Size })),
+        layout ? effectReach(layout, geometry.origin_x, geometry.origin_y) : undefined,
+      )
+      setActionTargets([...hit])
+      setAreaForAction(false)
+    }
+    onAreaCreate?.({
+      ...geometry,
+      shape: areaDraft.shape,
+      size_m: areaDraft.size_m,
+      width_m: areaDraft.width_m,
+      color: areaDraft.color,
+      label: areaDraft.label.trim() || null,
+      hidden: areaDraft.hidden,
+    })
+    setPlacing(null)
+    setAreaHover(null)
+    setToolState('select')
+  }
+
   function onPointerUp(e: PointerEvent<SVGSVGElement>) {
     if (terrainGesture && e.pointerId === terrainGesture.pointerId) {
       if (terrainGesture.kind === 'wall' && layout) changeLayout(addWall(layout, terrainGesture.from, terrainGesture.to), 'Wand gezogen')
@@ -361,26 +433,7 @@ export function BattleMap({
     }
     if (placing && e.pointerId === placing.pointerId) {
       const { pointerId: _, ...geometry } = placing
-      if (areaForAction && actionDraft && tool === 'area') {
-        const hit = affected(
-          { ...geometry, shape: areaDraft.shape, size_m: areaDraft.size_m, width_m: areaDraft.width_m },
-          tokens.map((t) => ({ ...t, size: t.size as Size })),
-          layout ? effectReach(layout, geometry.origin_x, geometry.origin_y) : undefined,
-        )
-        setActionTargets([...hit])
-        setAreaForAction(false)
-      }
-      onAreaCreate?.({
-        ...geometry,
-        shape: areaDraft.shape,
-        size_m: areaDraft.size_m,
-        width_m: areaDraft.width_m,
-        color: areaDraft.color,
-        label: areaDraft.label.trim() || null,
-        hidden: areaDraft.hidden,
-      })
-      setPlacing(null)
-      setToolState('select')
+      finishPlacing(geometry)
       return
     }
     if (revealDrag && e.pointerId === revealDrag.pointerId) {
@@ -570,7 +623,13 @@ export function BattleMap({
   const placingArea: (AreaGeometry & { color: string }) | null = placing
     ? { shape: areaDraft.shape, origin_x: placing.origin_x, origin_y: placing.origin_y, direction: placing.direction, size_m: areaDraft.size_m, width_m: areaDraft.width_m, color: areaDraft.color }
     : null
-  const focusArea = placingArea ?? areas.find((a) => a.id === selectedAreaId) ?? null
+  // Vorschau vor dem Klick (Bereich der Aktion folgt der Maus)
+  const ghostArea: (AreaGeometry & { color: string }) | null =
+    !placing && tool === 'area' && areaForAction && areaHover
+      ? { shape: areaDraft.shape, ...aimAt(areaHover), size_m: areaDraft.size_m, width_m: areaDraft.width_m, color: areaDraft.color }
+      : null
+  const focusArea = placingArea ?? ghostArea ?? areas.find((a) => a.id === selectedAreaId) ?? null
+  const focusOutOfRange = !!focusArea && (focusArea === placingArea || focusArea === ghostArea) && outOfRange(focusArea)
   const affectedIds = focusArea
     ? affected(
         focusArea,
@@ -640,13 +699,7 @@ export function BattleMap({
             <Button
               size="sm"
               variant={areaForAction ? 'primary' : 'secondary'}
-              onClick={() => {
-                const preset = actionDraft.area!
-                const shape = (AREA_SHAPES.some((x) => x.value === preset.shape) ? preset.shape : 'sphere') as AreaShape
-                setAreaDraft({ ...areaDraft, shape, size_m: preset.size_m, color: preset.color ?? areaDraft.color, label: preset.label })
-                setToolState('area')
-                setAreaForAction(true)
-              }}
+              onClick={startActionArea}
               title="Bereich der Aktion setzen: klicken = Ursprung, ziehen = Richtung. Alle Figuren darin werden Ziele (abwählbar)."
             >
               <Flame className="size-4" /> Bereich platzieren ({areaTitle({ shape: actionDraft.area.shape, size_m: actionDraft.area.size_m, origin_x: 0, origin_y: 0, direction: 0, width_m: 1.5 })})
@@ -654,7 +707,7 @@ export function BattleMap({
           )}
         </div>
       )}
-      {tool === 'area' && <AreaOptions draft={areaDraft} onChange={setAreaDraft} />}
+      {tool === 'area' && !areaForAction && <AreaOptions draft={areaDraft} onChange={setAreaDraft} />}
       {tool === 'terrain' && <TerrainTools draft={terrainDraft} onChange={setTerrainDraft} />}
 
       {unplaced.length > 0 && (
@@ -749,7 +802,20 @@ export function BattleMap({
                 }}
               />
             ))}
-            {placingArea && <AreaShapeView area={placingArea} grid={grid} layout={layout} selected preview />}
+            {preset?.range_m && actorCenter && (placingArea || ghostArea) && (
+              <circle
+                data-testid="range-ring"
+                cx={grid.offsetX + actorCenter.x * grid.size}
+                cy={grid.offsetY + actorCenter.y * grid.size}
+                r={(preset.range_m / SQUARE_M + squares(actionActor!.size) / 2) * grid.size}
+                fill="none"
+                stroke="var(--accent)"
+                strokeDasharray="6 6"
+                strokeWidth={2}
+                pointerEvents="none"
+              />
+            )}
+            {(placingArea ?? ghostArea) && <AreaShapeView area={(placingArea ?? ghostArea)!} grid={grid} layout={layout} selected preview />}
             {hover && (rulerTool || drag || tool === 'reveal') && (
               <rect {...cellOrigin(grid, hover)} width={grid.size} height={grid.size} fill="rgba(255,255,255,0.12)" pointerEvents="none" />
             )}
@@ -824,7 +890,8 @@ export function BattleMap({
           {focusArea && (
             <HudLabel
               {...toScreen(grid.offsetX + focusArea.origin_x * grid.size, grid.offsetY + focusArea.origin_y * grid.size)}
-              text={`${areaTitle(focusArea)} · ${affectedIds.size} betroffen`}
+              warn={focusOutOfRange}
+              text={`${areaTitle(focusArea)} · ${affectedIds.size} betroffen${focusOutOfRange ? ` · außer Reichweite (${formatMeters(preset!.range_m!)})` : ''}`}
             />
           )}
         </svg>
