@@ -605,6 +605,17 @@ class LocationSecretIO(_Orm):
     discovered: bool = False
 
 
+class LocationNpcIO(_Orm):
+    """NSC, den man an einem Ort antrifft."""
+
+    npc_id: int
+    role: str | None = Field(default=None, max_length=200)  # „Wache“, „Ladenbesitzerin“
+    count: int = Field(default=1, ge=1, le=100)
+    when: str | None = Field(default=None, max_length=100)  # „tagsüber“, „nachts“
+    player_description: str | None = None  # was die Spieler sehen
+    dialogue: str | None = None  # Dialog-Optionen an diesem Ort (nur DM)
+
+
 class LocationFields(BaseModel):
     parent_id: int | None = None
     type: LocationType = "other"
@@ -614,6 +625,7 @@ class LocationFields(BaseModel):
     sort_order: int = 0
     known_to_players: bool = False
     secrets: list[LocationSecretIO] = []
+    npcs: list[LocationNpcIO] = Field(default=[], max_length=200)
 
 
 class LocationCreate(LocationFields):
@@ -626,6 +638,7 @@ class LocationUpdate(LocationFields):
     sort_order: int | None = None  # type: ignore[assignment]
     known_to_players: bool | None = None  # type: ignore[assignment]
     secrets: list[LocationSecretIO] | None = None  # type: ignore[assignment]
+    npcs: list[LocationNpcIO] | None = None  # type: ignore[assignment]
 
 
 class LocationOut(LocationFields, _Meta):

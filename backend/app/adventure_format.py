@@ -71,6 +71,30 @@ class FactionIn(_In):
     known_to_players: bool = False
 
 
+class DialogueIn(_In):
+    """Mögliche Gesprächssituation eines NSC mit typischen Sätzen."""
+
+    situation: str = Field(min_length=1, description="z. B. „Begrüßung“, „Wenn bedroht“")
+    lines: list[str] = Field(default=[], description="wörtliche Sätze, je ein Eintrag")
+    note: str | None = Field(default=None, description="Hinweis für den DM (Ton, Bedingung)")
+
+
+class LocationNpcIn(_In):
+    """NSC, den man an diesem Ort antrifft (Wache am Tor, Ladenbesitzerin …)."""
+
+    npc: str = Field(description="Schlüssel des NSC")
+    role: str | None = Field(default=None, max_length=200, description="z. B. „Torwache“")
+    count: int = Field(default=1, ge=1, le=100)
+    when: str | None = Field(default=None, max_length=100, description="z. B. „tagsüber“")
+    player_description: str | None = Field(
+        default=None, description="Was die Spieler hier sehen (zum Zeigen in der Spieleransicht)"
+    )
+    dialogue: str | None = Field(default=None, description="Dialog-Optionen an diesem Ort")
+    dialogues: list[DialogueIn] = Field(
+        default=[], description="Strukturiert (werden an `dialogue` angehängt)"
+    )
+
+
 class LocationIn(_In):
     """Ort oder Raum. Räume eines Dungeons: `type: room` mit `parent` auf den Dungeon."""
 
@@ -83,14 +107,7 @@ class LocationIn(_In):
     dm_notes: str | None = Text
     known_to_players: bool = False
     secrets: list[SecretIn] = []
-
-
-class DialogueIn(_In):
-    """Mögliche Gesprächssituation eines NSC mit typischen Sätzen."""
-
-    situation: str = Field(min_length=1, description="z. B. „Begrüßung“, „Wenn bedroht“")
-    lines: list[str] = Field(default=[], description="wörtliche Sätze, je ein Eintrag")
-    note: str | None = Field(default=None, description="Hinweis für den DM (Ton, Bedingung)")
+    npcs: list[LocationNpcIn] = Field(default=[], description="NSC, die man hier antrifft")
 
 
 class NpcIn(_In):

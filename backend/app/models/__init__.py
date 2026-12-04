@@ -24,6 +24,7 @@ from app.models.timeline import TimelineEvent
 from app.models.world import (
     GameMap,
     Location,
+    LocationNPC,
     LocationSecret,
     MapLayout,
     MapPin,
@@ -58,6 +59,7 @@ __all__ = [
     "HouseRule",
     "Interaction",
     "Location",
+    "LocationNPC",
     "LocationSecret",
     "MapPin",
     "MapReveal",

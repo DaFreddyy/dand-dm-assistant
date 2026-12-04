@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-04 18:45 · Version **0.53.0** (Abenteuer-Import per Datei). **Alle Aufträge sind erledigt** (zuletzt Auftrag 15:16, siehe unten); offene Arbeit gibt es nicht. Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Nächster Schritt: Fred fragen, was als Nächstes kommt (Vorschläge in §4 „Als Nächstes“).
+Stand: 2026-12-04 · Version **0.54.0** (NSC an Orten). **Alle Aufträge sind erledigt** (zuletzt Auftrag 19:35 „NSC Gebäuden zuordnen“, PR #69); offene Arbeit gibt es nicht. Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Nächster Schritt: Fred fragen, was als Nächstes kommt (Vorschläge in §4 „Als Nächstes“).
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
 ## Auftrag Fred 2026-12-04 14:51 und 15:16 – erledigt (0.49.0–0.53.0)
@@ -14,6 +14,7 @@ Fred: „Übergang beim Kartenbau mit mehreren Etagen Pflicht“, dann „1–3 
 | #65 | 0.51.0 | Gegner einzeln in Szenen: je Gegner TP-Zustand und Zustände zu Kampfbeginn | `scene_npcs.members`, `routers/combat.py` (`_npc_combatants`), `ScenePage.tsx` (`MembersEditor`), `lib/dnd.ts` (`groupMembers`) |
 | #66 | 0.52.0 | Zustände mit Größenbedingung („höchstens Groß“, „Medium or smaller“, „eine Größe größer als du“) | `lib/conditions.ts` (`sizeLimitIn`, `sizeAllows`), `ActionPanel`, `MultiattackResolver`, `ConditionChips` |
 | #67 | 0.53.0 | Abenteuer-Import per Datei + Blueprint; NPC-Feld „Dialoge & typische Sätze“ | siehe nächster Abschnitt |
+| #69 | 0.54.0 | NSC an Orten (Auftrag 19:35: „NSC Gebäuden zuordnen wie Wachen, Ladenbesitzer, damit man sie dort antrifft – mit Dialog-Optionen und Beschreibungen für die Spieler“) | `location_npcs`, `components/LocationNpcs.tsx`, `lib/locationNpcs.ts`, `SessionModePage` |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.
@@ -136,6 +137,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Gegner einzeln | Szene: je Gegner TP-Zustand und Zustände zu Kampfbeginn | 0.51.0 |
 | Größenbedingung | Zustände „höchstens Groß“ o. ä. nur bei passender Zielgröße vorausgewählt, Hinweis „zu groß“ | 0.52.0 |
 | Abenteuer-Import | JSON-Datei → ganzes Abenteuer (Probelauf, Hinweise); Blueprint `docs/ABENTEUER-FORMAT.md`; NPC-Feld Dialoge | 0.53.0 |
+| NSC an Orten | „Hier anzutreffen“ am Ort (Rolle, Anzahl, Zeit, Spielerbeschreibung, Dialoge), Anzeige im Sitzungsmodus mit „Den Spielern zeigen“; fett/kursiv/Listen in Texten | 0.54.0 |
 | Vorlagen Wildnis | 7 Wildnis-Vorlagen; Plan Kartenvorlagen abgeschlossen (47 Vorlagen) | 0.47.0 |
 | Vorlagen Höhlen/Dungeons/besondere Orte | 21 neue Vorlagen (u. a. Schiff mit Laderaum, Zauberturm und Wachturm mit 3 Ebenen, Arena, Zwergenhalle) | 0.46.0 |
 | Vorlagen Tavernen/Läden/Siedlung | 16 neue Vorlagen, teils mehrstöckig (Dorftaverne, Gasthof, Herrenhaus, Friedhof mit Gruft) | 0.45.0 |

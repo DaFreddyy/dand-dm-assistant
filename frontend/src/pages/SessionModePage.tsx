@@ -36,6 +36,8 @@ import { useSceneMusic } from '@/hooks/useSceneMusic'
 import { useTab } from '@/hooks/useTab'
 import { type SceneMember, applyHp, formatBonus, groupMembers, hpConditionLabel, membersSummary, scaledHp } from '@/lib/dnd'
 import { useRuleTitle } from '@/hooks/useConditionOptions'
+import { PresenceList } from '@/components/LocationNpcs'
+import { presenceAround } from '@/lib/locationNpcs'
 import { music, useMusic } from '@/lib/music'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
@@ -387,6 +389,7 @@ function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
           <NpcQuick key={npc.id} npc={npc} count={count} role={role} hpPercent={hp_percent} members={members} />
         ))}
       </div>
+      <PresenceList presence={presenceAround(locations, scene.location_id)} npcs={npcs} showLocation />
     </div>
   )
 }
