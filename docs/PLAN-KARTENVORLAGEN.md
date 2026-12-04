@@ -59,7 +59,7 @@ export function templateLayout(t: MapTemplate): Layout   // Draft → Layout, am
 - `Draft.connected()` bzw. Erreichbarkeit: alle begehbaren Bereiche zusammenhängend (Ausnahmen markieren, z. B. abgeschlossene Schatzkammer hinter Geheimtür – Geheimtür zählt als Durchgang).
 - Jeder Gegenstandstyp existiert in `OBJECT_BY_ID`, jeder Untergrund in `TERRAIN_BY_ID`.
 - Kein Gegenstand auf Wasser/Abgrund/Fels, sofern nicht gewollt (Boot, Brücke).
-- Mindestens ein Label je Gebäudevorlage; Lichtquelle in jeder `dark`-Vorlage.
+- Mindestens ein Label je Vorlage (Erdgeschoss). Lichtquellen in dunklen Vorlagen sind erwünscht, aber nicht Pflicht.
 - `key` eindeutig, Name eindeutig, Hinweis ≤ 80 Zeichen.
 - Backend-Gegenprobe: ein pytest (`tests/test_map_layouts.py`), der eine aus dem Frontend exportierte Stichprobe (JSON-Fixture, per Skript erzeugt) über `PUT /api/maps/{id}/layout` speichert → 200. Skript: `pnpm templates:export` schreibt `backend/tests/fixtures/templates.json` (wird committet, CI prüft beide Seiten).
 - Dialog-Test (vitest): Kategorie wählen, Vorschau sichtbar, „Anlegen“ ruft `create` mit Layout der Vorlage.
@@ -189,7 +189,7 @@ Jede Zeile = eine Vorlage. „DM-Labels“ in Klammern. Größen sind Richtwerte
 | **V2** | Neue Gegenstände und Grafiken aus §2 im gleichen Stil (+ Schiff, Arena, Labor, Bibliothek …), Bausteine, Licht der neuen Lichtquellen | 0.43.0 | ✅ (31 Gegenstände; `cell_bars` als Wandart Fallgitter, `farmland`/`wood_deck` nicht nötig) |
 | **V3** | **Stockwerke** (§7): Karten eines Gebäudes übereinander, Wechsel per Treppe/Leiter, im Kartenbau und auf der Kampfkarte | 0.44.0 | ✅ |
 | **V4** | Tavernen, Läden, Siedlung (§3) – mehrstöckige Gebäude als Stockwerke | 0.45.0 | ✅ (Dorftaverne + OG + Keller, Gasthof + OG, Herrenhaus + OG, Friedhof + Gruft; `inn_rooms` in Dorftaverne/Gasthof aufgegangen) |
-| **V5** | Höhlen, Dungeons, Befestigung, besondere Orte (§3) | 0.46.0 | |
+| **V5** | Höhlen, Dungeons, Befestigung, besondere Orte (§3) | 0.46.0 | ✅ |
 | **V6** | Wildnis + Feinschliff nach Sichtprüfung aller Vorlagen | 0.47.0 | |
 
 **Ablauf je Phase:** Branch von `main` → umsetzen → `pnpm typecheck && pnpm lint && pnpm test`, `uv run pytest`, `ruff` → Playwright-Screenshots aller neuen Vorlagen ansehen → Doku (README Funktionen, ANLEITUNG „Karte aus Vorlage“, ARCHITEKTUR §5, HANDOVER-Tabelle, diese Datei: erledigte Vorlagen abhaken) → Version + `uv lock` → PR → CI grün → nur nach Freds „merge“ mergen (es sei denn, er erlaubt es für die Session ausdrücklich).

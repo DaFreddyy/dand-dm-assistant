@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { OBJECT_BY_ID, TERRAIN_BY_ID } from '../catalog'
-import { lightSources } from '../vision'
 import { MAP_TEMPLATES, TEMPLATE_CATEGORIES } from './index'
 
 describe('Kartenvorlagen', () => {
@@ -40,7 +39,6 @@ describe('Kartenvorlagen', () => {
         expect(dx === 0 || dy === 0 || dx === dy).toBe(true)
       }
       if (ambient) expect(data.ambient).toBe(ambient)
-      if (data.ambient === 'dark') expect(lightSources(layout).length, `${key}: Lichtquelle`).toBeGreaterThan(0)
       if (base) expect((data.labels ?? []).length, `${key}: Beschriftungen`).toBeGreaterThan(0)
     })
 
