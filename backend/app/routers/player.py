@@ -139,10 +139,12 @@ def _portrait_subject(session: Session) -> NPC | PC | None:
     return _alive(session, NPC, _state.npc_id) or _alive(session, PC, _state.pc_id)
 
 
-def _player_portrait(subject: NPC | PC) -> PlayerPortrait:
+def _player_portrait(subject: NPC | PC, text: str | None = None) -> PlayerPortrait:
+    """`text`: Beschreibung, die der DM mitschickt (z. B. „So seht ihr die Wache am Tor“) –
+    ersetzt die öffentliche Beschreibung des NPC."""
     if isinstance(subject, NPC):
         name = npc_public_name(subject)
-        description = plain_text(subject.public_description) or None
+        description = plain_text(text or subject.public_description) or None
     else:
         name, description = subject.name, None  # PCs: Aussehen usw. kennen die Spieler selbst
     return PlayerPortrait(
@@ -271,7 +273,9 @@ def player_state(session: Session = Depends(get_session)) -> PresentationState:
             if subject is None:
                 return blank
             return PresentationState(
-                mode="portrait", portrait=_player_portrait(subject), version=_state.version
+                mode="portrait",
+                portrait=_player_portrait(subject, _state.text),
+                version=_state.version,
             )
         case "read_aloud":
             text = _current_text(session)

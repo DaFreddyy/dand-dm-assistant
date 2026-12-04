@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entityPath, fromDoc, parseLine, plainText, splitMentionId, toDoc } from './richtext'
+import { bulletOf, entityPath, fromDoc, markSegments, parseLine, plainText, splitMentionId, stripMarks, toDoc } from './richtext'
 
 describe('richtext', () => {
   it('zerlegt Zeilen in Text und Verweise', () => {
@@ -43,5 +43,22 @@ describe('richtext', () => {
     expect(plainText('Hilft [[npc:2|Barthen]]')).toBe('Hilft Barthen')
     expect(entityPath('npc', 2)).toBe('/npcs/2')
     expect(entityPath('regel', 'x')).toBeNull()
+  })
+})
+
+describe('Hervorhebungen', () => {
+  it('fett, kursiv, snake_case bleibt', () => {
+    expect(markSegments('**Zoll** – „zwei _Kupfer_“ für max_count')).toEqual([
+      { text: 'Zoll', bold: true },
+      { text: ' – „zwei ' },
+      { text: 'Kupfer', italic: true },
+      { text: '“ für max_count' },
+    ])
+    expect(stripMarks('**Begrüßung** _(lügt)_')).toBe('Begrüßung (lügt)')
+    expect(plainText('**Hallo** [[npc:3|Ilka]]')).toBe('Hallo Ilka')
+  })
+  it('Listenzeilen', () => {
+    expect(bulletOf('- „Ihr seid nicht von hier.“')).toBe('„Ihr seid nicht von hier.“')
+    expect(bulletOf('Text - kein Punkt')).toBeNull()
   })
 })

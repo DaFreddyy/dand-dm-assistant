@@ -4059,6 +4059,11 @@ export interface components {
              * @default []
              */
             secrets?: components["schemas"]["LocationSecretIO"][];
+            /**
+             * Npcs
+             * @default []
+             */
+            npcs?: components["schemas"]["LocationNpcIO"][];
             /** Name */
             name: string;
         };
@@ -4110,6 +4115,77 @@ export interface components {
              * @default []
              */
             secrets?: components["schemas"]["SecretIn"][];
+            /**
+             * Npcs
+             * @description NSC, die man hier antrifft
+             * @default []
+             */
+            npcs?: components["schemas"]["LocationNpcIn"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * LocationNpcIO
+         * @description NSC, den man an einem Ort antrifft.
+         */
+        LocationNpcIO: {
+            /** Npc Id */
+            npc_id: number;
+            /** Role */
+            role?: string | null;
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+            /** When */
+            when?: string | null;
+            /** Player Description */
+            player_description?: string | null;
+            /** Dialogue */
+            dialogue?: string | null;
+        };
+        /**
+         * LocationNpcIn
+         * @description NSC, den man an diesem Ort antrifft (Wache am Tor, Ladenbesitzerin …).
+         */
+        LocationNpcIn: {
+            /**
+             * Npc
+             * @description Schlüssel des NSC
+             */
+            npc: string;
+            /**
+             * Role
+             * @description z. B. „Torwache“
+             */
+            role?: string | null;
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+            /**
+             * When
+             * @description z. B. „tagsüber“
+             */
+            when?: string | null;
+            /**
+             * Player Description
+             * @description Was die Spieler hier sehen (zum Zeigen in der Spieleransicht)
+             */
+            player_description?: string | null;
+            /**
+             * Dialogue
+             * @description Dialog-Optionen an diesem Ort
+             */
+            dialogue?: string | null;
+            /**
+             * Dialogues
+             * @description Strukturiert (werden an `dialogue` angehängt)
+             * @default []
+             */
+            dialogues?: components["schemas"]["DialogueIn"][];
         } & {
             [key: string]: unknown;
         };
@@ -4158,6 +4234,11 @@ export interface components {
              * @default []
              */
             secrets?: components["schemas"]["LocationSecretIO"][];
+            /**
+             * Npcs
+             * @default []
+             */
+            npcs?: components["schemas"]["LocationNpcIO"][];
             /** Name */
             name: string;
         };
@@ -4193,6 +4274,8 @@ export interface components {
             known_to_players?: boolean | null;
             /** Secrets */
             secrets?: components["schemas"]["LocationSecretIO"][] | null;
+            /** Npcs */
+            npcs?: components["schemas"]["LocationNpcIO"][] | null;
             /** Name */
             name?: string | null;
         };

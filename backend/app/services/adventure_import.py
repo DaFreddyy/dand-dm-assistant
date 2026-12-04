@@ -11,8 +11,15 @@ from typing import Any
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
-from app.adventure_format import AdventureFile, AdventureImportResult, DialogueIn, NpcIn
+from app.adventure_format import (
+    AdventureFile,
+    AdventureImportResult,
+    DialogueIn,
+    LocationNpcIn,
+    NpcIn,
+)
 from app.models import (
     NPC,
     Adventure,
@@ -26,7 +33,7 @@ from app.models import (
 )
 from app.models.adventure import AdventureFaction, AdventureHook, Reward, SceneBranch, SceneNPC
 from app.models.characters import NPCAction
-from app.models.world import BUILT_CELL_PX, LocationSecret, MapLayout
+from app.models.world import BUILT_CELL_PX, LocationNPC, LocationSecret, MapLayout
 from app.schemas import LayoutIO
 from app.services import map_layout
 
@@ -53,6 +60,7 @@ TEXT_FIELDS: dict[type, tuple[str, ...]] = {
     Quest: ("description", "player_description", "dm_notes"),
     Handout: ("text", "dm_notes"),
     Reward: ("description",),
+    LocationNPC: ("player_description", "dialogue"),
 }
 
 
@@ -73,7 +81,7 @@ def _extras(model: BaseModel, path: str, out: list[str]) -> None:
                     _extras(item, f"{path}.{name}[{i}]", out)
 
 
-def dialogue_markdown(npc: NpcIn) -> str | None:
+def dialogue_markdown(npc: NpcIn | LocationNpcIn) -> str | None:
     """Freier Dialogtext plus strukturierte Dialoge als Markdown („**Begrüßung** – „…““)."""
     parts = [npc.dialogue.strip()] if npc.dialogue and npc.dialogue.strip() else []
 
@@ -95,6 +103,7 @@ class _Importer:
         self.keys: dict[str, dict[str, Any]] = {t: {} for t in LINK_TYPES}
         self.created: dict[str, int] = {}
         self.rewards: list[Reward] = []
+        self.presences: list[tuple[LocationNPC, Location]] = []
 
     # -------------------------------------------------------------- Verweise
 
@@ -218,6 +227,27 @@ class _Importer:
             self.s.add(obj)
             self._register("npc", n.key, obj)
             self._count("npcs")
+
+        # wer an welchem Ort anzutreffen ist (NSC gibt es erst jetzt)
+        self.s.flush()
+        for loc in d.locations:
+            obj = self.keys["location"][loc.key]
+            for i, p in enumerate(loc.npcs):
+                npc = self.ref("npc", p.npc, f"Ort „{loc.name}“")
+                if npc is None:
+                    continue
+                entry = LocationNPC(
+                    npc_id=npc.id,
+                    role=p.role,
+                    count=p.count,
+                    when=p.when,
+                    player_description=p.player_description,
+                    dialogue=dialogue_markdown(p),
+                    sort_order=i,
+                )
+                obj.npcs.append(entry)
+                self.presences.append((entry, obj))
+                self._count("location_npcs")
 
         for m in d.maps:
             self._map(m)
@@ -428,11 +458,16 @@ class _Importer:
 
         objs: list[Any] = [o for kind in self.keys.values() for o in kind.values()]
         objs += self.rewards
+        objs += [entry for entry, _ in self.presences]
         for obj in objs:
             for field in TEXT_FIELDS.get(type(obj), ()):
                 value = getattr(obj, field)
                 if value and "[[" in value:
                     setattr(obj, field, LINK_RE.sub(repl, value))
+        # Orte neu indizieren, wenn sich die Texte ihrer NSC geändert haben (Suche, Verweise)
+        for entry, loc in self.presences:
+            if entry in self.s.dirty:
+                flag_modified(loc, "dm_notes")
 
 
 def import_adventure(

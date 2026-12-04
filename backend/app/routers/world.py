@@ -9,6 +9,7 @@ from app.models import (
     NPC,
     GameMap,
     Location,
+    LocationNPC,
     LocationSecret,
     MapLayout,
     MapPin,
@@ -77,6 +78,13 @@ def _set_secrets(loc: Location, secrets: list[dict]) -> None:
     loc.secrets = [LocationSecret(sort_order=i, **s) for i, s in enumerate(secrets)]
 
 
+def _set_npcs(session: Session, loc: Location, campaign_id: int, npcs: list[dict]) -> None:
+    """NSC, die man hier antrifft – nur aus derselben Kampagne."""
+    for entry in npcs:
+        check_ref(session, NPC, campaign_id, entry["npc_id"], "NPC")
+    loc.npcs = [LocationNPC(sort_order=i, **e) for i, e in enumerate(npcs)]
+
+
 @router.get("/api/campaigns/{campaign_id}/locations", response_model=list[LocationOut])
 def list_locations(campaign_id: int, session: Session = Depends(get_session)) -> list[Location]:
     """Alle Orte flach – der Baum wird im Frontend über parent_id aufgebaut."""
@@ -100,9 +108,11 @@ def create_location(
     get_campaign_or_404(campaign_id, session)
     values = body.model_dump()
     secrets = values.pop("secrets")
+    npcs = values.pop("npcs")
     _check_parent(session, None, campaign_id, values["parent_id"])
     loc = Location(campaign_id=campaign_id, **values)
     _set_secrets(loc, secrets)
+    _set_npcs(session, loc, campaign_id, npcs)
     session.add(loc)
     session.commit()
     return loc
@@ -118,11 +128,15 @@ def update_location(
     location_id: int, body: LocationUpdate, session: Session = Depends(get_session)
 ) -> Location:
     loc = crud.get_or_404(session, Location, location_id)
-    values = crud.patch_values(body, {"name", "type", "sort_order", "known_to_players", "secrets"})
+    values = crud.patch_values(
+        body, {"name", "type", "sort_order", "known_to_players", "secrets", "npcs"}
+    )
     if "parent_id" in values:
         _check_parent(session, loc, loc.campaign_id, values["parent_id"])
     if "secrets" in values:
         _set_secrets(loc, values.pop("secrets"))
+    if "npcs" in values:
+        _set_npcs(session, loc, loc.campaign_id, values.pop("npcs"))
     crud.apply(loc, values)
     session.commit()
     return loc

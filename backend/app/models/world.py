@@ -37,6 +37,36 @@ class Location(TimestampMixin, Base):
     secrets: Mapped[list["LocationSecret"]] = relationship(
         cascade="all, delete-orphan", order_by="LocationSecret.sort_order", lazy="selectin"
     )
+    # NSC, die man hier antrifft (Wache am Tor, Ladenbesitzerin …)
+    npcs: Mapped[list["LocationNPC"]] = relationship(
+        cascade="all, delete-orphan", order_by="LocationNPC.sort_order", lazy="selectin"
+    )
+
+    @property
+    def npc_texts(self) -> str | None:
+        """Texte der hier anzutreffenden NSC (Suche und Verweise)."""
+        parts = [t for n in self.npcs for t in (n.role, n.player_description, n.dialogue) if t]
+        return "\n\n".join(parts) or None
+
+
+class LocationNPC(Base):
+    """NSC, den man an einem Ort antrifft – mit Rolle, Anzahl, Zeit, Beschreibung für die
+    Spieler und Dialogen für genau diesen Ort."""
+
+    __tablename__ = "location_npcs"
+    __table_args__ = (CheckConstraint("count >= 1", name="count"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    location_id: Mapped[int] = mapped_column(
+        ForeignKey("locations.id", ondelete="CASCADE"), index=True
+    )
+    npc_id: Mapped[int] = mapped_column(ForeignKey("npcs.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str | None] = mapped_column(String(200))
+    count: Mapped[int] = mapped_column(Integer, default=1)
+    when: Mapped[str | None] = mapped_column(String(100))  # „tagsüber“, „nachts“ …
+    player_description: Mapped[str | None] = mapped_column(Text)  # was die Spieler sehen
+    dialogue: Mapped[str | None] = mapped_column(Text)  # Dialog-Optionen an diesem Ort (nur DM)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class LocationSecret(Base):

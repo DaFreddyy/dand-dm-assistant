@@ -50,7 +50,8 @@ def test_dry_run_counts_and_saves_nothing(client, campaign):
     assert out["created"] == {
         "factions": 1,
         "locations": 6,
-        "npcs": 4,
+        "npcs": 5,
+        "location_npcs": 2,
         "maps": 3,
         "scenes": 3,
         "rewards": 3,
@@ -81,6 +82,10 @@ def test_import_example(client, campaign):
     assert npcs["Skelett"]["is_generic"] and npcs["Skelett"]["damage_immunities"] == ["poison"]
 
     locs = {loc["name"]: loc for loc in client.get(f"/api/campaigns/{cid}/locations").json()}
+    wirtin = locs["Zum Krummen Pflug"]["npcs"][0]
+    assert (wirtin["npc_id"], wirtin["role"]) == (npcs["Greta"]["id"], "Wirtin")
+    assert "**Zimmer gefragt**" in wirtin["dialogue"]
+    assert locs["Kapelle der Stillen Glocke"]["npcs"][0]["when"] == "tagsüber"
     assert locs["Siegelkammer"]["parent_id"] == locs["Gruft unter der Kapelle"]["id"]
     assert locs["Kapelle der Stillen Glocke"]["secrets"][0]["skill_key"] == "investigation"
 
@@ -113,8 +118,8 @@ def test_import_example(client, campaign):
     )
 
     # Volltextsuche kennt die neuen Texte
-    hits = client.get("/api/search", params={"q": "Klöppel", "campaign_id": cid}).json()
-    assert hits
+    hits = client.get(f"/api/campaigns/{cid}/search", params={"q": "Klöppel"}).json()
+    assert any(h["title"] == "Die stumme Glocke von Haldenbruck" for h in hits)
 
 
 def test_references_to_existing_entries_and_warnings(client, campaign):

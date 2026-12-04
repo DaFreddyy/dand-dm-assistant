@@ -10,7 +10,7 @@ import { Link, useNavigate } from 'react-router'
 import { type SearchHit, searchEntities } from '@/api/memory'
 import { RuleChip } from '@/components/rules/RuleChip'
 import { Label } from '@/components/ui'
-import { entityPath, fromDoc, parseLine, splitMentionId, toDoc } from '@/lib/richtext'
+import { bulletOf, entityPath, fromDoc, markSegments, parseLine, splitMentionId, toDoc } from '@/lib/richtext'
 import { cn } from '@/lib/utils'
 import { CATEGORY_LABEL } from '@/rules/labels'
 import { getRulebooks, resolveRef } from '@/rules/useRulebooks'
@@ -183,10 +183,18 @@ export function RichTextView({ value, className }: { value: string | null | unde
   if (!value) return null
   return (
     <div className={cn('space-y-1 whitespace-pre-wrap', className)}>
-      {value.split('\n').map((line, i) => (
-        <p key={i}>
-          {parseLine(line).map((seg, j) => {
-            if (!seg.link) return <Fragment key={j}>{seg.text}</Fragment>
+      {value.split('\n').map((line, i) => {
+        const item = bulletOf(line)
+        return (
+        <p key={i} className={item !== null ? 'pl-4 -indent-3' : undefined}>
+          {item !== null && '• '}
+          {parseLine(item ?? line).map((seg, j) => {
+            if (!seg.link)
+              return (
+                <Fragment key={j}>
+                  {markSegments(seg.text).map((m, k) => (m.bold ? <strong key={k}>{m.text}</strong> : m.italic ? <em key={k}>{m.text}</em> : <Fragment key={k}>{m.text}</Fragment>))}
+                </Fragment>
+              )
             if (seg.link.type === 'regel') return <RuleChip key={j} refId={seg.link.id} label={seg.link.label} />
             const path = entityPath(seg.link.type, seg.link.id)
             return path ? (
@@ -200,7 +208,8 @@ export function RichTextView({ value, className }: { value: string | null | unde
             )
           })}
         </p>
-      ))}
+        )
+      })}
     </div>
   )
 }

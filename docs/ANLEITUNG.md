@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.53.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.54.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -45,7 +45,7 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 | **Spielercharaktere** | SC mit **Charakterbogen** (Regeln 2024), TP, Story, Porträt | Bogen einmal anlegen: RK, Initiative, Rettungswürfe, Fertigkeiten und passive Werte rechnet die App; Waffen, Rüstung und Zauber aus dem Regelwerk übernehmen |
 | **NPCs** | Rollenspiel (Auftreten, Stimme, Ziele), Stat-Block mit Resistenzen/Immunitäten/Anfälligkeiten (anklickbar, geerbte kursiv), Begegnungen & Haltung, Geheimnisse, „Für Spieler“ | „Öffentlicher Name“ = was die Spieler sehen (sonst „Unbekannte Gestalt“) |
 | **Fraktionen** | Gruppen, Ziele, Mitglieder | NPCs einer Fraktion zuordnen → erscheint im Graph |
-| **Orte** | Baum Welt → Region → Stadt → Gebäude → Raum | Hinweise mit SG (z. B. Wahrnehmung 14), abhakbar wenn entdeckt |
+| **Orte** | Baum Welt → Region → Stadt → Gebäude → Raum; **„Hier anzutreffen“**: Wache, Ladenbesitzerin, Wirtin … mit Rolle, Anzahl, Zeit, Beschreibung für die Spieler und Dialog-Optionen | Hinweise mit SG (z. B. Wahrnehmung 14), abhakbar wenn entdeckt |
 | **Karten** | Übersichtskarten und Battlemaps – hochladen oder **selbst bauen** | Pins setzen (P), Nebel aufdecken (A); für Kämpfe Raster einstellen („Feld (px)“); gebaute Karten haben das Raster schon |
 | **Quests** | Haupt-/Nebenquests mit Verlauf und Belohnungen | können in der Spieleransicht gezeigt werden |
 | **Handouts** | Briefe, Bilder, Aushänge | per Klick den Spielern zeigen |
@@ -53,6 +53,10 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 | **Zeitleiste** | Ereignisse nach In-Game-Datum | Sitzungen und Begegnungen erscheinen automatisch |
 | **Beziehungen** | Graph aus Haltungen, Fraktionen, Erwähnungen | rein zum Anschauen, pflegt sich selbst |
 | **Tags** | Schlagwörter für alles | vergeben im Kontextpanel |
+
+**NSC an Orten (0.54.0):** Am Ort unter „Hier anzutreffen“ trägst du ein, wen man dort trifft – über das Suchfeld (Kampagne, Vorlagen, Bibliothek, Regelwerk; fehlende NSC legt die App an). Je Eintrag: Rolle („Torwache“, „Ladenbesitzerin“), Zeit („tagsüber“, „nachts“), Anzahl, **„Was die Spieler sehen“** und **„Dialog-Optionen hier“** (nur für dich). Ein Gegnertyp wie „Stadtwache“ kann an vielen Orten stehen. Auf der NSC-Seite steht oben „Anzutreffen: …“ mit allen Orten. Am Spieltisch erscheinen die Einträge bei jeder Szene an diesem Ort (siehe §6).
+
+**Hervorhebungen in Texten:** `**fett**`, `_kursiv_` und Zeilen mit `- ` (Liste) werden in der Anzeige formatiert, z. B. in Dialogen: `**Begrüßung**` und darunter `- „Ihr seid nicht von hier.“`. Spieler sehen die Texte ohne Sternchen.
 
 ### Angriffe und Zauber mit Zielen (Tracker)
 Im Initiative-Tracker hat jede Zeile den Knopf **⚔ Aktion** (für den Teilnehmer am Zug auch **Alt+A**).
@@ -172,6 +176,7 @@ Seitenleiste → **Spieltisch** (Sitzungsmodus). Alles für den laufenden Abend 
 
 - **Sitzung** oben wählen. Die anwesenden SC stehen mit RK, passiver Wahrnehmung, Initiative und TP darunter. TP ändern: Zahl tippen, **Enter = Schaden**, **Umschalt+Enter = Heilung**.
 - **Aktive Szene** wählen → Vorlesetext, Beteiligte, Taktik und Stat-Blöcke sind da. „Vorlesetext zeigen“ / „Porträt zeigen“ schickt es an die Spieler.
+- **Hier anzutreffen:** Unter der Szene stehen alle NSC, die am Ort der Szene anzutreffen sind – auch aus den Räumen darunter und aus dem Gebäude, in dem ein Raum liegt. Aufklappen zeigt „Was die Spieler sehen“, die Dialoge für diesen Ort und die allgemeinen Dialoge des NSC. **„Den Spielern zeigen“** schickt Porträt, öffentlichen Namen und die Beschreibung für die Spieler in die Spieleransicht.
 - **Offene Fäden** und **Begegnungen dieser Sitzung** im Blick; neue Begegnung mit **Alt+I**.
 - **Schnellnotiz:** kurz tippen, landet mit Uhrzeit in der Sitzung.
 - **Rast:** „Kurze Rast“ setzt Paktmagie und Ressourcen „kurze Rast“ der Anwesenden zurück (Trefferwürfel hakst du am Bogen ab); „Lange Rast“ füllt TP, Zauberplätze, Ressourcen und Trefferwürfel auf und senkt Erschöpfung um 1.

@@ -92,11 +92,17 @@ def find_rule_refs(value: str | None) -> list[tuple[str, str]]:
     ]
 
 
+# **fett** und _kursiv_ (nur an Wortgrenzen) wie im Frontend (`lib/richtext.ts`)
+MARK_RE = re.compile(r"\*\*([^*\n]+?)\*\*|(?<!\w)_([^_\n]+?)_(?!\w)")
+
+
 def plain_text(value: str | None) -> str:
-    """Verweise durch ihren Anzeigenamen ersetzen – für Suche und Vorschauen."""
+    """Verweise durch ihren Anzeigenamen ersetzen und Hervorhebungen entfernen – für Suche,
+    Vorschauen und die Spieleransicht."""
     if not value:
         return ""
-    return LINK_RE.sub(lambda m: m.group(3) or m.group(2), value)
+    text = LINK_RE.sub(lambda m: m.group(3) or m.group(2), value)
+    return MARK_RE.sub(lambda m: m.group(1) or m.group(2), text)
 
 
 @dataclass
@@ -168,7 +174,7 @@ SPECS: dict[type, tuple[str, Spec]] = {
         Spec(
             lambda o: o.name,
             lambda o: LOCATION_TYPE_LABELS.get(o.type, "Ort"),
-            ("read_aloud", "visible_details", "dm_notes"),
+            ("read_aloud", "visible_details", "dm_notes", "npc_texts"),
         ),
     ),
     GameMap: (

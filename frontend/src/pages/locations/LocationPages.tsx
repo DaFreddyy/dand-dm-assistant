@@ -18,6 +18,7 @@ import {
 } from '@/api/world'
 import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { EntityHeader } from '@/components/EntityHeader'
+import { LocationNpcsEditor } from '@/components/LocationNpcs'
 import { PresentButton } from '@/components/PresentButton'
 import { Toggle } from '@/components/fields'
 import { LocationSelect } from '@/components/LocationSelect'
@@ -227,6 +228,8 @@ function LocationEditor({ location }: { location: Location }) {
           <RichTextField label="Sichtbare Details" value={draft.visible_details} onChange={(v) => set('visible_details', v)} placeholder="Was man bei genauerem Hinsehen findet" />
 
           <SecretsEditor secrets={draft.secrets ?? []} onChange={(v) => set('secrets', v)} />
+
+          <LocationNpcsEditor campaignId={cid} entries={draft.npcs ?? []} npcs={npcs} onChange={(v) => set('npcs', v)} />
 
           <RichTextField label="DM-Notizen" tone="secret" value={draft.dm_notes} onChange={(v) => set('dm_notes', v)} />
           <DmOnlyHint />

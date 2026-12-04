@@ -36,7 +36,19 @@
       "type": "building",
       "parent": "haldenbruck",
       "read_aloud": "Rauch, nasse Wolle und ein Feuer, das niemand schüren will. Die Wirtin zählt die Gäste mit den Augen.",
-      "visible_details": "Über der Theke hängt ein Glockenseil ohne Glocke – ein Andenken an bessere Tage."
+      "visible_details": "Über der Theke hängt ein Glockenseil ohne Glocke – ein Andenken an bessere Tage.",
+      "npcs": [
+        {
+          "npc": "wirtin-greta",
+          "role": "Wirtin",
+          "when": "immer",
+          "player_description": "Eine kräftige Frau mit hochgekrempelten Ärmeln wischt die Theke – zum dritten Mal an derselben Stelle.",
+          "dialogues": [
+            { "situation": "Zimmer gefragt", "lines": ["Zwei Silber die Nacht. Riegel innen, Fensterläden zu – glaubt mir."] },
+            { "situation": "Nach den Schreien gefragt", "note": "senkt die Stimme", "lines": ["Kommt vom Friedhof. Jede Nacht, seit die Glocke schweigt."] }
+          ]
+        }
+      ]
     },
     {
       "key": "kapelle",
@@ -47,6 +59,15 @@
       "secrets": [
         { "description": "Frische Kratzspuren am Turmgeländer: Jemand ist hinaufgeklettert.", "skill": "investigation", "dc": 12 },
         { "description": "Unter dem Altar führt eine Treppe in die Gruft.", "skill": "perception", "dc": 14 }
+      ],
+      "npcs": [
+        {
+          "npc": "schwester-ilka",
+          "role": "Hüterin der Kapelle",
+          "when": "tagsüber",
+          "player_description": "Eine Ordensfrau kniet vor dem Altar und blickt nicht auf, als ihr eintretet.",
+          "dialogue": "Hier wortkarg; drängt die Gruppe, nicht in den Glockenturm zu steigen."
+        }
       ]
     },
     {
@@ -74,6 +95,15 @@
     }
   ],
   "npcs": [
+    {
+      "key": "wirtin-greta",
+      "name": "Greta",
+      "title": "Wirtin vom Krummen Pflug",
+      "home_location": "taverne",
+      "public_name": "Die Wirtin",
+      "voice": "Rau, schnell, nennt alle „Kinder“.",
+      "motivation": "Will, dass Haldenbruck überlebt – und ihre Gäste bleiben."
+    },
     {
       "key": "schwester-ilka",
       "name": "Schwester Ilka",

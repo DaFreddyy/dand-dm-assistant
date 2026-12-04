@@ -85,9 +85,39 @@ export function splitMentionId(value: string): { type: string; id: string } {
   return i < 0 ? { type: value, id: '' } : { type: value.slice(0, i), id: value.slice(i + 1) }
 }
 
-/** Verweise durch Anzeigenamen ersetzen (für Vorschauen, Tab-Titel …). */
+/** Verweise durch Anzeigenamen ersetzen und Hervorhebungen entfernen (für Vorschauen, Tab-Titel, Spieleransicht). */
 export function plainText(value: string | null | undefined): string {
-  return (value ?? '').replace(LINK_RE, (_m, _t, id, label) => label ?? id)
+  return stripMarks((value ?? '').replace(LINK_RE, (_m, _t, id, label) => label ?? id))
+}
+
+// ------------------------------------------------------------------ einfache Hervorhebungen
+
+/** **fett** und _kursiv_ (nur an Wortgrenzen, damit snake_case-Wörter bleiben) */
+const MARK_RE = /\*\*([^*\n]+?)\*\*|(?<![\p{L}\d_])_([^_\n]+?)_(?![\p{L}\d_])/gu
+
+export type MarkSegment = { text: string; bold?: boolean; italic?: boolean }
+
+/** Text in Stücke mit fett (zwei Sternchen) und kursiv (Unterstriche) zerlegen – für Notizen, Dialoge, importierte Texte. */
+export function markSegments(text: string): MarkSegment[] {
+  const out: MarkSegment[] = []
+  let last = 0
+  for (const m of text.matchAll(MARK_RE)) {
+    if (m.index > last) out.push({ text: text.slice(last, m.index) })
+    out.push(m[1] !== undefined ? { text: m[1], bold: true } : { text: m[2], italic: true })
+    last = m.index + m[0].length
+  }
+  if (last < text.length) out.push({ text: text.slice(last) })
+  return out
+}
+
+export function stripMarks(text: string): string {
+  return text.replace(MARK_RE, (_m, bold, italic) => bold ?? italic)
+}
+
+/** Listenzeile „- …“ oder „• …“ → Inhalt, sonst null */
+export function bulletOf(line: string): string | null {
+  const m = /^\s*[-•]\s+(.*)$/.exec(line)
+  return m ? m[1] : null
 }
 
 /** Ziel-URL eines Verweises in der App. */

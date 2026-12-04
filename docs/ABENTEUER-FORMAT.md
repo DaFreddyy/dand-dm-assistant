@@ -25,7 +25,7 @@ Tipps:
 
 - **Schlüssel (`key`):** Jeder Eintrag, auf den etwas verweist, hat einen eigenen Schlüssel: Kleinbuchstaben, Ziffern, `-` und `_`, beginnt mit Buchstabe/Ziffer, höchstens 60 Zeichen (z. B. `schwester-ilka`). Je Art eindeutig.
 - **Verweise** (z. B. `"faction": "glockenorden"`, `"npc": "skelett"`) nennen den Schlüssel aus der Datei. Gibt es ihn dort nicht, sucht die App in der Kampagne einen Eintrag mit **genau diesem Namen** (Groß-/Kleinschreibung egal) – so lassen sich vorhandene NSC oder Orte einbinden. Nicht gefunden → Hinweis, der Verweis entfällt.
-- **Texte** sind Markdown (fett `**…**`, kursiv `_…_`, Listen `- …`). Verweise im Text: `[[npc:schlüssel|Anzeige]]`, ebenso `location`, `faction`, `scene`, `quest`, `handout`, `map`, `random_table`; das Abenteuer selbst heißt `[[adventure:abenteuer|…]]`. Regelbegriffe wie gewohnt `[[regel:slug]]`.
+- **Texte** sind einfacher Text mit Hervorhebungen: fett `**…**`, kursiv `_…_`, Listenzeilen `- …` (mehr Markdown wie Überschriften oder Tabellen zeigt die App nicht an). Verweise im Text: `[[npc:schlüssel|Anzeige]]`, ebenso `location`, `faction`, `scene`, `quest`, `handout`, `map`, `random_table`; das Abenteuer selbst heißt `[[adventure:abenteuer|…]]`. Regelbegriffe wie gewohnt `[[regel:slug]]`.
 - **Unbekannte Felder** stoppen den Import nicht, sie erscheinen als Hinweis („Unbekanntes Feld … – ignoriert“).
 - **Fehler** (falsches Format, doppelter Schlüssel, ungültige Werte) brechen ab, es wird nichts angelegt.
 - Nicht im Format: Bilder/Porträts, Spielercharaktere, Sitzungen, Bildkarten. Die lassen sich danach in der App ergänzen.
@@ -86,7 +86,25 @@ Räume eines Dungeons oder Gebäudes sind eigene Orte mit `"type": "room"` und `
 | `visible_details` | Was man auf den zweiten Blick sieht |
 | `dm_notes` | Nur DM |
 | `secrets` | `[{ "description": "…", "skill": "perception", "dc": 14 }]` – Geheimnisse mit Probe |
+| `npcs` | NSC, die man hier antrifft (Wache, Ladenbesitzerin, Wirtin …), siehe unten |
 | `known_to_players` | Standard `false` |
+
+**Wer hier anzutreffen ist** (`locations[].npcs`) – so taucht die Wache am Tor oder die Ladenbesitzerin bei jeder Szene an diesem Ort (und in den Räumen darunter) im Sitzungsmodus auf:
+
+```json
+{ "npc": "stadtwache", "role": "Torwache", "count": 2, "when": "tagsüber",
+  "player_description": "Zwei Wachen mit Hellebarden mustern jeden Wagen.",
+  "dialogues": [{ "situation": "Zoll", "lines": ["Zwei Kupfer pro Rad, Freundchen."] }] }
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `npc` **Pflicht** | Schlüssel des NSC (auch ein Gegnertyp wie „Stadtwache“, der an mehreren Orten steht) |
+| `role` | Rolle an diesem Ort, z. B. „Torwache“, „Ladenbesitzerin“ |
+| `count` | Anzahl (Standard 1) |
+| `when` | Wann man ihn antrifft, z. B. „tagsüber“, „nachts“, „immer“ |
+| `player_description` | Was die Spieler hier sehen – lässt sich mit dem Porträt in der Spieleransicht zeigen |
+| `dialogue`, `dialogues` | Dialog-Optionen an diesem Ort (wie bei `npcs`) |
 
 Fertigkeiten (`skill`): acrobatics, arcana, athletics, performance, intimidation, sleight_of_hand, history, medicine, stealth, animal_handling, insight, investigation, nature, religion, deception, survival, persuasion, perception.
 

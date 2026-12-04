@@ -689,6 +689,15 @@
           },
           "title": "Secrets",
           "type": "array"
+        },
+        "npcs": {
+          "default": [],
+          "description": "NSC, die man hier antrifft",
+          "items": {
+            "$ref": "#/$defs/LocationNpcIn"
+          },
+          "title": "Npcs",
+          "type": "array"
         }
       },
       "required": [
@@ -696,6 +705,92 @@
         "name"
       ],
       "title": "LocationIn",
+      "type": "object"
+    },
+    "LocationNpcIn": {
+      "additionalProperties": true,
+      "description": "NSC, den man an diesem Ort antrifft (Wache am Tor, Ladenbesitzerin …).",
+      "properties": {
+        "npc": {
+          "description": "Schlüssel des NSC",
+          "title": "Npc",
+          "type": "string"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "z. B. „Torwache“",
+          "title": "Role"
+        },
+        "count": {
+          "default": 1,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "z. B. „tagsüber“",
+          "title": "When"
+        },
+        "player_description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Was die Spieler hier sehen (zum Zeigen in der Spieleransicht)",
+          "title": "Player Description"
+        },
+        "dialogue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dialog-Optionen an diesem Ort",
+          "title": "Dialogue"
+        },
+        "dialogues": {
+          "default": [],
+          "description": "Strukturiert (werden an `dialogue` angehängt)",
+          "items": {
+            "$ref": "#/$defs/DialogueIn"
+          },
+          "title": "Dialogues",
+          "type": "array"
+        }
+      },
+      "required": [
+        "npc"
+      ],
+      "title": "LocationNpcIn",
       "type": "object"
     },
     "MapIn": {
