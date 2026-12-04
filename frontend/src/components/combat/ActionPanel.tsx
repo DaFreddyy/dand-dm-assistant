@@ -31,6 +31,7 @@ import {
   upcastDice,
   upcastFromRule,
   withCover,
+  riderState,
 } from '@/lib/actions'
 import { formatMeters, meters, squares, tokenDistance } from '@/lib/battle'
 import { type DamageType, type Sheet, damageLabel } from '@/lib/character'
@@ -43,6 +44,7 @@ import { cn } from '@/lib/utils'
 import { useActionDraft } from '@/stores/actionDraft'
 import { useCombatNotices } from '@/stores/combatNotices'
 import { useToasts } from '@/stores/toast'
+import { RiderSave } from '@/components/combat/RiderSave'
 import { ConditionChips } from './ConditionChips'
 import { MultiattackResolver } from './MultiattackResolver'
 import { Status } from './Status'
@@ -67,7 +69,7 @@ type ShotInput = { d20: [string, string]; dmg: string; crit: string }
 const emptyShot = (): ShotInput => ({ d20: ['', ''], dmg: '', crit: '' })
 const plural = (noun: string, n: number) => (n === 1 ? noun : noun === 'Strahl' ? 'Strahlen' : noun === 'Geschoss' ? 'Geschosse' : `${noun}e`)
 
-type TargetInput = { d20: [string, string]; adjust: Partial<Record<DamageType, DamageAdjust>>; cover?: CoverLevel }
+type TargetInput = { d20: [string, string]; adjust: Partial<Record<DamageType, DamageAdjust>>; cover?: CoverLevel; rider?: string }
 
 /** Deckung zwischen zwei Teilnehmern (Kampfkarte mit gebauter Karte), sonst null */
 export type CoverFn = (attacker: Combatant, target: Combatant) => CoverLevel | null
@@ -290,7 +292,8 @@ function ActionResolver({
     const auto = defaultConditions(actionConds, outcome.status !== 'pending' && triggersConditions(outcome.status), defense.conditionImmunities ?? [], t.conditions ?? [])
     const toggled = condToggle[t.id] ?? []
     const conds = actionConds.filter((c) => auto.includes(c) !== toggled.includes(c))
-    return { t, defense, inp, d20, outcome, saveBonus, distance, cover, autoCover, shots, conds, actionConds }
+    const rider = multi ? null : riderState(action.rider, outcome.status === 'hit' || outcome.status === 'crit', inp.rider ? Number(inp.rider) : null, defense, t.conditions ?? [], toggled)
+    return { t, defense, inp, d20, outcome, saveBonus, distance, cover, autoCover, shots, conds, actionConds, rider }
   })
   const anyCrit = rows.some((r) => r.outcome.status === 'crit')
   const damageMissing = action.parts.some((_, i) => parseRolled(dmg[i]) === null)
@@ -299,7 +302,7 @@ function ActionResolver({
       ? true
       : multi
         ? rows.length > 0 && assigned === shotCount && rows.every((r) => !r.shots!.pending)
-        : rows.length > 0 && rows.every((r) => r.outcome.status !== 'pending') && (!damageMissing || action.parts.length === 0)
+        : rows.length > 0 && rows.every((r) => r.outcome.status !== 'pending' && r.rider?.status !== 'pending') && (!damageMissing || action.parts.length === 0)
   const slotFree = slot.kind === 'none' || (slotOpts.find((o) => o.choice.kind === slot.kind && o.choice.level === slot.level)?.free ?? 0) > 0
 
   function apply() {
@@ -384,11 +387,27 @@ function ActionResolver({
     }
     // Zustände setzen (vorgeschlagen aus dem Text, je Ziel bestätigt)
     for (const r of rows) {
+      if (r.rider?.status === 'saved') summary.push(`${r.t.name} widersteht (${r.rider.total})`)
       const add = r.conds.filter((x) => !(r.t.conditions ?? []).includes(x))
-      if (!add.length) continue
+      // Rettungswurf im Treffer misslungen: dessen Zustände mit eigener Dauer (aus dem Misserfolgstext)
+      const riderAdd = (r.rider?.selected ?? []).filter((x) => !(r.t.conditions ?? []).includes(x) && !add.includes(x))
+      if (!add.length && !riderAdd.length) continue
       const prevConds = r.t.conditions ?? []
       const prevEffects = r.t.effects ?? []
-      const effects = effectsFor({
+      const riderEffects =
+        r.rider && riderAdd.length
+          ? effectsFor({
+              label: action.name,
+              conditions: riderAdd,
+              text: r.rider.rider.failText,
+              save: { ability: r.rider.rider.ability, dc: r.rider.rider.dc },
+              concentration: false,
+              source: actor.id,
+              target: r.t.id,
+              ...timing,
+            })
+          : []
+      const mainEffects = !add.length ? [] : effectsFor({
         label: action.name,
         conditions: add,
         text: effectText,
@@ -399,9 +418,10 @@ function ActionResolver({
         target: r.t.id,
         ...timing,
       })
-      api.update.mutate({ id: r.t.id, body: { conditions: [...prevConds, ...add], ...(effects.length ? { effects: [...prevEffects, ...effects] } : {}) } })
+      const effects = [...mainEffects, ...riderEffects]
+      api.update.mutate({ id: r.t.id, body: { conditions: [...prevConds, ...add, ...riderAdd], ...(effects.length ? { effects: [...prevEffects, ...effects] } : {}) } })
       undoExtra.push(() => api.update.mutate({ id: r.t.id, body: { conditions: prevConds, effects: prevEffects } }))
-      summary.push(`${r.t.name}: ${add.map(conditionLabel).join(', ')}${effects[0]?.until ? ` (${untilText(effects[0].until, (id) => combat.combatants.find((c) => c.id === id)?.name ?? '?')})` : ''}`)
+      summary.push(`${r.t.name}: ${[...add, ...riderAdd].map(conditionLabel).join(', ')}${effects[0]?.until ? ` (${untilText(effects[0].until, (id) => combat.combatants.find((c) => c.id === id)?.name ?? '?')})` : ''}`)
     }
     toast(`${action.name}: ${summary.join(', ') || 'gewirkt'}`, {
       label: 'Rückgängig',
@@ -540,7 +560,7 @@ function ActionResolver({
           ) : (
             <div className="text-muted">{rolled ? '' : action.kind === 'attack' ? 'Angriffswurf (W20) je Ziel' : 'Rettungswurf des Ziels (W20)'}</div>
           )}
-            {rows.map(({ t, defense, inp, outcome, saveBonus, distance, cover, autoCover, shots, conds, actionConds }) => (
+            {rows.map(({ t, defense, inp, outcome, saveBonus, distance, cover, autoCover, shots, conds, actionConds, rider }) => (
               <div role="listitem" key={t.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-border py-1.5" data-testid={`target-${t.id}`}>
                 <div className="min-w-32 flex-1">
                   <div className="font-semibold">{t.name}</div>
@@ -663,6 +683,23 @@ function ActionResolver({
                       selected={conds}
                       immune={defense.conditionImmunities ?? []}
                       present={t.conditions ?? []}
+                      onToggle={(id) =>
+                        setCondToggle((s) => {
+                          const cur = s[t.id] ?? []
+                          return { ...s, [t.id]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] }
+                        })
+                      }
+                    />
+                  )}
+                  {rider && (
+                    <RiderSave
+                      target={t.name}
+                      state={rider}
+                      value={inp.rider ?? ''}
+                      onValue={(v) => setInput(t.id, { rider: v })}
+                      immune={defense.conditionImmunities ?? []}
+                      present={t.conditions ?? []}
+                      byPlayer={t.kind === 'pc'}
                       onToggle={(id) =>
                         setCondToggle((s) => {
                           const cur = s[t.id] ?? []
