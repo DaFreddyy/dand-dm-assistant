@@ -96,7 +96,7 @@ export const npcSlotKey = (level: number) => `Platz ${level}`
 /** Mehrere Geschosse oder Strahlen: Anzahl beim Wirken, +perLevel je höherem Platz; jedes einzeln (Angriff, Schaden). */
 export type Projectiles = { count: number; perLevel: number; noun: string }
 
-const NUMBER_WORDS: Record<string, number> = { zwei: 2, drei: 3, vier: 4, fünf: 5, two: 2, three: 3, four: 4, five: 5 }
+const NUMBER_WORDS: Record<string, number> = { ein: 1, eine: 1, einen: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, neun: 9, zwölf: 12, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }
 const PROJECTILE_NAMES: [RegExp, Omit<Projectiles, 'count'> & { count: number; cantrip?: boolean }][] = [
   [/^(magisches geschoss|magic missile)$/i, { count: 3, perLevel: 1, noun: 'Wurfpfeil' }],
   [/^(sengender strahl|scorching ray)$/i, { count: 3, perLevel: 1, noun: 'Strahl' }],
@@ -817,4 +817,51 @@ export function riderState(
   const status = total === null ? 'pending' : total >= rider.dc ? 'saved' : 'failed'
   const auto = defaultConditions(rider.conditions, status === 'failed', defense.conditionImmunities ?? [], present)
   return { rider, bonus, total, status, selected: rider.conditions.filter((c) => auto.includes(c) !== toggled.includes(c)) }
+}
+
+const num = (w: string) => (/^\d+$/.test(w) ? Number(w) : (NUMBER_WORDS[w.toLowerCase()] ?? null))
+
+/** Springender Zauber (Kettenblitz): vom ersten Ziel auf bis zu `count` weitere Ziele im Umkreis `radius_m`. */
+export type Chain = { count: number; radius_m: number; perLevel: boolean }
+
+export function chainOf(text: string | null | undefined): Chain | null {
+  if (!text) return null
+  const t = text.replace(/[*_]/g, '').replace(/\s+/g, ' ')
+  let m = /springen (\w+) \w+ von diesem Ziel auf bis zu (\w+) weitere Ziele.*?(?:von|innerhalb von) bis zu (\w+) Metern/i.exec(t)
+  let radius: number | null = null
+  let count: number | null = null
+  if (m) {
+    count = num(m[2]) ?? num(m[1])
+    radius = num(m[3])
+  } else {
+    m = /(\w+) bolts? (?:then )?leaps? from that target to as many as (\w+) other targets.*?within (\d+) feet/i.exec(t)
+    if (m) {
+      count = num(m[2]) ?? num(m[1])
+      radius = Number(m[3]) * 0.3
+    }
+  }
+  if (!count || !radius) return null
+  return { count, radius_m: radius, perLevel: /zusätzlicher Blitz|additional bolt/i.test(t) }
+}
+
+/**
+ * Vorschlag für die Sprünge: Teilnehmer auf der Karte im Umkreis des ersten Ziels (Kante zu Kante),
+ * zuerst die Gegenseite des Handelnden (SC ↔ NPC), dann die nächsten.
+ */
+export function chainTargets<T extends { id: number; kind: string; col: number | null; row: number | null; size?: string | null }>(
+  primary: T,
+  all: T[],
+  actor: T,
+  chain: { count: number; radius_m: number },
+  distance: (a: T, b: T) => number,
+): T[] {
+  if (primary.col === null || primary.row === null) return []
+  const foe = (c: T) => (actor.kind === 'pc') !== (c.kind === 'pc')
+  return all
+    .filter((c) => c.id !== primary.id && c.id !== actor.id && c.col !== null && c.row !== null)
+    .map((c) => ({ c, d: distance(primary, c) }))
+    .filter(({ d }) => d <= chain.radius_m + 0.01)
+    .sort((a, b) => Number(foe(b.c)) - Number(foe(a.c)) || a.d - b.d)
+    .slice(0, chain.count)
+    .map(({ c }) => c)
 }

@@ -1,5 +1,5 @@
 import { Crosshair, Dices, Swords, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePatchPc } from '@/api/entities'
 import { useRulebooks } from '@/rules/useRulebooks'
 import { type Combat, type Combatant, type CombatantPatch, useCombatActions } from '@/api/combat'
@@ -32,6 +32,8 @@ import {
   upcastFromRule,
   withCover,
   riderState,
+  chainOf,
+  chainTargets,
 } from '@/lib/actions'
 import { formatMeters, meters, squares, tokenDistance } from '@/lib/battle'
 import { type DamageType, type Sheet, damageLabel } from '@/lib/character'
@@ -263,6 +265,27 @@ function ActionResolver({
   const setAlloc = (id: number, n: number) => setAllocOverride({ ...allocation, [id]: Math.max(0, n) })
   const shotInput = (key: string) => shotInputs[key] ?? emptyShot()
   const setShotInput = (key: string, patch: Partial<ShotInput>) => setShotInputs((s) => ({ ...s, [key]: { ...(s[key] ?? emptyShot()), ...patch } }))
+
+  // Springender Zauber (Kettenblitz): erstes Ziel + Sprünge im Umkreis, automatisch vorgeschlagen
+  const chainBase = chainOf(ruleText ?? baseAction.description)
+  const chain = chainBase ? { ...chainBase, count: chainBase.count + (chainBase.perLevel ? extraLevels : 0) } : null
+  const chainFirst = chain ? (targets[0] ?? null) : null
+  const edgeMeters = (a: Combatant, b: Combatant) =>
+    a.col === null || a.row === null || b.col === null || b.row === null
+      ? Infinity
+      : meters(tokenDistance({ col: a.col, row: a.row }, squares(a.size), { col: b.col, row: b.row }, squares(b.size)))
+  const setDraftTargets = useActionDraft((s) => s.setTargets)
+  const chainDone = useRef<string | null>(null)
+  useEffect(() => {
+    if (!chain || !chainFirst || targets.length !== 1) return
+    const key = `${chainFirst.id}:${chain.count}`
+    if (chainDone.current === key) return
+    chainDone.current = key
+    const jumps = chainTargets(chainFirst, combat.combatants, actor, chain, edgeMeters)
+    if (jumps.length) setDraftTargets([chainFirst.id, ...jumps.map((c) => c.id)])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainFirst?.id, chain?.count, targets.length])
+  const chainJumps = chain && chainFirst ? targets.length - 1 : 0
 
   const rows = targets.map((t) => {
     const inp = input(t.id)
@@ -523,6 +546,13 @@ function ActionResolver({
             Flächenwirkung: Auf der Kampfkarte folgt der Bereich der Maus{action.range && !/^\s*(selbst|self)/i.test(action.range) ? ` (Reichweite ${action.range})` : ''} – Klick setzt ihn, alle Figuren darin werden Ziele (hier abwählbar).
           </p>
         )}
+        {chain && (
+          <p className={cn('mb-1 text-xs text-muted', chainJumps > chain.count && 'font-semibold text-danger')} data-testid="chain-hint">
+            {chainFirst
+              ? `Springt von ${chainFirst.name} auf bis zu ${chain.count} weitere Ziele im Umkreis von ${formatMeters(chain.radius_m)} (${chainJumps} gewählt${chainJumps > chain.count ? ' – zu viele' : ''}). Vorschlag: Gegner zuerst, die nächsten; anpassbar.`
+              : `Erstes Ziel wählen – die Blitze springen dann auf bis zu ${chain.count} weitere Ziele im Umkreis von ${formatMeters(chain.radius_m)}.`}
+          </p>
+        )}
         <div className="flex flex-wrap gap-1" role="group" aria-label="Ziele wählen">
           {others.map((c) => {
             const on = targets.some((t) => t.id === c.id)
@@ -592,7 +622,12 @@ function ActionResolver({
                       <span className="text-muted">{plural(multi.noun, allocation[t.id] ?? 0)}</span>
                     </div>
                   )}
-                  {distance !== null && t.id !== actorId && (
+                  {chain && chainFirst && t.id !== chainFirst.id ? (
+                    <div className={cn('text-muted', edgeMeters(chainFirst, t) > chain.radius_m + 0.01 && 'font-semibold text-danger')} data-testid="jump">
+                      Sprung von {chainFirst.name}: {Number.isFinite(edgeMeters(chainFirst, t)) ? formatMeters(edgeMeters(chainFirst, t)) : '?'}
+                      {edgeMeters(chainFirst, t) > chain.radius_m + 0.01 && Number.isFinite(edgeMeters(chainFirst, t)) && ` – weiter als ${formatMeters(chain.radius_m)}`}
+                    </div>
+                  ) : distance !== null && t.id !== actorId && (
                     <div
                       className={cn('text-muted', range && distance > (range.long ?? range.normal) && 'font-semibold text-danger', range?.long && distance > range.normal && distance <= range.long && 'text-amber-700 dark:text-amber-400')}
                       data-testid="distance"
