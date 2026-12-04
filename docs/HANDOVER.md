@@ -1,13 +1,32 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-04 · Version **0.53.0** (Abenteuer-Import per Datei mit Format-Blueprint); Auftrag Fred 15:16: 1–3 (Ebenen-Sicht, Zustand je Gegner, Größenbedingungen), danach Abenteuer-Import per Datei mit Format-Blueprint; Kartenvorlagen laufen nach `docs/PLAN-KARTENVORLAGEN.md` §4 (V1–V6), Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Frühere Aufträge (Nacht 04.12., „4 Punkte“, „6 dann 1 und 2“, Auftrag 10:06) sind vollständig erledigt.
+Stand: 2026-12-04 18:45 · Version **0.53.0** (Abenteuer-Import per Datei). **Alle Aufträge sind erledigt** (zuletzt Auftrag 15:16, siehe unten); offene Arbeit gibt es nicht. Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Nächster Schritt: Fred fragen, was als Nächstes kommt (Vorschläge in §4 „Als Nächstes“).
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
+
+## Auftrag Fred 2026-12-04 14:51 und 15:16 – erledigt (0.49.0–0.53.0)
+
+Fred: „Übergang beim Kartenbau mit mehreren Etagen Pflicht“, dann „1–3 und danach eine Funktion, ganze Abenteuer, Szenen etc. per Datei zu importieren, die ich z. B. hier in einem bestimmten Format designen lasse – mit Blueprint des Formats, inklusive Raumbeschreibungen, Dialogen möglicher NPCs usw.“
+
+| PR | Version | Inhalt | Einstieg im Code |
+|---|---|---|---|
+| #63 | 0.49.0 | Übergang Pflicht: neues Stockwerk nur mit Treppe/Leiter/Falltür/Geheimtür, Warnbalken, Gegenstück per Klick | `lib/mapkit/floors.ts` (`floorLink`, `hasExitTowards`), `components/mapkit/FloorLinks.tsx`, `FloorBar.tsx` |
+| #64 | 0.50.0 | Sicht und Fernkampf zwischen Stockwerken: Untergrund „Luftraum“, Wandart „Geländer“, Figuren der Nachbarebene halbtransparent auf der Kampfkarte, Abstand mit Höhe, Deckung über die Ebenen | `lib/mapkit/levels.ts`, `api/mapkit.ts` (`useFloorLayouts`), `BattlePage.tsx` (`useAcross`, `coverOnFloors`) |
+| #65 | 0.51.0 | Gegner einzeln in Szenen: je Gegner TP-Zustand und Zustände zu Kampfbeginn | `scene_npcs.members`, `routers/combat.py` (`_npc_combatants`), `ScenePage.tsx` (`MembersEditor`), `lib/dnd.ts` (`groupMembers`) |
+| #66 | 0.52.0 | Zustände mit Größenbedingung („höchstens Groß“, „Medium or smaller“, „eine Größe größer als du“) | `lib/conditions.ts` (`sizeLimitIn`, `sizeAllows`), `ActionPanel`, `MultiattackResolver`, `ConditionChips` |
+| #67 | 0.53.0 | Abenteuer-Import per Datei + Blueprint; NPC-Feld „Dialoge & typische Sätze“ | siehe nächster Abschnitt |
+
+**Abenteuer-Format – was eine neue Session wissen muss:**
+- Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.
+- **Format ändern:** Modell anpassen → `cd backend && uv run python -m app.adventure_format > ../docs/abenteuer-format.schema.json` (Test `test_schema_file_is_current` prüft das) → Blueprint-Tabellen nachziehen → Beispiel ggf. erweitern (wird in `tests/test_adventure_import.py` komplett importiert). Neue Kartenvorlagen müssen in die Tabelle §5 des Blueprints (Frontend-Test vergleicht sie mit `MAP_TEMPLATES`). Abwärtskompatibel bleiben oder `version` erhöhen.
+- Import-Ablauf: Frontend `lib/adventureImport.ts` löst Kartenvorlagen und `creature` (SRD) auf → `POST /api/campaigns/{id}/adventure-import?dry_run=true` (Probelauf: anlegen, zählen, Rollback) → ohne `dry_run` speichern. Dienst `services/adventure_import.py`: eine Transaktion, Verweise über `key`, sonst gleichnamiger Eintrag der Kampagne, `[[typ:schlüssel|…]]` in Texten → IDs, unbekannte Felder als Hinweis.
+- Blueprint und Beispiel sind per `?raw` ins Frontend gebündelt (Download im Dialog); dafür `server.fs.allow: ['..']` in `vite.config.ts`.
+- Offen/Ideen: Export eines Abenteuers in dasselbe Format (Rundreise, zum Teilen), Porträts per Datei, Bildkarten.
 
 ## Kartenvorlagen und Stockwerke (Auftrag Fred, 2026-12-04 10:51 / 13:31) – erledigt (0.42.0–0.47.0)
 
 Fred will **fertige Standardkarten** aus den Assets des Karteneditors: Tavernen, Läden, Siedlung, Höhlen, Dungeons, Wildnis, Befestigung. Der vollständige Plan steht in **`docs/PLAN-KARTENVORLAGEN.md`** – dort beginnen.
 
-- Umgesetzt in sechs PRs (#56–#61): V1 Baukasten + Dialog „Aus Vorlage“ (0.42.0), V2 31 neue Gegenstände (0.43.0), V3 Stockwerke (0.44.0), V4 Tavernen/Läden/Siedlung (0.45.0), V5 Höhlen/Dungeons/Befestigung/besondere Orte (0.46.0), V6 Wildnis (0.47.0). 48 Vorlagen, 8 davon mehrstöckig.
+- Umgesetzt in sechs PRs (#56–#61): V1 Baukasten + Dialog „Aus Vorlage“ (0.42.0), V2 31 neue Gegenstände (0.43.0), V3 Stockwerke (0.44.0), V4 Tavernen/Läden/Siedlung (0.45.0), V5 Höhlen/Dungeons/Befestigung/besondere Orte (0.46.0), V6 Wildnis (0.47.0). 47 Vorlagen, 8 davon mehrstöckig.
 - Kein Backend-Umbau nötig (Anlegen über `useCreateBuiltMap` wie die Schnellkarte); Tests prüfen jede Vorlage automatisch, Playwright-Sichtprüfung jeder Karte vor dem PR.
 - Nur eigene Entwürfe (Repo öffentlich), keine Buch-/Abenteuerkarten nachbauen.
 - Freds Antworten (13:31) stehen in §6 des Plans: fehlende Orte + Assets im gleichen Stil, **Stockwerke** (§7, Phase V3), Vorlagen als Bausteine (erledigt), nach jedem PR mergen.
@@ -117,7 +136,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Gegner einzeln | Szene: je Gegner TP-Zustand und Zustände zu Kampfbeginn | 0.51.0 |
 | Größenbedingung | Zustände „höchstens Groß“ o. ä. nur bei passender Zielgröße vorausgewählt, Hinweis „zu groß“ | 0.52.0 |
 | Abenteuer-Import | JSON-Datei → ganzes Abenteuer (Probelauf, Hinweise); Blueprint `docs/ABENTEUER-FORMAT.md`; NPC-Feld Dialoge | 0.53.0 |
-| Vorlagen Wildnis | 7 Wildnis-Vorlagen; Plan Kartenvorlagen abgeschlossen (48 Vorlagen) | 0.47.0 |
+| Vorlagen Wildnis | 7 Wildnis-Vorlagen; Plan Kartenvorlagen abgeschlossen (47 Vorlagen) | 0.47.0 |
 | Vorlagen Höhlen/Dungeons/besondere Orte | 21 neue Vorlagen (u. a. Schiff mit Laderaum, Zauberturm und Wachturm mit 3 Ebenen, Arena, Zwergenhalle) | 0.46.0 |
 | Vorlagen Tavernen/Läden/Siedlung | 16 neue Vorlagen, teils mehrstöckig (Dorftaverne, Gasthof, Herrenhaus, Friedhof mit Gruft) | 0.45.0 |
 | Stockwerke | Ebenen über/unter einer gebauten Karte mit Umriss, Wechsel im Kartenbau und auf der Kampfkarte, Figuren je Ebene, Spieler sehen die gezeigte Ebene | 0.44.0 |
@@ -155,12 +174,16 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 - Soft Delete ist da, aber es gibt keine Papierkorb-Ansicht zum späteren Wiederherstellen (nur „Rückgängig“ direkt nach dem Löschen).
 
 ### Als Nächstes geplant
-- **Als Nächstes:** mit Fred klären (Auftrag 15:16 ist erledigt): Rückmeldung zu Vorlagen und Stockwerken am Tisch; Rückmeldung zu E2/E3; Kartenbau Phase D Rest: Bildkarten-Overlay, PNG-Export; Papierkorb-Ansicht.
-- Kartenbau Phase D nur auf Wunsch: Layout über Bildkarten, PNG-Export, eigener Asset-Ordner, Sichtlinien/dynamischer Nebel, Stockwerke, Deckung durch Figuren.
+- **Als Nächstes:** mit Fred klären. Vorschläge:
+  1. Erstes eigenes Abenteuer per Datei importieren (mit Claude entworfen) und Lücken im Format sammeln.
+  2. Abenteuer **exportieren** im selben Format (zum Teilen/Sichern einzelner Abenteuer).
+  3. Sicht zwischen Stockwerken auch in der **Spieleransicht** und im automatischen Nebel („Sicht der SC“ deckt die Nachbarebene auf); Licht/Dunkelsicht über die Ebenen.
+  4. **Papierkorb-Ansicht** (bekannte Lücke).
+  5. Kartenbau Phase D Rest: Layout über Bildkarten, PNG-Export, eigener Asset-Ordner, Deckung durch Figuren.
+- Rückmeldung von Fred am Tisch zu Vorlagen, Stockwerken und E2/E3 steht noch aus.
 
 ### Ideen für später (nur auf Freds Wunsch)
 - Monster-Bibliothek in der Regelsuche (Alt+R) anzeigen; „Aus Bibliothek aktualisieren“ für schon kopierte Vorlagen.
-- Papierkorb-Ansicht zum Wiederherstellen gelöschter Einträge.
 - Musikwechsel bei Kampfbeginn, freier Vorlesetext im Sitzungsmodus, Tags als Listenfilter.
 - Design: native Auswahllisten (`<select>`-Popups) folgen dem Thema nur teilweise; bei Bedarf eigene Auswahlkomponente.
 
@@ -212,6 +235,10 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 | Kartenbau | Komponenten mit `useQuery` brechen Tests ohne QueryClient | Layout in `BattlePage` laden und als Prop an `BattleMap` geben |
 | Tests | Mock der SRD-Suche muss nach Eingabe filtern, sonst falsche Trefferzahl | siehe `EnemyPicker.test.tsx` |
 | Charakterbogen | Abgeleitete Werte nur im Frontend berechnen und per `pcFieldsFromSheet` in die alten SC-Spalten schreiben – Tracker, Rast und Kampfkarte lesen nur diese | `PcDetailPage.applySheet` |
+| Prüfen | `pnpm typecheck` prüft die Testdateien nicht – Typfehler in `*.test.tsx` fallen erst in `pnpm build` (CI) auf | vor dem PR immer auch `pnpm build` |
+| Prüfen | Shell-Kette `… && cat > body.md <<EOF … && ship.sh`: schlägt ein Schritt fehl, läuft das Skript in der nächsten Zeile trotzdem mit alter Datei | Prüfschritte getrennt ausführen und Ergebnis ansehen, erst dann PR anlegen |
+| Prettier | Standardeinstellungen setzen Semikolons/doppelte Anführungszeichen und formatieren ganze Dateien um | nicht über ganze Dateien laufen lassen; notfalls `--no-semi --single-quote --print-width 220`, Diff prüfen |
+| Testserver | `uvicorn` auf Port 8765 stirbt zwischendurch; nach Migrationen neu starten | `cd backend && DM_DATA_DIR=/tmp/dmtest uv run uvicorn --factory app.main:create_app --port 8765`, vorher `pnpm build` |
 | Regelwerk-Import | Deutsche Komposita: „Geschicklichkeit**s**rettungswurf“, „Energie**s**chaden“ – Regex mit `s?` bzw. `/i` | `lib/character.ts` |
 
 ## 6. Wichtige Dateien
@@ -219,13 +246,16 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 - Backend: `app/routers/{rules,combat,search,player,handouts,tags,timeline,graph,campaign_io,music,stat_templates,library,media,system}.py`, `app/services/{indexing,combat,ingame_dates,campaign_io,campaign_markdown,music,monster_library,backup,migrations}.py`, `app/models/{characters,world,adventure,combat,templates}.py`, `app/config.py` (`FROZEN`, `BUNDLE_DIR`, Datenordner), `app/desktop.py` (exe-Start, Fenster), Migrationen `alembic/versions/2026120*_*`.
 - Frontend: `src/components/InitiativeTracker.tsx`, `src/components/MapViewer.tsx`, `src/pages/maps/MapPages.tsx`, `src/pages/SessionModePage.tsx`, `src/components/{PlayerView,PlayerContent,PresentButton,StatBlock,StatFields,TemplateDnD,EncounterPanel,EnemyPicker,MonsterLibrary,MonsterLore}.tsx`, `src/hooks/useEnemySearch.ts`, `src/components/battle/*`, `src/pages/BattlePage.tsx`, `src/pages/templates/*`, `src/lib/{dnd,encounter,graph,timeline,music,templates,monster,battle}.ts`, `src/api/library.ts`, `src/api/*` (generierter Client `schema.ts`), `src/rules/*`, `src/modules.ts` (Seitenleiste), `src/main.tsx` (Routen), `src/index.css` (Theme-Tokens).
 - Packaging/CI: `packaging/dm-assistent.spec`, `.github/workflows/{ci,windows-exe}.yml`.
-- Doku: `docs/ARCHITEKTUR.md` (§0 Leitprinzipien, §2 Schema, §5 Roadmap/Umsetzung), `docs/ANLEITUNG.md` (Bedienung für Fred), README, diese Datei.
+- Kartenbau/Stockwerke: `src/lib/mapkit/{catalog,edit,rules,vision,floors,levels}.ts`, `src/lib/mapkit/templates/*` (Vorlagen), `src/components/mapkit/*`, `src/pages/maps/MapBuilderPage.tsx`.
+- Aktionen im Kampf: `src/lib/{actions,conditions,areas}.ts`, `src/components/combat/*`.
+- Abenteuer-Import: `backend/app/adventure_format.py`, `backend/app/services/adventure_import.py`, `src/lib/adventureImport.ts`, `src/components/AdventureImportDialog.tsx`.
+- Doku: `docs/ARCHITEKTUR.md` (§0 Leitprinzipien, §2 Schema, §5 Roadmap/Umsetzung), `docs/ANLEITUNG.md` (Bedienung für Fred), `docs/ABENTEUER-FORMAT.md` (Datei-Format), `docs/PLAN-KARTENVORLAGEN.md`, README, diese Datei.
 
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 180 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 531 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 191 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 649 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 
