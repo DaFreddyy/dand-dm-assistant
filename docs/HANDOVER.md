@@ -1,9 +1,9 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-03 · Branch `feature/charakterbogen` (PR offen) · Version **0.26.0** (E2c); 0.20.0–0.25.0 sind gemergt.
+Stand: 2026-12-03 · Branch `feature/charakterbogen` (PR offen) · Version **0.27.0** (E3); 0.20.0–0.27.0 sind gemergt.
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
-**Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Kartenbau Phasen A–C sind umgesetzt (0.20.0–0.22.0), Charakterbogen E1 (0.23.0).** Nächste Aufgabe: **E2 – Aktionen mit Zielauswahl** (`docs/PLAN-KARTENBAU.md` §8a/§8b, Entscheidungen geklärt), danach E3 – Ressourcen im Kampf. Kartenbau Phase D nur auf Wunsch.
+**Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Kartenbau Phasen A–C sind umgesetzt (0.20.0–0.22.0), Charakterbogen E1 (0.23.0).** Angriffe und Zauber mit Zielauswahl (E2a–E2c) und Ressourcen im Kampf (E3) sind fertig (0.24.0–0.27.0). Nächste Aufgabe: mit Fred klären (Ideen unten). Kartenbau Phase D nur auf Wunsch.
 
 ## Nachtauftrag 2026-12-04 (ab 01:00 Uhr, Europe/Berlin)
 
@@ -32,7 +32,7 @@ Fred hat am 2026-12-03 um 22:07 beauftragt: **E2 und E3 ab 01:00 Uhr selbststän
 
 **Stand:**
 - 0.23.0 (E1) ist gemergt.
-- Nachtfortschritt: E2a ✅ (0.24.0, Resistenzen strukturiert + `lib/actions.ts`), E2b ✅ (0.25.0, Aktion im Tracker), E2c ✅ (0.26.0, Ziele und Bereiche auf der Kampfkarte).
+- Nachtfortschritt: E2a ✅ (0.24.0, Resistenzen strukturiert + `lib/actions.ts`), E2b ✅ (0.25.0, Aktion im Tracker), E2c ✅ (0.26.0, Ziele und Bereiche auf der Kampfkarte), E3 ✅ (0.27.0, Ressourcen im Kampf). **Nachtauftrag abgeschlossen.**
 
 ### So startet eine neue Session
 1. `CLAUDE.md`, diese Datei und – für das betroffene Gebiet – `docs/ARCHITEKTUR.md` und `docs/ANLEITUNG.md` lesen.
@@ -100,6 +100,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Monster-Bibliothek | Lokaler JSON-Ordner (Standard `%APPDATA%\DM-Assistent\monster\`, änderbar) für alle Kampagnen, Abschnitt „Bibliothek“ unter Vorlagen; „Als Vorlage“/„Als Gegner“ kopiert in die Kampagne (mit Fred geklärt: Kopie statt Verweis) | 0.17.0 |
 | Monster-Bibliothek Format 2 | Familien mit Fließtext/Tabellen/Zitaten/Hort, erweiterter Stat-Block, Bilder als Porträt, Filter, Strg+K | 0.18.0 |
 | Gegner-Suche über alle Quellen | Ein Suchfeld in Szene und Tracker für Kampagne, Vorlagen, Bibliothek und SRD; Fehlendes wird automatisch angelegt | 0.19.0 |
+| Ressourcen im Kampf (E3) | Zauberplatz wählen und verbrauchen, Hochstufen aus der Zauberkarte, Konzentration setzen, NPC „x/Tag“/„Aufladung“ je Kampf, Ressourcenleiste im Aktionsfeld | 0.27.0 |
 | Aktionen E2c | Ziele per Klick auf der Kampfkarte, „Bereich platzieren“ wählt Betroffene vor, Abstand/Reichweite und Deckung je Ziel | 0.26.0 |
 | Aktionen E2b | Aktion im Initiative-Tracker: Ziele, W20-Eingabe mit „Treffer ab“/„geschafft ab“, Schaden mit Krit und Resistenzen, Anwenden mit Rückgängig (Alt+A) | 0.25.0 |
 | Aktionen E2a | Resistenzen/Immunitäten/Anfälligkeiten an NPCs und Vorlagen strukturiert (Migration übernimmt Textangaben), Rechenkern `lib/actions.ts` | 0.24.0 |
@@ -118,7 +119,7 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 - Soft Delete ist da, aber es gibt keine Papierkorb-Ansicht zum späteren Wiederherstellen (nur „Rückgängig“ direkt nach dem Löschen).
 
 ### Als Nächstes geplant
-- **Als Nächstes: E2 – Aktionen mit Zielauswahl** (Aktion aus SC-Bogen bzw. NPC-Stat-Block, Ziele im Tracker und auf der Karte, Bereiche wählen Betroffene vor, Fred trägt Würfelwerte ein, App zeigt Bonus und „Treffer ab“/„geschafft ab“, Schaden mit Resistenzen; NPC-Resistenzen strukturiert): `docs/PLAN-KARTENBAU.md` §8b. Danach **E3 – Ressourcen im Kampf**.
+- **Als Nächstes:** mit Fred klären. Naheliegend: Rückmeldung zu E2/E3 am Spieltisch einarbeiten; NPC-Zauberwirken mit Zauberplätzen (bisher nur „x/Tag“); Mehrfachangriffe (z. B. „Mehrfachangriff: zwei Krummsäbel“) als eine Aktion; Zauber mit mehreren Strahlen/Geschossen (Magisches Geschoss, Sengender Strahl) je Ziel aufteilen; Bewegungs-/Zustandswirkungen von Zaubern (z. B. „liegend“) direkt setzen.
 - Kartenbau Phase D nur auf Wunsch: Layout über Bildkarten, PNG-Export, eigener Asset-Ordner, Sichtlinien/dynamischer Nebel, Stockwerke, Deckung durch Figuren.
 
 ### Ideen für später (nur auf Freds Wunsch)
@@ -188,8 +189,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 176 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 487 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 177 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 494 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 

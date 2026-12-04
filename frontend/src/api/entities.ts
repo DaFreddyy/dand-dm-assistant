@@ -39,6 +39,19 @@ export function usePc(id: number) {
   })
 }
 
+/** SC ändern, ID beim Aufruf (z. B. Zauberplätze aus dem Kampf heraus verbrauchen). */
+export function usePatchPc() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: number; body: PCPatch }) =>
+      unwrap(await api.PATCH('/api/pcs/{pc_id}', { params: { path: { pc_id: id } }, body })),
+    onSuccess: (pc) => {
+      qc.setQueryData(keys.pc(pc.id), pc)
+      void qc.invalidateQueries({ queryKey: ['pcs'] })
+    },
+  })
+}
+
 export function useCreatePc(cid: number) {
   const qc = useQueryClient()
   return useMutation({
