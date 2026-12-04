@@ -3,6 +3,7 @@ import { diceInText } from '@/lib/dice'
 import { useDice } from '@/stores/dice'
 import { ABILITIES, ACTION_KINDS, type ActionKind, formatBonus, modifier } from '@/lib/dnd'
 import { asDetails, markdownHtml, type MonsterDetails } from '@/lib/monster'
+import { damageLabel } from '@/lib/character'
 
 const scoreOf = (npc: Pick<NPC, `${(typeof ABILITIES)[number]['key']}_score`>, key: string) =>
   (npc as Record<string, number | null | undefined>)[`${key}_score`]
@@ -95,6 +96,21 @@ export function StatBlock({ npc, details: given }: { npc: NPC; details?: Monster
             </p>
           ) : null,
         )}
+      {(
+        [
+          ['damage_vulnerabilities', 'vulnerabilities', 'Anfälligkeiten'],
+          ['damage_resistances', 'resistances', 'Resistenzen'],
+          ['damage_immunities', 'immunities', 'Immunitäten'],
+        ] as const
+      ).map(([field, detailKey, label]) =>
+        // nur, wenn der erweiterte Stat-Block die Zeile nicht schon als Text zeigt
+        !d?.[detailKey] && (npc[field]?.length ?? 0) > 0 ? (
+          <p key={field} data-testid={field}>
+            <span className="font-semibold text-accent">{label} </span>
+            {npc[field]!.map(damageLabel).join(', ')}
+          </p>
+        ) : null,
+      )}
       {npc.key_bonuses && (
         <p>
           <span className="font-semibold text-accent">Boni </span>

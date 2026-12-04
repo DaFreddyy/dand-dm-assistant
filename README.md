@@ -130,6 +130,9 @@ Seitenleiste „Zufallstabellen“: eigene Tabellen pro Kampagne (Begegnungen, N
 ## Rast
 Im Sitzungsmodus oben: **Kurze Rast** setzt auf den Charakterbögen der Anwesenden Paktmagie und Ressourcen „kurze Rast“ zurück; Trefferwürfel geben die Spieler aus und du hakst sie am Bogen ab. **Lange Rast** (mit Rückfrage) füllt die TP aller anwesenden Charaktere auf, entfernt temporäre TP und setzt auf den Bögen Zauberplätze, Ressourcen und Trefferwürfel zurück; Erschöpfung sinkt um 1.
 
+## Resistenzen bei NPCs und Vorlagen
+Im Stat-Block von NPCs und Vorlagen wählst du Resistenzen, Immunitäten und Anfälligkeiten per Klick auf die Schadensart (ein NPC erbt sie von seiner Vorlage, kursiv angezeigt). SRD-Kreaturen und Monster aus der Bibliothek bringen sie beim Übernehmen mit. Die Kampfaktionen rechnen damit automatisch.
+
 ## Charakterbogen
 Jeder Spielercharakter kann einen vollen Bogen nach Regeln 2024 bekommen (Reiter „Charakterbogen“): Attribute, Rettungswürfe und Fertigkeiten mit Übung/Expertise, RK aus Rüstung/Schild/Formel, TP und Trefferwürfel, Waffen und Zauber (aus dem SRD übernehmbar, Angriff/SG/Schaden berechnet), Zauberplätze, Paktmagie, Ressourcen, Resistenzen, Ausrüstung, Geld und Merkmale. RK, Initiative, Rettungswürfe, Fertigkeiten und passive Werte werden daraus berechnet und landen in den bisherigen Feldern – Tracker, Kampfkarte und Rast nutzen sie wie bisher.
 

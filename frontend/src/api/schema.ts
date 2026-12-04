@@ -3579,6 +3579,12 @@ export interface components {
             challenge?: string | null;
             /** Key Bonuses */
             key_bonuses?: string | null;
+            /** Damage Resistances */
+            damage_resistances?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Immunities */
+            damage_immunities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Vulnerabilities */
+            damage_vulnerabilities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
             /** Notes */
             notes?: string | null;
             /** Source Rule Id */
@@ -4066,6 +4072,12 @@ export interface components {
             challenge?: string | null;
             /** Key Bonuses */
             key_bonuses?: string | null;
+            /** Damage Resistances */
+            damage_resistances?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Immunities */
+            damage_immunities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Vulnerabilities */
+            damage_vulnerabilities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
             /**
              * Known To Players
              * @default false
@@ -4162,6 +4174,12 @@ export interface components {
             challenge?: string | null;
             /** Key Bonuses */
             key_bonuses?: string | null;
+            /** Damage Resistances */
+            damage_resistances?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Immunities */
+            damage_immunities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Vulnerabilities */
+            damage_vulnerabilities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
             /**
              * Known To Players
              * @default false
@@ -4244,6 +4262,12 @@ export interface components {
             challenge?: string | null;
             /** Key Bonuses */
             key_bonuses?: string | null;
+            /** Damage Resistances */
+            damage_resistances?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Immunities */
+            damage_immunities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Vulnerabilities */
+            damage_vulnerabilities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
             /** Known To Players */
             known_to_players?: boolean | null;
             /** Public Name */
@@ -5657,6 +5681,12 @@ export interface components {
             challenge?: string | null;
             /** Key Bonuses */
             key_bonuses?: string | null;
+            /** Damage Resistances */
+            damage_resistances?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Immunities */
+            damage_immunities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Vulnerabilities */
+            damage_vulnerabilities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
             /** Notes */
             notes?: string | null;
             /** Source Rule Id */
@@ -5717,6 +5747,12 @@ export interface components {
             challenge?: string | null;
             /** Key Bonuses */
             key_bonuses?: string | null;
+            /** Damage Resistances */
+            damage_resistances?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Immunities */
+            damage_immunities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Vulnerabilities */
+            damage_vulnerabilities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
             /** Notes */
             notes?: string | null;
             /** Source Rule Id */
@@ -5768,6 +5804,12 @@ export interface components {
             challenge?: string | null;
             /** Key Bonuses */
             key_bonuses?: string | null;
+            /** Damage Resistances */
+            damage_resistances?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Immunities */
+            damage_immunities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
+            /** Damage Vulnerabilities */
+            damage_vulnerabilities?: ("acid" | "bludgeoning" | "cold" | "fire" | "force" | "lightning" | "necrotic" | "piercing" | "poison" | "psychic" | "radiant" | "slashing" | "thunder")[] | null;
             /** Notes */
             notes?: string | null;
             /** Source Rule Id */

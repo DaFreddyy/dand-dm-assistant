@@ -49,11 +49,29 @@ export function parseDamageType(text: string | null | undefined): DamageType | n
   return best?.v ?? null
 }
 
-/** Alle Schadensarten in einem Text (z. B. Resistenzen eines Stat-Blocks). */
+const EN_DAMAGE: Record<DamageType, string> = {
+  acid: 'acid',
+  bludgeoning: 'bludgeoning',
+  cold: 'cold',
+  fire: 'fire',
+  force: 'force',
+  lightning: 'lightning',
+  necrotic: 'necrotic',
+  piercing: 'piercing',
+  poison: 'poison',
+  psychic: 'psychic',
+  radiant: 'radiant',
+  slashing: 'slashing',
+  thunder: 'thunder',
+}
+
+/** Alle Schadensarten in einem Text (z. B. Resistenzen eines Stat-Blocks: „Gift; Vergiftet“).
+ *  Gesucht wird am Wortanfang (deutsch und englisch), also zählt „Vergiftet“ nicht; den
+ *  englischen Zustand „Poisoned“ nehmen wir vorher heraus. */
 export function parseDamageTypes(text: string | null | undefined): DamageType[] {
   if (!text) return []
-  const t = text.toLowerCase()
-  return DAMAGE_TYPES.filter((d) => new RegExp(`${d.stem}`).test(t)).map((d) => d.value)
+  const t = text.toLowerCase().replace(/\bpoisoned\b/g, '')
+  return DAMAGE_TYPES.filter((d) => new RegExp(`(?<![a-zäöüß])(?:${d.stem}|${EN_DAMAGE[d.value]})`).test(t)).map((d) => d.value)
 }
 
 // ------------------------------------------------------------------ Klassen (SRD 5.2.1)

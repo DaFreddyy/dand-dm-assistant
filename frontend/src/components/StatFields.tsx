@@ -3,6 +3,7 @@ import { type ReactNode, useId } from 'react'
 import type { NPC, NPCAction } from '@/api/entities'
 import type { StatField, StatTemplate } from '@/api/statTemplates'
 import { ActionsEditor } from '@/components/ActionsEditor'
+import { DamageTypeChips } from '@/components/DamageTypeChips'
 import { NumberField, TextField } from '@/components/fields'
 import { Label } from '@/components/ui'
 import { type Size, SIZES } from '@/lib/battle'
@@ -114,9 +115,30 @@ export function StatFields({
           label="Wichtige Boni"
           value={values.key_bonuses}
           onChange={(v) => set('key_bonuses', v)}
-          placeholder={placeholder('key_bonuses') ?? 'Heimlichkeit +6, Täuschung +5, Resistenz gegen Gift'}
+          placeholder={placeholder('key_bonuses') ?? 'Heimlichkeit +6, Täuschung +5'}
         />,
       )}
+      <div className="grid gap-3 lg:grid-cols-3">
+        {(
+          [
+            ['damage_resistances', 'Resistenzen (halber Schaden)'],
+            ['damage_immunities', 'Immunitäten (kein Schaden)'],
+            ['damage_vulnerabilities', 'Anfälligkeiten (doppelter Schaden)'],
+          ] as const
+        ).map(([key, label]) => (
+          <div key={key}>
+            {wrap(
+              key,
+              <DamageTypeChips
+                label={label}
+                value={inheritance?.inherited.has(key) ? null : values[key]}
+                fallback={inheritance?.template[key]}
+                onChange={(v) => set(key, v)}
+              />,
+            )}
+          </div>
+        ))}
+      </div>
       {wrap(
         'actions',
         <div>

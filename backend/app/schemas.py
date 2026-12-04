@@ -382,6 +382,10 @@ class NPCFields(BaseModel):
     cha_score: int | None = Field(default=None, ge=1, le=30)
     challenge: str | None = None
     key_bonuses: str | None = None
+    # Schadensarten; None = von der Vorlage erben
+    damage_resistances: list[DamageType] | None = Field(default=None, max_length=13)
+    damage_immunities: list[DamageType] | None = Field(default=None, max_length=13)
+    damage_vulnerabilities: list[DamageType] | None = Field(default=None, max_length=13)
     known_to_players: bool = False
     public_name: str | None = None
     public_description: str | None = None
@@ -1517,6 +1521,9 @@ class StatTemplateFields(BaseModel):
     cha_score: int | None = Field(default=None, ge=1, le=30)
     challenge: str | None = Field(default=None, max_length=20)
     key_bonuses: str | None = None
+    damage_resistances: list[DamageType] | None = Field(default=None, max_length=13)
+    damage_immunities: list[DamageType] | None = Field(default=None, max_length=13)
+    damage_vulnerabilities: list[DamageType] | None = Field(default=None, max_length=13)
     notes: str | None = None
     source_rule_id: str | None = Field(default=None, max_length=200)
     details: dict[str, Any] | None = None

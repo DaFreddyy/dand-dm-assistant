@@ -134,6 +134,10 @@ class NPC(TimestampMixin, Base):
     cha_score: Mapped[int | None] = mapped_column("cha", Integer)
     challenge: Mapped[str | None] = mapped_column(String(20))
     key_bonuses: Mapped[str | None] = mapped_column(Text)
+    # Schadensarten (Liste von Enum-Keys); NULL = von der Vorlage erben
+    damage_resistances: Mapped[list[str] | None] = mapped_column(JSON)
+    damage_immunities: Mapped[list[str] | None] = mapped_column(JSON)
+    damage_vulnerabilities: Mapped[list[str] | None] = mapped_column(JSON)
 
     # Spieleransicht: was die Gruppe über den NPC weiß
     known_to_players: Mapped[bool] = mapped_column(default=False)
