@@ -40,11 +40,24 @@ import { cn } from '@/lib/utils'
 import { useActionDraft } from '@/stores/actionDraft'
 import { useCombatNotices } from '@/stores/combatNotices'
 import { useToasts } from '@/stores/toast'
+import { MultiattackResolver } from './MultiattackResolver'
+import { Status } from './Status'
 import { type CombatEntities, actionsFor, defenseFor } from './useCombatEntities'
 
-const KIND_LABEL: Record<CombatAction['kind'], string> = { attack: 'Angriff', save: 'Rettungswurf', heal: 'Heilung', auto: 'trifft automatisch', utility: 'ohne Wurf' }
+const KIND_LABEL: Record<CombatAction['kind'], string> = { attack: 'Angriff', save: 'Rettungswurf', heal: 'Heilung', auto: 'trifft automatisch', utility: 'ohne Wurf', multi: 'Mehrfachangriff' }
 const MODE_LABEL: Record<RollMode, string> = { normal: 'normal', advantage: 'Vorteil', disadvantage: 'Nachteil' }
 const abilityShort = (k: string | null) => ABILITIES.find((a) => a.key === k)?.short ?? ''
+/** „Biss + 2× Klauen“ */
+function stepsText(a: CombatAction, all: CombatAction[]) {
+  const names = (a.steps ?? []).map((id) => all.find((x) => x.id === id)?.name ?? '?')
+  const grouped: [string, number][] = []
+  for (const n of names) {
+    const last = grouped[grouped.length - 1]
+    if (last && last[0] === n) last[1]++
+    else grouped.push([n, 1])
+  }
+  return grouped.map(([n, c]) => (c > 1 ? `${c}× ${n}` : n)).join(' + ')
+}
 
 type ShotInput = { d20: [string, string]; dmg: string; crit: string }
 const emptyShot = (): ShotInput => ({ d20: ['', ''], dmg: '', crit: '' })
@@ -114,6 +127,7 @@ export function ActionPanel({ combat, ents, coverFor }: { combat: Combat; ents: 
                 {a.kind === 'attack' && a.toHit != null && formatBonus(a.toHit)}
                 {a.kind === 'save' && `SG ${a.saveDc ?? '–'} ${abilityShort(a.saveAbility)}`}
                 {a.kind === 'heal' && 'Heilung'}
+                {a.kind === 'multi' && stepsText(a, actions)}
                 {a.parts.length > 0 && ` · ${partsText(a.parts)}`}
                 {a.level ? ` · Grad ${a.level}` : ''}
                 {a.concentration ? ' · K' : ''}
@@ -123,7 +137,21 @@ export function ActionPanel({ combat, ents, coverFor }: { combat: Combat; ents: 
           ))}
         </div>
       )}
-      {action && (
+      {action?.kind === 'multi' && (
+        <MultiattackResolver
+          key={action.id}
+          combat={combat}
+          ents={ents}
+          action={action}
+          actions={actions}
+          targets={draft.targetIds.map((id) => combat.combatants.find((c) => c.id === id)).filter((c): c is Combatant => !!c)}
+          onToggleTarget={toggleTarget}
+          actor={actor}
+          coverFor={coverFor}
+          onDone={close}
+        />
+      )}
+      {action && action.kind !== 'multi' && (
         <ActionResolver
           key={action.id}
           combat={combat}
@@ -675,24 +703,6 @@ function ActionResolver({
   )
 }
 
-function Status({ outcome }: { outcome: ReturnType<typeof resolveTarget> }) {
-  const map: Record<string, [string, string]> = {
-    hit: ['Treffer', 'text-success'],
-    crit: ['Kritisch!', 'text-danger'],
-    miss: ['Daneben', 'text-muted'],
-    saved: ['Geschafft', 'text-sky-700 dark:text-sky-300'],
-    failed: ['Misslungen', 'text-danger'],
-    auto: ['Trifft', 'text-success'],
-    heal: ['Heilung', 'text-success'],
-    pending: ['–', 'text-muted'],
-  }
-  const [label, cls] = map[outcome.status]
-  return (
-    <span className={cn('font-semibold', cls)} data-testid="status">
-      {label}
-    </span>
-  )
-}
 
 function UsesBadge({ uses, used }: { uses: NonNullable<CombatAction['uses']>; used: number }) {
   const empty = uses.kind === 'per_day' ? used >= uses.max : used >= 1
