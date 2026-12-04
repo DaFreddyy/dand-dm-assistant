@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-04 · `main` · Version **0.41.0** (Licht und Dunkelsicht); alle PRs bis #54 sind gemergt, kein Branch offen. Frühere Aufträge (Nacht 04.12., „4 Punkte“, „6 dann 1 und 2“, Auftrag 10:06) sind vollständig erledigt.
+Stand: 2026-12-04 · Version **0.42.0** (Kartenvorlagen V1); Kartenvorlagen laufen nach `docs/PLAN-KARTENVORLAGEN.md` §4 (V1–V6), Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Frühere Aufträge (Nacht 04.12., „4 Punkte“, „6 dann 1 und 2“, Auftrag 10:06) sind vollständig erledigt.
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
 ## Nächste Session: Kartenvorlagen (Auftrag Fred, 2026-12-04 10:51)
@@ -10,7 +10,8 @@ Fred will **fertige Standardkarten** aus den Assets des Karteneditors: Tavernen,
 - Phasen V1–V5 (je ein PR): V1 Infrastruktur + Dialog „Aus Vorlage“ + 4 erste Vorlagen (0.42.0), V2 fehlende Gegenstände/Grafiken (0.43.0), V3 Tavernen/Läden/Siedlung (0.44.0), V4 Höhlen/Dungeons/Befestigung (0.45.0), V5 Wildnis + Feinschliff (0.46.0).
 - Kein Backend-Umbau nötig (Anlegen über `useCreateBuiltMap` wie die Schnellkarte); Tests prüfen jede Vorlage automatisch, Playwright-Sichtprüfung jeder Karte vor dem PR.
 - Nur eigene Entwürfe (Repo öffentlich), keine Buch-/Abenteuerkarten nachbauen.
-- **Vor V1** die vier offenen Fragen aus §6 des Plans kurz mit Fred klären (Annahmen stehen dort). Mergen nur nach Freds „merge“, sofern er es nicht für die Session freigibt.
+- Freds Antworten (13:31) stehen in §6 des Plans: fehlende Orte + Assets im gleichen Stil, **Stockwerke** (§7, Phase V3), Vorlagen als Bausteine (erledigt), nach jedem PR mergen.
+- Werkzeug zur Sichtprüfung: Vorlagen als SVG rendern (`renderToStaticMarkup(<LayoutLayer …/>)` in einem temporären vitest) und per Playwright abfotografieren; Texturpfade `/src/…` dabei auf `file://…/frontend/src/…` umschreiben.
 
 **Kurz:** Alle bisher geplanten Aufgaben sind fertig und auf `main` (Phase 0–5, Updates, Kampfkarte, Würfeln, Kampfregeln, Komfort am Tisch, Holz-Design, Monster-Bibliothek mit Format 2, Gegner-Suche über alle Quellen). **Kartenbau Phasen A–C sind umgesetzt (0.20.0–0.22.0), Charakterbogen E1 (0.23.0).** Angriffe und Zauber mit Zielauswahl (E2a–E2c) und Ressourcen im Kampf (E3) sind fertig (0.24.0–0.27.0). Nächste Aufgabe: mit Fred klären (Ideen unten). Kartenbau Phase D nur auf Wunsch.
 
@@ -110,6 +111,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Monster-Bibliothek Format 2 | Familien mit Fließtext/Tabellen/Zitaten/Hort, erweiterter Stat-Block, Bilder als Porträt, Filter, Strg+K | 0.18.0 |
 | Gegner-Suche über alle Quellen | Ein Suchfeld in Szene und Tracker für Kampagne, Vorlagen, Bibliothek und SRD; Fehlendes wird automatisch angelegt | 0.19.0 |
 | Dauer von Zuständen | Zustände mit Dauer laufen beim Zugwechsel ab (Server), Rettungswürfe am Zugende werden abgefragt, Konzentrationsende beendet die Wirkungen | 0.34.0 |
+| Kartenvorlagen V1 | Vorlagen-Baukasten, Dialog „Aus Vorlage“, Vorlagen als Bausteine, 4 erste Karten | 0.42.0 |
 | Licht und Dunkelsicht | Umgebungslicht, Lichtquellen, getragenes Licht, Dunkelsicht aus der Spezies für „Sicht der SC“; Schatten auf der DM-Karte | 0.41.0 |
 | NPC-Heilzauber | Heilzauber von NPCs mit Zaubermodifikator (Attribut zum Zauberwirken, sonst SG/HG) | 0.40.0 |
 | Folgeschaden | Schaden aus dem Misserfolg des Folge-Rettungswurfs (halb bei Erfolg, Resistenzen) wird mit dem Treffer abgezogen | 0.39.0 |

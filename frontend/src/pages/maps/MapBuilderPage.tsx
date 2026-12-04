@@ -62,6 +62,7 @@ import {
 } from '@/lib/mapkit/edit'
 import { OBJECT_ART } from '@/lib/mapkit/objectArt'
 import { BUILTIN_STAMPS } from '@/lib/mapkit/stamps'
+import { MAP_TEMPLATES, TEMPLATE_CATEGORIES } from '@/lib/mapkit/templates'
 import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
 import { useApp } from '@/stores/app'
 import { cn } from '@/lib/utils'
@@ -778,7 +779,26 @@ function StampPalette({ value, clipboard, onChange }: { value: string | null; cl
         <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Mitgeliefert</h4>
         {BUILTIN_STAMPS.map((b) => item(`builtin-${b.key}`, b.name, b.layout))}
       </section>
+      <section>
+        <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Ganze Vorlagen</h4>
+        {TEMPLATE_CATEGORIES.filter((c) => MAP_TEMPLATES.some((t) => t.category === c.key)).map((c) => (
+          <LazyGroup key={c.key} label={c.label}>
+            {() => MAP_TEMPLATES.filter((t) => t.category === c.key).map((t) => item(`tpl-${t.key}`, t.name, t.build().layout))}
+          </LazyGroup>
+        ))}
+      </section>
       <p className="text-xs text-muted">Leere Felder eines Bausteins lassen den Untergrund darunter stehen.</p>
     </div>
+  )
+}
+
+/** Aufklappbare Gruppe, deren Inhalt erst beim Öffnen gerendert wird (Vorschaubilder sparen). */
+function LazyGroup({ label, children }: { label: string; children: () => ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <details className="mb-1" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="cursor-pointer text-xs text-muted">{label}</summary>
+      {open && children()}
+    </details>
   )
 }
