@@ -2971,6 +2971,13 @@ export interface components {
             legendary_used: number;
             /** Reaction Used */
             reaction_used: boolean;
+            /**
+             * Resources Used
+             * @default {}
+             */
+            resources_used?: {
+                [key: string]: number;
+            };
             /** Player Name */
             player_name: string;
             /** Name Visible To Players */
@@ -3008,6 +3015,10 @@ export interface components {
             legendary_used?: number | null;
             /** Reaction Used */
             reaction_used?: boolean | null;
+            /** Resources Used */
+            resources_used?: {
+                [key: string]: number;
+            } | null;
             /** Col */
             col?: number | null;
             /** Row */

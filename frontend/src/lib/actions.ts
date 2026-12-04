@@ -36,6 +36,20 @@ export type CombatAction = {
   description: string | null
   /** NPC-Aktionsart (Aktion, Bonusaktion, Reaktion, legendär) */
   npcKind?: string
+  /** begrenzte Nutzung (NPC): „3/Tag“ oder „Aufladung 5–6“; Schlüssel = Name der Aktion */
+  uses?: Uses | null
+}
+
+export type Uses = { kind: 'per_day'; max: number } | { kind: 'recharge'; min: number }
+
+/** „Feuerodem (Aufladung 5–6)“, „Netz (Aufladung 6)“, „Verderben (3/Tag)“, „1/Tag je: …“ */
+export function usesOf(name: string, description?: string | null): Uses | null {
+  const text = `${name} ${description ?? ''}`
+  const recharge = /(?:Aufladung|Recharge)\s*(\d)/i.exec(name) ?? /\((?:Aufladung|Recharge)\s*(\d)/i.exec(text)
+  if (recharge) return { kind: 'recharge', min: Number(recharge[1]) }
+  const perDay = /(\d+)\s*\/\s*(?:Tag|Day)/i.exec(name) ?? /\((\d+)\s*\/\s*(?:Tag|Day)/i.exec(text)
+  if (perDay) return { kind: 'per_day', max: Number(perDay[1]) }
+  return null
 }
 
 const ABILITY_WORDS: [RegExp, AbilityKey][] = [
@@ -105,9 +119,9 @@ export function actionsFromSheet(sheet: Sheet, level: number): CombatAction[] {
     description: w.notes ?? null,
   }))
   const spells: CombatAction[] = d.spells
-    .filter(({ spell: s }) => s.prepared !== false && (s.kind !== 'utility' || !!s.damage))
+    .filter(({ spell: s }) => s.prepared !== false)
     .map(({ spell: s, toHit, dc }) => {
-      const kind: ActionKind = s.kind === 'utility' ? 'auto' : (s.kind ?? 'auto')
+      const kind: ActionKind = s.kind === 'utility' ? (s.damage ? 'auto' : 'utility') : (s.kind ?? 'auto')
       let dice = s.damage ? ((s.level ?? 0) === 0 ? cantripDice(s.damage, level) : s.damage) : null
       // Heilzauber: Würfel + Zaubermodifikator (z. B. Wunden heilen 2W8 + Mod.)
       if (dice && kind === 'heal') dice = withBonus(dice, spellMod)
@@ -164,7 +178,8 @@ export function actionsFromNpc(actions: NpcActionLike[]): CombatAction[] {
       const fromDamage = npcDamageParts(a.damage)
       const parts = fromDamage.length ? fromDamage : npcDamageParts(a.description)
       const kind: ActionKind = a.to_hit != null ? 'attack' : a.save_dc != null ? 'save' : parts.length ? 'auto' : 'utility'
-      if (kind === 'utility') return null
+      const uses = usesOf(a.name, a.description)
+      if (kind === 'utility' && !uses) return null
       const text = `${a.damage ?? ''} ${a.description ?? ''}`
       return {
         id: `n:${i}`,
@@ -183,6 +198,7 @@ export function actionsFromNpc(actions: NpcActionLike[]): CombatAction[] {
         ruleId: null,
         description: a.description ?? null,
         npcKind: a.kind ?? undefined,
+        uses,
       }
     })
     .filter((a): a is CombatAction => a !== null)
@@ -467,4 +483,58 @@ export function areaColorFor(type: DamageType | null | undefined): string {
     default:
       return '#c084fc'
   }
+}
+
+// ------------------------------------------------------------------ Hochstufen
+
+export type Upcast = { perLevel: string | null; note: string }
+
+/** Abschnitt „Verwenden von Zauberplätzen höheren Grades“ einer Zauberkarte: Würfel je Grad oder Hinweis. */
+export function upcastFromRule(details: string | null | undefined): Upcast | null {
+  if (!details) return null
+  const m = /Zauberplätzen höheren Grades\.?\**\s*([^\n]+)/i.exec(details) ?? /Using a Higher-Level Spell Slot\.?\**\s*([^\n]+)/i.exec(details)
+  if (!m) return null
+  const note = m[1].trim()
+  const dice = /(?:Schaden|Heilung|damage|healing)[^.]*?(?:um|by)\s+(\d+[WwDd]\d+)/i.exec(note)
+  return { perLevel: dice ? diceInText(dice[1]) : null, note }
+}
+
+/** Schadenswürfel beim Wirken mit höherem Platz: gleiche Würfelart wird addiert („8W6“ +2×„1W6“ → „10W6“). */
+export function upcastDice(base: string, perLevel: string | null, extraLevels: number): string {
+  if (!perLevel || extraLevels <= 0) return base
+  try {
+    const terms = parseDice(base)
+    const step = parseDice(perLevel).find((t) => t.kind === 'dice')
+    if (!step || step.kind !== 'dice') return base
+    const same = terms.find((t) => t.kind === 'dice' && t.sides === step.sides)
+    if (same && same.kind === 'dice') same.count += step.count * extraLevels
+    else terms.splice(terms.findIndex((t) => t.kind === 'flat') === -1 ? terms.length : terms.findIndex((t) => t.kind === 'flat'), 0, { ...step, count: step.count * extraLevels, sign: 1 })
+    return formatExpr(terms)
+  } catch {
+    return base
+  }
+}
+
+export type SlotChoice = { kind: 'slot'; level: number } | { kind: 'pact'; level: number } | { kind: 'none' }
+
+/** Freie Plätze für einen Zauber des Grades `level` (Paktmagie, wenn deren Grad reicht). */
+export function slotOptions(sheet: Pick<Sheet, 'slots' | 'pact'>, level: number): { choice: SlotChoice; free: number; max: number }[] {
+  const out: { choice: SlotChoice; free: number; max: number }[] = []
+  ;(sheet.slots ?? []).forEach((s, i) => {
+    const max = s.max ?? 0
+    if (i + 1 >= level && max > 0) out.push({ choice: { kind: 'slot', level: i + 1 }, free: Math.max(0, max - (s.used ?? 0)), max })
+  })
+  const pact = sheet.pact
+  if (pact && (pact.max ?? 0) > 0 && (pact.level ?? 1) >= level) out.push({ choice: { kind: 'pact', level: pact.level ?? 1 }, free: Math.max(0, (pact.max ?? 0) - (pact.used ?? 0)), max: pact.max ?? 0 })
+  return out
+}
+
+/** Bogen nach dem Verbrauch eines Platzes. */
+export function spendSlot<T extends Pick<Sheet, 'slots' | 'pact'>>(sheet: T, choice: SlotChoice): T {
+  if (choice.kind === 'slot') {
+    const slots = (sheet.slots ?? []).map((s, i) => (i + 1 === choice.level ? { ...s, used: Math.min(s.max ?? 0, (s.used ?? 0) + 1) } : s))
+    return { ...sheet, slots }
+  }
+  if (choice.kind === 'pact' && sheet.pact) return { ...sheet, pact: { ...sheet.pact, used: Math.min(sheet.pact.max ?? 0, (sheet.pact.used ?? 0) + 1) } }
+  return sheet
 }

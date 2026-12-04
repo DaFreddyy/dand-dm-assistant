@@ -78,6 +78,8 @@ class Combatant(TimestampMixin, Base):
     legendary_max: Mapped[int | None] = mapped_column(Integer)  # None = keine legendären Aktionen
     legendary_used: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     reaction_used: Mapped[bool] = mapped_column(default=False, server_default="0")
+    # Verbrauch begrenzter Fähigkeiten in diesem Kampf: Aktionsname → Anzahl („3/Tag“, „Aufladung“)
+    resources_used: Mapped[dict[str, int] | None] = mapped_column(JSON)
 
     pc: Mapped[PC | None] = relationship(lazy="selectin")
     npc: Mapped[NPC | None] = relationship(lazy="selectin")

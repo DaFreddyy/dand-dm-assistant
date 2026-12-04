@@ -9,6 +9,7 @@ import { useToasts } from '@/stores/toast'
 import { InitiativeTracker } from './InitiativeTracker'
 
 const update = vi.fn()
+const patchPc = vi.fn()
 vi.mock('@/api/combat', () => ({
   useCombatActions: () => {
     const m = { mutate: vi.fn(), isPending: false }
@@ -26,7 +27,8 @@ const magierin = {
     ...newSheet({ character_class: 'Magier', level: 5 }),
     abilities: { str: 8, dex: 14, con: 14, int: 18, wis: 12, cha: 10 },
     spells: [
-      { id: 'fb', name: 'Feuerball', level: 3, kind: 'save', save_ability: 'dex', damage: '8W6', damage_type: 'fire', half_on_save: true, prepared: true, range: '45 Meter', area: { shape: 'sphere', size_m: 6 } },
+      { id: 'fb', name: 'Feuerball', level: 3, kind: 'save', save_ability: 'dex', damage: '8W6', damage_type: 'fire', half_on_save: true, prepared: true, range: '45 Meter', area: { shape: 'sphere', size_m: 6 }, rule_id: 'srd521:spell/fireball' },
+      { id: 'sg', name: 'Segnen', level: 1, kind: 'utility', concentration: true, prepared: true },
     ],
   },
 }
@@ -35,7 +37,10 @@ const goblin = {
   name: 'Goblin',
   ac: 15,
   dex_score: 14,
-  actions: [{ kind: 'attack', name: 'Krummsäbel', to_hit: 4, damage: '5 (1W6+2) Hiebschaden' }],
+  actions: [
+    { kind: 'attack', name: 'Krummsäbel', to_hit: 4, damage: '5 (1W6+2) Hiebschaden' },
+    { kind: 'ability', name: 'Feuerodem (Aufladung 5–6)', save_dc: 12, save_ability: 'GES', description: '14 (4W6) Feuerschaden, bei Erfolg die Hälfte.' },
+  ],
   damage_resistances: [],
   damage_immunities: [],
   damage_vulnerabilities: [],
@@ -45,6 +50,7 @@ vi.mock('@/api/entities', () => ({
   useNpcs: () => ({ data: [goblin, hund] }),
   usePcs: () => ({ data: [magierin] }),
   useUpdateNpc: () => ({ isPending: false, mutate: vi.fn() }),
+  usePatchPc: () => ({ isPending: false, mutate: patchPc }),
 }))
 
 function c(id: number, over: Partial<Combatant>): Combatant {
@@ -75,6 +81,7 @@ function renderTracker(currentId: number | null = null, list = combatants, cover
 
 beforeEach(() => {
   update.mockClear()
+  patchPc.mockClear()
   useActionDraft.setState({ draft: null })
   useToasts.setState({ toasts: [] })
 })
@@ -181,5 +188,71 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     // RK 16 + 2 = 18, Bonus +4 → Treffer ab 14
     expect(within(panel).getByTestId('needed')).toHaveTextContent('Treffer ab 14')
     expect(within(panel).getByLabelText('Deckung Thalia')).toHaveValue('half')
+  })
+
+  it('Zauberplatz wählen, hochstufen und verbrauchen', () => {
+    const original = magierin.sheet.slots
+    magierin.sheet.slots = [...(original ?? []), { max: 1, used: 0 }] // zusätzlich ein Platz 4. Grades
+    renderTracker(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Thalia' }))
+    const panel = screen.getByTestId('action-panel')
+    expect(within(panel).getByTestId('resources')).toHaveTextContent(/Plätze 1:4\/4\s*2:3\/3\s*3:2\/2\s*4:1\/1/)
+    fireEvent.click(within(panel).getByRole('option', { name: /Feuerball/ }))
+    expect(within(panel).getByLabelText('Zauberplatz')).toHaveValue('slot:3')
+    fireEvent.change(within(panel).getByLabelText('Zauberplatz'), { target: { value: 'slot:4' } })
+    expect(within(panel).getByTestId('upcast')).toHaveTextContent('+1 × 1W6 → 9W6')
+    const targets = within(panel).getByRole('group', { name: 'Ziele wählen' })
+    fireEvent.click(within(targets).getByRole('button', { name: 'Goblin' }))
+    fireEvent.change(within(panel).getByLabelText('W20 Goblin'), { target: { value: '2' } })
+    fireEvent.change(within(panel).getByLabelText('Würfelaugen 9W6 Feuer'), { target: { value: '30' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
+    const sheet = patchPc.mock.calls[0][0]
+    expect(sheet.id).toBe(7)
+    expect(sheet.body.sheet.slots[3]).toMatchObject({ max: 1, used: 1 })
+    expect(sheet.body.sheet.slots[2]).toMatchObject({ max: 2, used: 0 })
+    expect(useToasts.getState().toasts[0].message).toBe('Feuerball: Platz Grad 4, Goblin −30')
+    magierin.sheet.slots = original
+  })
+
+  it('Konzentrationszauber ohne Ziel: Platz und Konzentration', () => {
+    renderTracker(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Thalia' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Segnen/ }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
+    expect(patchPc.mock.calls[0][0].body.sheet.slots[0]).toMatchObject({ used: 1 })
+    expect(update).toHaveBeenCalledWith({ id: 1, body: { conditions: ['srd521:rule/concentration'] } })
+    const toast = useToasts.getState().toasts[0]
+    expect(toast.message).toBe('Segnen: Platz Grad 1, Konzentration')
+    toast.action!.run()
+    expect(update).toHaveBeenLastCalledWith({ id: 1, body: { conditions: [] } })
+  })
+
+  it('NPC: Aufladung zählt mit, danach „leer“ und Aufladen per W6', () => {
+    const used = [{ ...combatants[0] }, { ...combatants[1], resources_used: { 'Feuerodem (Aufladung 5–6)': 1 } }, combatants[2]]
+    renderTracker(null, used)
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Goblin' }))
+    const panel = screen.getByTestId('action-panel')
+    expect(within(within(panel).getByRole('option', { name: /Feuerodem/ })).getByTestId('uses')).toHaveTextContent('leer')
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((arr) => {
+      ;(arr as Uint32Array)[0] = 4 // W6 → 5
+      return arr
+    })
+    fireEvent.click(within(panel).getByRole('button', { name: /Feuerodem \(Aufladung 5–6\) aufladen/ }))
+    vi.restoreAllMocks()
+    expect(update).toHaveBeenCalledWith({ id: 2, body: { resources_used: { 'Feuerodem (Aufladung 5–6)': 0 } } })
+  })
+
+  it('NPC: Fähigkeit mit Aufladung anwenden erhöht den Verbrauch', () => {
+    renderTracker()
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Goblin' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Feuerodem/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Thalia als Ziel wählen' }))
+    fireEvent.change(within(panel).getByLabelText('W20 Thalia'), { target: { value: '15' } })
+    fireEvent.change(within(panel).getByLabelText('Würfelaugen 4W6 Feuer'), { target: { value: '14' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
+    expect(update).toHaveBeenCalledWith({ id: 2, body: { resources_used: { 'Feuerodem (Aufladung 5–6)': 1 } } })
+    expect(update).toHaveBeenCalledWith({ id: 1, body: { hp_current: 23, hp_temp: 0 } })
   })
 })

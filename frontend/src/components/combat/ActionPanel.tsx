@@ -1,5 +1,7 @@
 import { Crosshair, Dices, Swords, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { usePatchPc } from '@/api/entities'
+import { useRulebooks } from '@/rules/useRulebooks'
 import { type Combat, type Combatant, type CombatantPatch, useCombatActions } from '@/api/combat'
 import { Button } from '@/components/ui'
 import {
@@ -9,6 +11,7 @@ import {
   type CoverLevel,
   type DamageAdjust,
   type RollMode,
+  type SlotChoice,
   adjustFor,
   areaColorFor,
   attackNeeded,
@@ -19,12 +22,16 @@ import {
   partsText,
   resolveTarget,
   saveNeeded,
+  slotOptions,
+  spendSlot,
   splitDice,
+  upcastDice,
+  upcastFromRule,
   withCover,
 } from '@/lib/actions'
 import { formatMeters, meters, squares, tokenDistance } from '@/lib/battle'
-import { type DamageType, damageLabel } from '@/lib/character'
-import { damagePatch } from '@/lib/combatRules'
+import { type DamageType, type Sheet, damageLabel } from '@/lib/character'
+import { CONCENTRATION, damagePatch } from '@/lib/combatRules'
 import { roll } from '@/lib/dice'
 import { ABILITIES, applyHp, formatBonus } from '@/lib/dnd'
 import { cn } from '@/lib/utils'
@@ -33,7 +40,7 @@ import { useCombatNotices } from '@/stores/combatNotices'
 import { useToasts } from '@/stores/toast'
 import { type CombatEntities, actionsFor, defenseFor } from './useCombatEntities'
 
-const KIND_LABEL: Record<CombatAction['kind'], string> = { attack: 'Angriff', save: 'Rettungswurf', heal: 'Heilung', auto: 'trifft automatisch', utility: '' }
+const KIND_LABEL: Record<CombatAction['kind'], string> = { attack: 'Angriff', save: 'Rettungswurf', heal: 'Heilung', auto: 'trifft automatisch', utility: 'ohne Wurf' }
 const MODE_LABEL: Record<RollMode, string> = { normal: 'normal', advantage: 'Vorteil', disadvantage: 'Nachteil' }
 const abilityShort = (k: string | null) => ABILITIES.find((a) => a.key === k)?.short ?? ''
 
@@ -72,6 +79,7 @@ export function ActionPanel({ combat, ents, coverFor }: { combat: Combat; ents: 
           <X className="size-4" />
         </button>
       </header>
+      <ResourceStrip actor={actor} ents={ents} actions={actions} combat={combat} />
       {actions.length === 0 ? (
         <p className="text-xs text-muted">
           {actor.pc_id ? 'Kein Charakterbogen mit Waffen oder Zaubern.' : actor.npc_id ? 'Der Stat-Block hat keine Angriffe oder Fähigkeiten mit SG/Schaden.' : 'Freier Teilnehmer ohne Werte.'} TP lassen
@@ -101,7 +109,10 @@ export function ActionPanel({ combat, ents, coverFor }: { combat: Combat; ents: 
                 {a.kind === 'save' && `SG ${a.saveDc ?? '–'} ${abilityShort(a.saveAbility)}`}
                 {a.kind === 'heal' && 'Heilung'}
                 {a.parts.length > 0 && ` · ${partsText(a.parts)}`}
+                {a.level ? ` · Grad ${a.level}` : ''}
+                {a.concentration ? ' · K' : ''}
               </span>
+              {a.uses && <UsesBadge uses={a.uses} used={actor.resources_used?.[a.name] ?? 0} />}
             </button>
           ))}
         </div>
@@ -126,7 +137,7 @@ export function ActionPanel({ combat, ents, coverFor }: { combat: Combat; ents: 
 function ActionResolver({
   combat,
   ents,
-  action,
+  action: baseAction,
   targets,
   onToggleTarget,
   actor,
@@ -143,8 +154,25 @@ function ActionResolver({
   onDone: () => void
 }) {
   const actorId = actor.id
-  const range = parseRange(action.range)
   const api = useCombatActions(combat.campaign_id, combat.id)
+  const patchPc = usePatchPc()
+  const books = useRulebooks()
+  // Zauberplatz (SC) und Hochstufen: Würfel je Grad aus der Zauberkarte
+  const pc = actor.pc_id ? ents.pcs.get(actor.pc_id) : undefined
+  const sheet = (pc?.sheet ?? null) as Sheet | null
+  const spellLevel = baseAction.source === 'spell' ? (baseAction.level ?? 0) : 0
+  const slotOpts = sheet && spellLevel > 0 ? slotOptions(sheet, spellLevel) : []
+  const [slot, setSlot] = useState<SlotChoice>(() => slotOpts.find((o) => o.free > 0)?.choice ?? slotOpts[0]?.choice ?? { kind: 'none' })
+  const ruleText = baseAction.ruleId ? (books.de.rules.get(baseAction.ruleId)?.details ?? null) : null
+  const upcast = spellLevel > 0 ? upcastFromRule(ruleText) : null
+  const extraLevels = slot.kind === 'none' ? 0 : Math.max(0, slot.level - spellLevel)
+  const action: CombatAction = {
+    ...baseAction,
+    parts: baseAction.parts.map((p, i) => (i === 0 ? { ...p, dice: upcastDice(p.dice, upcast?.perLevel ?? null, extraLevels) } : p)),
+  }
+  const used = actor.resources_used?.[baseAction.name] ?? 0
+  const exhausted = baseAction.uses ? (baseAction.uses.kind === 'per_day' ? used >= baseAction.uses.max : used >= 1) : false
+  const range = parseRange(action.range)
   const addNotice = useCombatNotices((s) => s.add)
   const toast = useToasts((s) => s.show)
   const [mode, setMode] = useState<RollMode>('normal')
@@ -183,11 +211,41 @@ function ActionResolver({
   })
   const anyCrit = rows.some((r) => r.outcome.status === 'crit')
   const damageMissing = action.parts.some((_, i) => parseRolled(dmg[i]) === null)
-  const ready = rows.length > 0 && rows.every((r) => r.outcome.status !== 'pending') && (!damageMissing || action.parts.length === 0)
+  const ready =
+    action.kind === 'utility'
+      ? true
+      : rows.length > 0 && rows.every((r) => r.outcome.status !== 'pending') && (!damageMissing || action.parts.length === 0)
+  const slotFree = slot.kind === 'none' || (slotOpts.find((o) => o.choice.kind === slot.kind && o.choice.level === slot.level)?.free ?? 0) > 0
 
   function apply() {
     const before: { id: number; patch: CombatantPatch }[] = []
     const summary: string[] = []
+    const undoExtra: (() => void)[] = []
+    // Verbrauch beim Handelnden: Zauberplatz (Bogen), begrenzte Fähigkeit, Konzentration
+    if (pc && sheet && slot.kind !== 'none' && slotOpts.length) {
+      const prev = sheet
+      patchPc.mutate({ id: pc.id, body: { sheet: spendSlot(sheet, slot) } })
+      undoExtra.push(() => patchPc.mutate({ id: pc.id, body: { sheet: prev } }))
+      summary.push(slot.kind === 'pact' ? `Paktplatz Grad ${slot.level}` : `Platz Grad ${slot.level}`)
+    }
+    const actorPatch: CombatantPatch = {}
+    const actorBefore: CombatantPatch = {}
+    if (baseAction.uses) {
+      actorBefore.resources_used = { ...(actor.resources_used ?? {}) }
+      actorPatch.resources_used = { ...(actor.resources_used ?? {}), [baseAction.name]: used + 1 }
+    }
+    if (action.concentration) {
+      const had = (actor.conditions ?? []).includes(CONCENTRATION)
+      if (!had) {
+        actorBefore.conditions = actor.conditions ?? []
+        actorPatch.conditions = [...(actor.conditions ?? []), CONCENTRATION]
+      }
+      summary.push(had ? 'Konzentration wechselt (vorheriger Zauber endet)' : 'Konzentration')
+    }
+    if (Object.keys(actorPatch).length) {
+      api.update.mutate({ id: actor.id, body: actorPatch })
+      undoExtra.push(() => api.update.mutate({ id: actor.id, body: actorBefore }))
+    }
     for (const r of rows) {
       const c = r.t
       const total = r.outcome.total
@@ -204,9 +262,12 @@ function ActionResolver({
         summary.push(`${c.name} −${total}`)
       } else summary.push(`${c.name} 0`)
     }
-    toast(`${action.name}: ${summary.join(', ') || 'keine Wirkung'}`, {
+    toast(`${action.name}: ${summary.join(', ') || 'gewirkt'}`, {
       label: 'Rückgängig',
-      run: () => before.forEach((b) => api.update.mutate({ id: b.id, body: b.patch })),
+      run: () => {
+        before.forEach((b) => api.update.mutate({ id: b.id, body: b.patch }))
+        undoExtra.forEach((f) => f())
+      },
     })
     onDone()
   }
@@ -234,6 +295,49 @@ function ActionResolver({
           </div>
         )}
       </div>
+
+      {spellLevel > 0 && sheet && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <label className="flex items-center gap-1">
+            Zauberplatz
+            <select
+              aria-label="Zauberplatz"
+              value={slot.kind === 'none' ? 'none' : `${slot.kind}:${slot.level}`}
+              onChange={(e) => {
+                const [kind, lvl] = e.target.value.split(':')
+                setSlot(kind === 'none' ? { kind: 'none' } : { kind: kind as 'slot' | 'pact', level: Number(lvl) })
+              }}
+              className={cn('rounded border bg-panel px-1 py-0.5', slotFree ? 'border-border' : 'border-danger')}
+            >
+              {slotOpts.map((o) => (
+                <option key={`${o.choice.kind}:${o.choice.kind === 'none' ? 0 : o.choice.level}`} value={`${o.choice.kind}:${o.choice.kind === 'none' ? 0 : o.choice.level}`}>
+                  {o.choice.kind === 'pact' ? 'Pakt ' : ''}Grad {o.choice.kind === 'none' ? '' : o.choice.level} ({o.free}/{o.max} frei)
+                </option>
+              ))}
+              <option value="none">ohne Platz (Ritual, Gegenstand …)</option>
+            </select>
+          </label>
+          {!slotFree && <span className="font-semibold text-danger">kein Platz mehr frei</span>}
+          {extraLevels > 0 && upcast?.perLevel && (
+            <span className="text-accent" data-testid="upcast">
+              hochgestuft: +{extraLevels} × {upcast.perLevel} → {action.parts[0]?.dice}
+            </span>
+          )}
+          {extraLevels > 0 && upcast && !upcast.perLevel && (
+            <span className="text-muted" title={upcast.note}>
+              höherer Grad: {upcast.note}
+            </span>
+          )}
+        </div>
+      )}
+      {baseAction.uses && exhausted && (
+        <p className="text-xs font-semibold text-danger">
+          {baseAction.uses.kind === 'per_day' ? `Schon ${used}× genutzt (${baseAction.uses.max}/Tag).` : 'Noch nicht wieder aufgeladen.'} Anwenden zählt trotzdem weiter.
+        </p>
+      )}
+      {action.kind === 'utility' && (
+        <p className="text-xs text-muted">Ohne Wurf und Schaden: „Anwenden“ verbraucht Platz bzw. Nutzung und setzt Konzentration. Ziele sind optional.</p>
+      )}
 
       <div>
         <div className="mb-1 flex items-center gap-1 text-xs text-muted">
@@ -440,7 +544,7 @@ function ActionResolver({
 
       <div className="flex items-center gap-2">
         <span className="text-xs text-muted">
-          {rows.length === 0 ? 'Noch kein Ziel gewählt.' : !ready ? 'Würfe eintragen, dann anwenden.' : `${rows.length} Ziel${rows.length > 1 ? 'e' : ''} bereit.`}
+          {action.kind === 'utility' ? 'Bereit.' : rows.length === 0 ? 'Noch kein Ziel gewählt.' : !ready ? 'Würfe eintragen, dann anwenden.' : `${rows.length} Ziel${rows.length > 1 ? 'e' : ''} bereit.`}
         </span>
         <Button size="sm" variant="primary" className="ml-auto" disabled={!ready} onClick={apply}>
           Anwenden
@@ -466,5 +570,77 @@ function Status({ outcome }: { outcome: ReturnType<typeof resolveTarget> }) {
     <span className={cn('font-semibold', cls)} data-testid="status">
       {label}
     </span>
+  )
+}
+
+function UsesBadge({ uses, used }: { uses: NonNullable<CombatAction['uses']>; used: number }) {
+  const empty = uses.kind === 'per_day' ? used >= uses.max : used >= 1
+  return (
+    <span className={cn('ml-1 rounded px-1 text-[10px] font-semibold', empty ? 'bg-danger/20 text-danger' : 'bg-panel-2')} data-testid="uses">
+      {uses.kind === 'per_day' ? `${Math.max(0, uses.max - used)}/${uses.max} Tag` : empty ? 'leer' : 'bereit'}
+    </span>
+  )
+}
+
+/** Ressourcen des Handelnden: Zauberplätze, Paktmagie und Ressourcen vom Bogen; Aufladen bei NPCs. */
+function ResourceStrip({ actor, ents, actions, combat }: { actor: Combatant; ents: CombatEntities; actions: CombatAction[]; combat: Combat }) {
+  const api = useCombatActions(combat.campaign_id, combat.id)
+  const patchPc = usePatchPc()
+  const toast = useToasts((s) => s.show)
+  const pc = actor.pc_id ? ents.pcs.get(actor.pc_id) : undefined
+  const sheet = (pc?.sheet ?? null) as Sheet | null
+  const recharge = actions.filter((a) => a.uses?.kind === 'recharge' && (actor.resources_used?.[a.name] ?? 0) >= 1)
+  const slots = (sheet?.slots ?? []).map((s, i) => ({ level: i + 1, max: s.max ?? 0, used: s.used ?? 0 })).filter((s) => s.max > 0)
+  const resources = (sheet?.resources ?? []).filter((r) => (r.max ?? 0) > 0)
+  if (!slots.length && !sheet?.pact?.max && !resources.length && !recharge.length) return null
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" aria-label="Ressourcen" data-testid="resources">
+      {slots.length > 0 && (
+        <span title="Zauberplätze frei/gesamt – Verbrauch beim Anwenden eines Zaubers">
+          Plätze{' '}
+          {slots.map((s) => (
+            <span key={s.level} className={cn('mr-1 tabular-nums', s.used >= s.max && 'text-muted line-through')}>
+              {s.level}:{s.max - s.used}/{s.max}
+            </span>
+          ))}
+        </span>
+      )}
+      {sheet?.pact && (sheet.pact.max ?? 0) > 0 && (
+        <span className="tabular-nums">
+          Pakt G{sheet.pact.level}: {(sheet.pact.max ?? 0) - (sheet.pact.used ?? 0)}/{sheet.pact.max}
+        </span>
+      )}
+      {pc &&
+        sheet &&
+        resources.map((r) => {
+          const left = (r.max ?? 0) - (r.used ?? 0)
+          return (
+            <button
+              key={r.id}
+              disabled={left <= 0}
+              onClick={() => patchPc.mutate({ id: pc.id, body: { sheet: { ...sheet, resources: (sheet.resources ?? []).map((x) => (x.id === r.id ? { ...x, used: (x.used ?? 0) + 1 } : x)) } } })}
+              className="rounded border border-border px-1.5 py-0.5 hover:bg-panel-2 disabled:opacity-40"
+              title={`${r.name}: eine Nutzung verbrauchen`}
+            >
+              {r.name} {left}/{r.max} −1
+            </button>
+          )
+        })}
+      {recharge.map((a) => (
+        <button
+          key={a.id}
+          className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 hover:bg-panel-2"
+          title={`Aufladen: W6, ab ${a.uses?.kind === 'recharge' ? a.uses.min : 6} wieder bereit (zu Beginn des Zugs)`}
+          onClick={() => {
+            const r = roll('1W6').total
+            const min = a.uses?.kind === 'recharge' ? a.uses.min : 6
+            if (r >= min) api.update.mutate({ id: actor.id, body: { resources_used: { ...(actor.resources_used ?? {}), [a.name]: 0 } } })
+            toast(`${a.name}: W6 = ${r} → ${r >= min ? 'wieder bereit' : 'noch nicht'}`)
+          }}
+        >
+          <Dices className="size-3.5" /> {a.name} aufladen
+        </button>
+      ))}
+    </div>
   )
 }

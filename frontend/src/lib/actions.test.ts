@@ -37,7 +37,9 @@ describe('Aktionen sammeln', () => {
       ],
     }
     const actions = actionsFromSheet(sheet, 5)
-    expect(actions.map((a) => a.name)).toEqual(['Langschwert', 'Heilige Flamme', 'Wunden heilen'])
+    // auch Zauber ohne Schaden (Segnen) lassen sich wirken – für Platzverbrauch und Konzentration
+    expect(actions.map((a) => a.name)).toEqual(['Langschwert', 'Heilige Flamme', 'Wunden heilen', 'Segnen'])
+    expect(actions[3]).toMatchObject({ kind: 'utility', concentration: true, level: 1, parts: [] })
     const sword = actions[0]
     expect(sword).toMatchObject({ kind: 'attack', toHit: 6 })
     expect(sword.parts).toEqual([
@@ -176,5 +178,44 @@ describe('Karte', () => {
     expect(d.saves.dex).toBe(4)
     expect(d.saves.wis).toBe(0)
     expect(withCover(noDefense, 'three_quarters').ac).toBe(20)
+  })
+})
+
+describe('Ressourcen', () => {
+  it('begrenzte NPC-Fähigkeiten erkennen', async () => {
+    const { usesOf } = await import('./actions')
+    expect(usesOf('Feuerodem (Aufladung 5–6)')).toEqual({ kind: 'recharge', min: 5 })
+    expect(usesOf('Netz (Aufladung 6)')).toEqual({ kind: 'recharge', min: 6 })
+    expect(usesOf('Verderben (3/Tag)')).toEqual({ kind: 'per_day', max: 3 })
+    expect(usesOf('Biss')).toBeNull()
+    const [breath] = actionsFromNpc([{ kind: 'ability', name: 'Heilende Berührung (3/Tag)', description: 'Eine Kreatur erhält 11 (2W8 + 2) Trefferpunkte zurück.' }])
+    expect(breath.uses).toEqual({ kind: 'per_day', max: 3 })
+  })
+
+  it('Hochstufen aus der Zauberkarte', async () => {
+    const { upcastDice, upcastFromRule } = await import('./actions')
+    const fireball = upcastFromRule(rule('srd521:spell/fireball').details)
+    expect(fireball?.perLevel).toBe('1W6')
+    expect(upcastDice('8W6', '1W6', 2)).toBe('10W6')
+    expect(upcastDice('2W8+3', '2W8', 1)).toBe('4W8+3')
+    expect(upcastDice('3W10', '1W6', 1)).toBe('3W10+1W6')
+    expect(upcastFromRule(rule('srd521:spell/cure-wounds').details)?.perLevel).toBe('2W8')
+    const bane = upcastFromRule(rule('srd521:spell/bane').details)
+    expect(bane?.perLevel).toBeNull()
+    expect(bane?.note).toContain('weitere Kreatur')
+  })
+
+  it('Zauberplätze wählen und verbrauchen', async () => {
+    const { slotOptions, spendSlot } = await import('./actions')
+    const sheet = { slots: [{ max: 4, used: 4 }, { max: 3, used: 1 }, { max: 2, used: 0 }], pact: { level: 2, max: 2, used: 1 } }
+    const opts = slotOptions(sheet, 2)
+    expect(opts.map((o) => [o.choice, o.free])).toEqual([
+      [{ kind: 'slot', level: 2 }, 2],
+      [{ kind: 'slot', level: 3 }, 2],
+      [{ kind: 'pact', level: 2 }, 1],
+    ])
+    expect(spendSlot(sheet, { kind: 'slot', level: 3 }).slots[2]).toEqual({ max: 2, used: 1 })
+    expect(spendSlot(sheet, { kind: 'pact', level: 2 }).pact).toEqual({ level: 2, max: 2, used: 2 })
+    expect(spendSlot(sheet, { kind: 'none' })).toBe(sheet)
   })
 })

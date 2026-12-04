@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -1259,6 +1259,10 @@ class CombatantPatch(BaseModel):
     legendary_max: int | None = Field(default=None, ge=0, le=10)
     legendary_used: int | None = Field(default=None, ge=0, le=10)
     reaction_used: bool | None = None
+    # Verbrauch begrenzter NPC-Fähigkeiten: Aktionsname → Anzahl (ersetzt den ganzen Eintrag)
+    resources_used: dict[str, Annotated[int, Field(ge=0, le=99)]] | None = Field(
+        default=None, max_length=50
+    )
     # Battlemap: beide setzen oder beide null (= von der Karte nehmen)
     col: int | None = Field(default=None, ge=0, le=1000)
     row: int | None = Field(default=None, ge=0, le=1000)
@@ -1291,6 +1295,7 @@ class CombatantOut(BaseModel):
     legendary_max: int | None
     legendary_used: int
     reaction_used: bool
+    resources_used: dict[str, int] = {}
     # So erscheint der Teilnehmer in der Spieleransicht (z. B. „Unbekannte Gestalt“)
     player_name: str
     # False = NPC ist weder bekannt noch Gegnertyp → Spieler sehen nur den Platzhalter

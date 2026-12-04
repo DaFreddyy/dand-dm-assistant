@@ -252,6 +252,7 @@ def update_combatant(
             "death_failures",
             "legendary_used",
             "reaction_used",
+            "resources_used",
         },
     )
     if "col" in values or "row" in values:

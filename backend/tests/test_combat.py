@@ -217,3 +217,23 @@ def test_dm_view_shows_player_name(client, table):
     client.patch(f"/api/combats/{combat['id']}", json={"shown_to_players": True})
     names = {c["name"] for c in client.get("/api/player/initiative").json()["combatants"]}
     assert "Der Glasstab" in names and "Unbekannte Gestalt" not in names
+
+
+def test_resources_used_per_combatant_and_not_for_players(client, table):
+    combat = start(client, table)
+    gob = next(c for c in combat["combatants"] if c["name"] == "Goblin 1")
+    assert gob["resources_used"] == {}
+    out = client.patch(
+        f"/api/combatants/{gob['id']}", json={"resources_used": {"Feuerodem (Aufladung 5–6)": 1}}
+    ).json()
+    gob = next(c for c in out["combatants"] if c["id"] == gob["id"])
+    assert gob["resources_used"] == {"Feuerodem (Aufladung 5–6)": 1}
+    # null lässt den Wert stehen, negative Werte sind ungültig
+    client.patch(f"/api/combatants/{gob['id']}", json={"resources_used": None})
+    again = client.get(f"/api/campaigns/{table['cid']}/combat").json()
+    assert next(c for c in again["combatants"] if c["id"] == gob["id"])["resources_used"]
+    bad = client.patch(f"/api/combatants/{gob['id']}", json={"resources_used": {"x": -1}})
+    assert bad.status_code == 422
+    client.patch(f"/api/combats/{combat['id']}", json={"shown_to_players": True})
+    player = client.get("/api/player/initiative").json()
+    assert "resources_used" not in str(player)

@@ -87,6 +87,7 @@ def to_out(combat: Combat) -> CombatOut:
                 legendary_max=c.legendary_max,
                 legendary_used=c.legendary_used or 0,
                 reaction_used=bool(c.reaction_used),
+                resources_used=dict(c.resources_used or {}),
                 player_name=player_name(c),
                 name_visible_to_players=name_visible(c),
             )
