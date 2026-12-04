@@ -1061,12 +1061,21 @@ class AdventureOut(AdventureFields, _Meta):
     title: str
 
 
+class SceneMemberIO(BaseModel):
+    """Ein einzelner Gegner einer Gruppe zu Kampfbeginn."""
+
+    hp_percent: int = Field(default=100, ge=10, le=300)
+    conditions: list[str] = Field(default=[], max_length=15)  # Regel-IDs wie im Tracker
+
+
 class SceneParticipantIO(_Orm):
     npc_id: int
     role: SceneRole = "enemy"
     count: int = Field(default=1, ge=1, le=100)
     # TP zu Kampfbeginn in Prozent: 50 = „Verletzt“, 150 = „Elite“
     hp_percent: int = Field(default=100, ge=10, le=300)
+    # Einzeln eingestellt (Index = Gegner 1, 2, …); fehlende Einträge nehmen den Gruppenwert
+    members: list[SceneMemberIO] | None = Field(default=None, max_length=100)
 
 
 class SceneBranchIO(_Orm):

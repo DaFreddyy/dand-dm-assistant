@@ -17,7 +17,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { type Combat, type Combatant, type CombatantPatch, useCombatActions } from '@/api/combat'
 import { usePcs, useUpdateNpc } from '@/api/entities'
@@ -32,36 +32,15 @@ import { CONCENTRATION, DEATH_SAVE_RULE, damagePatch, deathSaveResult, deathStat
 import { ABILITIES, type AbilityKey, applyHp, formatBonus } from '@/lib/dnd'
 import { type Effect, untilText } from '@/lib/durations'
 import { cn } from '@/lib/utils'
-import { otherLang } from '@/rules/rulebook'
-import { useRulebooks } from '@/rules/useRulebooks'
 import { useApp } from '@/stores/app'
 import { useRules } from '@/stores/rules'
+import { useConditionOptions, useRuleTitle } from '@/hooks/useConditionOptions'
 import { useCombatNotices } from '@/stores/combatNotices'
 import { useDice } from '@/stores/dice'
 import { useToasts } from '@/stores/toast'
 
 
 /** Zustände (aus dem Regelwerk) + Konzentration, in der aktuellen Regelsprache */
-function useConditionOptions() {
-  const books = useRulebooks()
-  const lang = useRules((s) => s.lang)
-  return useMemo(() => {
-    const book = books[lang]
-    const list = [...book.rules.values()]
-      .filter((r) => r.kategorie === 'zustand' && !r.fallbackLang)
-      .map((r) => ({ id: r.id, titel: r.titel }))
-      .sort((a, b) => a.titel.localeCompare(b.titel, lang))
-    const conc = book.rules.get(CONCENTRATION)
-    return conc ? [{ id: conc.id, titel: conc.titel }, ...list] : list
-  }, [books, lang])
-}
-
-function useRuleTitle() {
-  const books = useRulebooks()
-  const lang = useRules((s) => s.lang)
-  return (id: string) => books[lang].rules.get(id)?.titel ?? books[otherLang(lang)].rules.get(id)?.titel ?? id
-}
-
 /**
  * Initiative-Tracker im Sitzungsmodus. Tastatur: Alt+→ nächster Zug, Alt+← zurück;
  * im Initiativefeld springt Enter zum nächsten Teilnehmer.

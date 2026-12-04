@@ -150,6 +150,8 @@ Woher Werte kommen:
 
 **Stärker oder schwächer machen:** In der Szene je Gegnergruppe einen Zustand wählen – Angeschlagen (¾ TP), Verletzt (½), Schwer verletzt (¼), Gestärkt (+25 %), Elite (+50 %).
 
+**Gegner einzeln (0.51.0):** „Einzeln“ neben der Gruppe klappt eine Zeile je Gegner auf (Bandit 1, Bandit 2 …): Jeder bekommt seinen eigenen TP-Zustand und, über „+ Zustand“, Zustände zu Kampfbeginn (z. B. Bandit 2 verletzt und bewusstlos, Bandit 1 als Elite-Anführer). Änderst du die Anzahl, wächst bzw. schrumpft die Liste mit. Beim Kampfstart übernimmt der Tracker genau diese Werte; im Sitzungsmodus steht die Kurzfassung („Elite, 2× Verletzt“), die TP-Summe im Encounter-Panel rechnet je Gegner. Noch einmal „Einzeln“ → wieder alle wie die Gruppe.
+
 ## 5. Abenteuer und Szenen
 
 - **Abenteuer** = ein Handlungsbogen mit Aufhängern, beteiligten Fraktionen und Szenen.

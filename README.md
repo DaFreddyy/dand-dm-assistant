@@ -192,7 +192,7 @@ Unter **Vorlagen** legst du Stat-Blöcke einmal an (z. B. „Wache“, „Bandit
 
 - **Anwenden:** In der NPC-Liste eine Vorlage aus der rechten Leiste auf einen NPC ziehen, im Stat-Block eines NPCs eine Vorlage wählen oder in einer Szene auf „Beteiligte & Gegner“ ziehen (legt einen neuen Gegner an).
 - **Anpassen:** Der NPC erbt alle Werte (kursiv dargestellt). Änderst du ein Feld, gilt der Wert nur für diesen NPC; ↺ setzt ihn auf die Vorlage zurück. Änderungen an der Vorlage wirken auf alle verknüpften NPCs. „Lösen“ übernimmt die Werte fest.
-- **Zustand im Encounter:** Je Gegnergruppe einer Szene lässt sich ein Zustand wählen – Angeschlagen (¾ TP), Verletzt (½), Schwer verletzt (¼), Gestärkt (+25 %), Elite (+50 %). Der Kampf startet mit den angepassten TP; die angezeigte Schwierigkeit bleibt die offizielle nach HG.
+- **Zustand im Encounter:** Je Gegnergruppe einer Szene lässt sich ein Zustand wählen – Angeschlagen (¾ TP), Verletzt (½), Schwer verletzt (¼), Gestärkt (+25 %), Elite (+50 %). Der Kampf startet mit den angepassten TP; die angezeigte Schwierigkeit bleibt die offizielle nach HG. Mit „Einzeln“ bekommt jeder Gegner der Gruppe seinen eigenen TP-Zustand und eigene Zustände zu Kampfbeginn.
 
 ### Monster-Bibliothek (eigene Sammlung, für alle Kampagnen)
 Eigene Monster liegen als **JSON-Dateien in einem Ordner auf deinem Rechner** – nie in der Datenbank, nie im Repo, nie online. Standard: `%APPDATA%\DM-Assistent\monster\` (beim ersten Öffnen mit `LIESMICH.txt` und Beispieldatei angelegt), unter **Vorlagen → Bibliothek → „Ordner wählen“** änderbar, z. B. auf OneDrive.

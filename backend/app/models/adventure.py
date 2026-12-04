@@ -1,6 +1,6 @@
 """Phase 4: Abenteuer, Szenen (mögliche Encounter), Verzweigungen, Belohnungen, Quests."""
 
-from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
@@ -114,6 +114,8 @@ class SceneNPC(Base):
     count: Mapped[int] = mapped_column(Integer, default=1)
     # Zustand der Gruppe zu Kampfbeginn: Prozent der TP (50 = „Verletzt“, 150 = „Elite“)
     hp_percent: Mapped[int] = mapped_column(Integer, default=100, server_default="100")
+    # Einzeln eingestellt (None = alle wie die Gruppe): je Gegner {hp_percent, conditions}
+    members: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)
 
 
 class SceneBranch(Base):

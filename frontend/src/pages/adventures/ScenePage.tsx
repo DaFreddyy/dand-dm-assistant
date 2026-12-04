@@ -1,4 +1,4 @@
-import { ChevronRight, Dices, LayoutTemplate, MonitorUp, NotebookPen, Plus, Trash2 } from 'lucide-react'
+import { ChevronRight, Dices, LayoutTemplate, MonitorUp, NotebookPen, Plus, Trash2, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
@@ -30,7 +30,8 @@ import { RichTextField } from '@/components/RichText'
 import { StatBlock } from '@/components/StatBlock'
 import { TemplatePalette } from '@/components/TemplateDnD'
 import { useTemplateDrop } from '@/hooks/useTemplateDrop'
-import { HP_CONDITIONS, hpConditionLabel, scaledHp } from '@/lib/dnd'
+import { HP_CONDITIONS, groupMembers, hpConditionLabel, scaledHp } from '@/lib/dnd'
+import { useConditionOptions, useRuleTitle } from '@/hooks/useConditionOptions'
 import { cn } from '@/lib/utils'
 import { Button, Input, Kbd, Label } from '@/components/ui'
 import { useEntityDraft } from '@/hooks/useEntityDraft'
@@ -69,7 +70,7 @@ function SceneEditor({ scene }: { scene: Scene }) {
   const participants = draft.participants ?? []
   const enemies = participants
     .filter((p) => p.role === 'enemy' && npcById.has(p.npc_id))
-    .map((p) => ({ npc: npcById.get(p.npc_id)!, count: p.count ?? 1, hp_percent: p.hp_percent ?? 100 }))
+    .map((p) => ({ npc: npcById.get(p.npc_id)!, count: p.count ?? 1, hp_percent: p.hp_percent ?? 100, members: p.members }))
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-8">
@@ -266,40 +267,55 @@ function ParticipantsEditor({
         {participants.map((p, i) => {
           const npc = npcById.get(p.npc_id)
           if (!npc) return null
+          const count = p.count ?? 1
+          const single = !!p.members
           return (
-            <div key={p.npc_id} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-panel px-2 py-1.5 text-sm">
-              <Portrait mediaId={npc.portrait_media_id} name={npc.name} className="size-7 rounded-full text-[9px]" />
-              <Link to={`/npcs/${npc.id}`} className="min-w-32 flex-1 truncate hover:text-accent">
-                {npc.name}
-                <span className="ml-2 text-xs text-muted">
-                  {npc.challenge ? `HG ${npc.challenge}` : 'kein HG'}
-                  {npc.is_generic && ' · Gegnertyp'}
-                </span>
-              </Link>
-              <select aria-label="Rolle" value={p.role ?? 'enemy'} onChange={(e) => upd(i, { role: e.target.value as SceneRole })} className="h-8 rounded border border-border bg-panel px-1 text-xs">
-                {Object.entries(SCENE_ROLE).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-              <HpConditionSelect npc={npc} percent={p.hp_percent ?? 100} onChange={(v) => upd(i, { hp_percent: v })} />
-              <span className="text-xs text-muted">×</span>
-              <input
-                aria-label="Anzahl"
-                type="number"
-                min={1}
-                max={100}
-                value={p.count ?? 1}
-                onChange={(e) => {
-                  const n = Number.parseInt(e.target.value, 10)
-                  if (n >= 1 && n <= 100) upd(i, { count: n })
-                }}
-                className="h-8 w-14 rounded border border-border bg-panel px-1.5 text-right tabular-nums"
-              />
-              <Button size="icon" variant="ghost" aria-label="Entfernen" onClick={() => onChange(participants.filter((_, j) => j !== i))}>
-                <Trash2 className="size-4" />
-              </Button>
+            <div key={p.npc_id} className="rounded-md border border-border bg-panel px-2 py-1.5 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <Portrait mediaId={npc.portrait_media_id} name={npc.name} className="size-7 rounded-full text-[9px]" />
+                <Link to={`/npcs/${npc.id}`} className="min-w-32 flex-1 truncate hover:text-accent">
+                  {npc.name}
+                  <span className="ml-2 text-xs text-muted">
+                    {npc.challenge ? `HG ${npc.challenge}` : 'kein HG'}
+                    {npc.is_generic && ' · Gegnertyp'}
+                  </span>
+                </Link>
+                <select aria-label="Rolle" value={p.role ?? 'enemy'} onChange={(e) => upd(i, { role: e.target.value as SceneRole })} className="h-8 rounded border border-border bg-panel px-1 text-xs">
+                  {Object.entries(SCENE_ROLE).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+                {!single && <HpConditionSelect npc={npc} percent={p.hp_percent ?? 100} onChange={(v) => upd(i, { hp_percent: v })} />}
+                <Button
+                  size="sm"
+                  variant={single ? 'primary' : 'ghost'}
+                  aria-pressed={single}
+                  title={single ? 'Wieder alle gleich (Zustand der Gruppe)' : 'Jeden Gegner einzeln einstellen: TP-Zustand und Zustände zu Kampfbeginn'}
+                  onClick={() => upd(i, { members: single ? null : groupMembers(count, p.hp_percent) })}
+                >
+                  <Users className="size-4" /> Einzeln
+                </Button>
+                <span className="text-xs text-muted">×</span>
+                <input
+                  aria-label="Anzahl"
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={p.count ?? 1}
+                  onChange={(e) => {
+                    const n = Number.parseInt(e.target.value, 10)
+                    // einzeln eingestellt: Liste mitwachsen bzw. kürzen
+                    if (n >= 1 && n <= 100) upd(i, { count: n, ...(p.members ? { members: groupMembers(n, p.hp_percent, p.members) } : {}) })
+                  }}
+                  className="h-8 w-14 rounded border border-border bg-panel px-1.5 text-right tabular-nums"
+                />
+                <Button size="icon" variant="ghost" aria-label="Entfernen" onClick={() => onChange(participants.filter((_, j) => j !== i))}>
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+              {single && <MembersEditor npc={npc} members={groupMembers(count, p.hp_percent, p.members)} onChange={(members) => upd(i, { members })} />}
             </div>
           )
         })}
@@ -315,13 +331,56 @@ function ParticipantsEditor({
   )
 }
 
+/** Gegner einer Gruppe einzeln: je Gegner TP-Zustand und Zustände zu Kampfbeginn (z. B. „Ork 2: Verletzt, liegend“) */
+function MembersEditor({ npc, members, onChange }: { npc: NPC; members: { hp_percent: number; conditions: string[] }[]; onChange: (m: { hp_percent: number; conditions: string[] }[]) => void }) {
+  const options = useConditionOptions()
+  const title = useRuleTitle()
+  const set = (i: number, patch: Partial<{ hp_percent: number; conditions: string[] }>) => onChange(members.map((m, j) => (j === i ? { ...m, ...patch } : m)))
+  return (
+    <ul className="mt-1.5 space-y-1 border-t border-border pt-1.5" aria-label={`${npc.name} einzeln`}>
+      {members.map((m, i) => {
+        const name = members.length > 1 ? `${npc.name} ${i + 1}` : npc.name
+        return (
+          <li key={i} className="flex flex-wrap items-center gap-2 pl-9">
+            <span className="w-32 truncate text-xs">{name}</span>
+            <HpConditionSelect npc={npc} label={name} percent={m.hp_percent} onChange={(v) => set(i, { hp_percent: v })} />
+            {m.conditions.map((id) => (
+              <span key={id} className="inline-flex items-center rounded border border-dashed border-accent/50 text-[11px]">
+                <span className="px-1">{title(id)}</span>
+                <button aria-label={`${title(id)} entfernen (${name})`} onClick={() => set(i, { conditions: m.conditions.filter((x) => x !== id) })} className="px-0.5 text-muted hover:text-fg">
+                  <X className="size-3" />
+                </button>
+              </span>
+            ))}
+            <select
+              aria-label={`Zustand hinzufügen ${name}`}
+              value=""
+              onChange={(e) => e.target.value && set(i, { conditions: [...m.conditions, e.target.value] })}
+              className="h-7 w-28 rounded border border-border bg-panel px-1 text-xs text-muted"
+            >
+              <option value="">+ Zustand</option>
+              {options
+                .filter((o) => !m.conditions.includes(o.id))
+                .map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.titel}
+                  </option>
+                ))}
+            </select>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 /** Zustand der Gruppe zu Kampfbeginn („Verletzt“ = halbe TP …); Tooltip zeigt die TP */
-function HpConditionSelect({ npc, percent, onChange }: { npc: NPC; percent: number; onChange: (p: number) => void }) {
+function HpConditionSelect({ npc, percent, label, onChange }: { npc: NPC; percent: number; label?: string; onChange: (p: number) => void }) {
   const hp = scaledHp(npc.hp_max, percent)
   const options = HP_CONDITIONS.some((c) => c.percent === percent) ? HP_CONDITIONS : [...HP_CONDITIONS, { percent, label: hpConditionLabel(percent), hint: '' }]
   return (
     <select
-      aria-label={`Zustand ${npc.name}`}
+      aria-label={`Zustand ${label ?? npc.name}`}
       value={percent}
       onChange={(e) => onChange(Number(e.target.value))}
       title={hp ? `Kampfbeginn mit ${hp.current}/${hp.max} TP` : 'Zustand zu Kampfbeginn (NPC hat keine TP)'}

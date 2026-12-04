@@ -125,3 +125,27 @@ export function scaledHp(max: number | null | undefined, percent: number | null 
   const scaled = Math.max(1, Math.floor((max * p + 50) / 100)) // kaufmännisch gerundet wie im Backend
   return p > 100 ? { current: scaled, max: scaled } : { current: scaled, max }
 }
+
+/** Ein einzelner Gegner einer Szenen-Gruppe zu Kampfbeginn (wie `SceneMemberIO`). */
+export type SceneMember = { hp_percent?: number; conditions?: string[] }
+
+/**
+ * Gegner einer Gruppe einzeln: je Gegner der eigene Eintrag, sonst der Wert der Gruppe
+ * (wie `_npc_combatants` im Backend). Ohne `members` sind alle gleich.
+ */
+export function groupMembers(count: number, hpPercent: number | null | undefined, members?: SceneMember[] | null): { hp_percent: number; conditions: string[] }[] {
+  return Array.from({ length: count }, (_, i) => ({
+    hp_percent: members?.[i]?.hp_percent ?? hpPercent ?? 100,
+    conditions: members?.[i]?.conditions ?? [],
+  }))
+}
+
+/** Kurzfassung der Einzelwerte: „Elite, 2× Verletzt (liegend)“; leer, wenn alle unversehrt und ohne Zustand. */
+export function membersSummary(list: { hp_percent: number; conditions: string[] }[], title: (id: string) => string = (id) => id): string {
+  const groups = new Map<string, number>()
+  for (const m of list) {
+    const label = [m.hp_percent !== 100 ? hpConditionLabel(m.hp_percent) : '', m.conditions.length ? `(${m.conditions.map(title).join(', ')})` : ''].filter(Boolean).join(' ')
+    if (label) groups.set(label, (groups.get(label) ?? 0) + 1)
+  }
+  return [...groups].map(([label, n]) => (n > 1 ? `${n}× ${label}` : label)).join(', ')
+}
