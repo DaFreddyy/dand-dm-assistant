@@ -90,7 +90,13 @@ export function parseActions(details: string): NPCAction[] {
       continue
     }
     if (!kind) continue
-    const entry = text.match(/^\*\*\*(.+?)\.?\*\*\*\s*([\s\S]*)$/)
+    const entry = text.match(/^\*\*\*(.+?)\.?\*\*\*\s*([\s\S]*)$/) ?? text.match(/^\*\*(.+?:)\*\*\s*([\s\S]*)$/)
+    // Zauberliste („***Beliebig oft:*** *Licht*, …“, „**1/Day:** …“) gehört zum vorigen Eintrag (Zauberwirken)
+    if (entry && entry[1].trim().endsWith(':') && inSection > 0) {
+      const last = actions[actions.length - 1]
+      last.description = `${last.description ?? ''}\n${entry[1].trim()} ${plain(entry[2])}`.trim()
+      continue
+    }
     if (entry) {
       actions.push(parseAction(kind, entry[1].replace(/\.$/, ''), entry[2]))
       inSection++

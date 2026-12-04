@@ -12,6 +12,7 @@ import {
   type DamageAdjust,
   type RollMode,
   type SlotChoice,
+  npcSlotKey,
   adjustFor,
   areaColorFor,
   attackNeeded,
@@ -131,7 +132,7 @@ export function ActionPanel({ combat, ents, coverFor }: { combat: Combat; ents: 
                 {a.kind === 'heal' && 'Heilung'}
                 {a.kind === 'multi' && stepsText(a, actions)}
                 {a.parts.length > 0 && ` · ${partsText(a.parts)}`}
-                {a.level ? ` · Grad ${a.level}` : ''}
+                {a.level ? ` · Grad ${a.castLevel ?? a.level}` : ''}
                 {a.concentration ? ' · K' : ''}
               </span>
               {a.uses && <UsesBadge uses={a.uses} used={actor.resources_used?.[a.name] ?? 0} />}
@@ -197,7 +198,20 @@ function ActionResolver({
   const pc = actor.pc_id ? ents.pcs.get(actor.pc_id) : undefined
   const sheet = (pc?.sheet ?? null) as Sheet | null
   const spellLevel = baseAction.source === 'spell' ? (baseAction.level ?? 0) : 0
-  const slotOpts = sheet && spellLevel > 0 ? slotOptions(sheet, spellLevel) : []
+  // NPC mit Zauberplätzen: Plätze aus dem Stat-Block, Verbrauch im Teilnehmer („Platz N“)
+  const npcPool = !pc && baseAction.slotPool?.length ? baseAction.slotPool : null
+  const slotSheet: Pick<Sheet, 'slots' | 'pact'> | null =
+    sheet ??
+    (npcPool
+      ? {
+          slots: Array.from({ length: Math.max(...npcPool.map((p) => p.level)) }, (_, i) => {
+            const pool = npcPool.find((p) => p.level === i + 1)
+            return { max: pool?.max ?? 0, used: actor.resources_used?.[npcSlotKey(i + 1)] ?? 0 }
+          }),
+          pact: null,
+        }
+      : null)
+  const slotOpts = slotSheet && spellLevel > 0 ? slotOptions(slotSheet, spellLevel) : []
   const [slot, setSlot] = useState<SlotChoice>(() => slotOpts.find((o) => o.free > 0)?.choice ?? slotOpts[0]?.choice ?? { kind: 'none' })
   const ruleText = baseAction.ruleId ? (books.de.rules.get(baseAction.ruleId)?.details ?? null) : null
   const upcast = spellLevel > 0 ? upcastFromRule(ruleText) : null
@@ -298,9 +312,15 @@ function ActionResolver({
     }
     const actorPatch: CombatantPatch = {}
     const actorBefore: CombatantPatch = {}
-    if (baseAction.uses) {
+    const usedNext = { ...(actor.resources_used ?? {}) }
+    if (baseAction.uses) usedNext[baseAction.name] = used + 1
+    if (npcPool && slot.kind === 'slot') {
+      usedNext[npcSlotKey(slot.level)] = (usedNext[npcSlotKey(slot.level)] ?? 0) + 1
+      summary.push(`Platz Grad ${slot.level}`)
+    }
+    if (baseAction.uses || (npcPool && slot.kind === 'slot')) {
       actorBefore.resources_used = { ...(actor.resources_used ?? {}) }
-      actorPatch.resources_used = { ...(actor.resources_used ?? {}), [baseAction.name]: used + 1 }
+      actorPatch.resources_used = usedNext
     }
     if (action.concentration) {
       const had = (actor.conditions ?? []).includes(CONCENTRATION)
@@ -386,7 +406,7 @@ function ActionResolver({
         )}
       </div>
 
-      {spellLevel > 0 && sheet && (
+      {spellLevel > 0 && slotSheet && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <label className="flex items-center gap-1">
             Zauberplatz
@@ -754,6 +774,12 @@ function ResourceStrip({ actor, ents, actions, combat }: { actor: Combatant; ent
   const sheet = (pc?.sheet ?? null) as Sheet | null
   const recharge = actions.filter((a) => a.uses?.kind === 'recharge' && (actor.resources_used?.[a.name] ?? 0) >= 1)
   const slots = (sheet?.slots ?? []).map((s, i) => ({ level: i + 1, max: s.max ?? 0, used: s.used ?? 0 })).filter((s) => s.max > 0)
+  // NPC-Zauberplätze (ältere Stat-Blöcke): Pools aus den Zauber-Aktionen
+  if (!pc) {
+    const pools = new Map<number, number>()
+    actions.forEach((a) => a.slotPool?.forEach((p) => pools.set(p.level, p.max)))
+    for (const [level, max] of [...pools].sort((a, b) => a[0] - b[0])) slots.push({ level, max, used: actor.resources_used?.[npcSlotKey(level)] ?? 0 })
+  }
   const resources = (sheet?.resources ?? []).filter((r) => (r.max ?? 0) > 0)
   if (!slots.length && !sheet?.pact?.max && !resources.length && !recharge.length) return null
   return (
