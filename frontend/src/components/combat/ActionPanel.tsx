@@ -1,0 +1,426 @@
+import { Crosshair, Dices, Swords, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { type Combat, type Combatant, type CombatantPatch, useCombatActions } from '@/api/combat'
+import { Button } from '@/components/ui'
+import {
+  ADJUST_LABEL,
+  type CombatAction,
+  type DamageAdjust,
+  type RollMode,
+  adjustFor,
+  attackNeeded,
+  damageDice,
+  keptD20,
+  parseRolled,
+  partsText,
+  resolveTarget,
+  saveNeeded,
+  splitDice,
+} from '@/lib/actions'
+import { type DamageType, damageLabel } from '@/lib/character'
+import { damagePatch } from '@/lib/combatRules'
+import { roll } from '@/lib/dice'
+import { ABILITIES, applyHp, formatBonus } from '@/lib/dnd'
+import { cn } from '@/lib/utils'
+import { useActionDraft } from '@/stores/actionDraft'
+import { useCombatNotices } from '@/stores/combatNotices'
+import { useToasts } from '@/stores/toast'
+import { type CombatEntities, actionsFor, defenseFor } from './useCombatEntities'
+
+const KIND_LABEL: Record<CombatAction['kind'], string> = { attack: 'Angriff', save: 'Rettungswurf', heal: 'Heilung', auto: 'trifft automatisch', utility: '' }
+const MODE_LABEL: Record<RollMode, string> = { normal: 'normal', advantage: 'Vorteil', disadvantage: 'Nachteil' }
+const abilityShort = (k: string | null) => ABILITIES.find((a) => a.key === k)?.short ?? ''
+
+type TargetInput = { d20: [string, string]; adjust: Partial<Record<DamageType, DamageAdjust>> }
+const emptyTarget = (): TargetInput => ({ d20: ['', ''], adjust: {} })
+const rollDie = (expr: string) => String(roll(expr).total)
+/** Nur die Würfelaugen eines Ausdrucks würfeln („1W8+3“ → Augen des W8) */
+const rollDiceOnly = (expr: string) => {
+  const { dice } = splitDice(expr)
+  return dice ? rollDie(dice) : '0'
+}
+
+/**
+ * Aktion mit Zielauswahl: Aktion wählen, Ziele markieren (hier, in der Tracker-Liste oder auf der
+ * Karte), Würfelwerte eintragen – die App zeigt Bonus und nötiges Ergebnis und rechnet den Schaden.
+ */
+export function ActionPanel({ combat, ents }: { combat: Combat; ents: CombatEntities }) {
+  const draft = useActionDraft((s) => s.draft)
+  const close = useActionDraft((s) => s.close)
+  const setAction = useActionDraft((s) => s.setAction)
+  const toggleTarget = useActionDraft((s) => s.toggleTarget)
+  const actor = combat.combatants.find((c) => c.id === draft?.actorId)
+  const actions = useMemo(() => (actor ? actionsFor(actor, ents) : []), [actor, ents])
+  const action = actions.find((a) => a.id === draft?.actionId) ?? null
+
+  if (!draft || draft.combatId !== combat.id || !actor) return null
+  return (
+    <section aria-label="Aktion" className="space-y-3 rounded-md border-2 border-accent/60 bg-panel-2/40 p-3" data-testid="action-panel">
+      <header className="flex items-center gap-2">
+        <Swords className="size-4 text-accent" />
+        <h3 className="text-sm font-semibold">Aktion: {actor.name}</h3>
+        <button onClick={close} aria-label="Aktion schließen" className="ml-auto text-muted hover:text-fg" title="Schließen (Alt+A)">
+          <X className="size-4" />
+        </button>
+      </header>
+      {actions.length === 0 ? (
+        <p className="text-xs text-muted">
+          {actor.pc_id ? 'Kein Charakterbogen mit Waffen oder Zaubern.' : actor.npc_id ? 'Der Stat-Block hat keine Angriffe oder Fähigkeiten mit SG/Schaden.' : 'Freier Teilnehmer ohne Werte.'} TP lassen
+          sich weiter direkt in der Liste ändern.
+        </p>
+      ) : (
+        <div className="flex flex-wrap gap-1.5" role="listbox" aria-label="Aktion wählen">
+          {actions.map((a) => (
+            <button
+              key={a.id}
+              role="option"
+              aria-selected={a.id === action?.id}
+              onClick={() => setAction(a.id)}
+              className={cn(
+                'rounded-md border px-2 py-1 text-left text-xs',
+                a.id === action?.id ? 'border-accent bg-accent text-accent-fg' : 'border-border hover:bg-panel-2',
+              )}
+            >
+              <span className="font-semibold">{a.name}</span>
+              <span className="ml-1 opacity-80">
+                {a.kind === 'attack' && a.toHit != null && formatBonus(a.toHit)}
+                {a.kind === 'save' && `SG ${a.saveDc ?? '–'} ${abilityShort(a.saveAbility)}`}
+                {a.kind === 'heal' && 'Heilung'}
+                {a.parts.length > 0 && ` · ${partsText(a.parts)}`}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {action && (
+        <ActionResolver
+          key={action.id}
+          combat={combat}
+          ents={ents}
+          action={action}
+          targets={draft.targetIds.map((id) => combat.combatants.find((c) => c.id === id)).filter((c): c is Combatant => !!c)}
+          onToggleTarget={toggleTarget}
+          actorId={actor.id}
+          onDone={close}
+        />
+      )}
+    </section>
+  )
+}
+
+function ActionResolver({
+  combat,
+  ents,
+  action,
+  targets,
+  onToggleTarget,
+  actorId,
+  onDone,
+}: {
+  combat: Combat
+  ents: CombatEntities
+  action: CombatAction
+  targets: Combatant[]
+  onToggleTarget: (id: number) => void
+  actorId: number
+  onDone: () => void
+}) {
+  const api = useCombatActions(combat.campaign_id, combat.id)
+  const addNotice = useCombatNotices((s) => s.add)
+  const toast = useToasts((s) => s.show)
+  const [mode, setMode] = useState<RollMode>('normal')
+  const [inputs, setInputs] = useState<Record<number, TargetInput>>({})
+  const [dmg, setDmg] = useState<string[]>(() => action.parts.map(() => ''))
+  const [critDmg, setCritDmg] = useState<string[]>(() => action.parts.map(() => ''))
+  const rolled = action.kind !== 'attack' && action.kind !== 'save'
+  const twoDice = mode !== 'normal' && !rolled
+
+  const input = (id: number) => inputs[id] ?? emptyTarget()
+  const setInput = (id: number, patch: Partial<TargetInput>) => setInputs((s) => ({ ...s, [id]: { ...(s[id] ?? emptyTarget()), ...patch } }))
+
+  const rows = targets.map((t) => {
+    const defense = defenseFor(t, ents)
+    const inp = input(t.id)
+    const d20 = keptD20(inp.d20.map((v) => (v ? Number(v) : null)), mode)
+    const base = resolveTarget({ action, defense, d20, rolls: action.parts.map((part, i) => ({ part, rolled: parseRolled(dmg[i]) })), adjust: inp.adjust })
+    // Krit: zusätzliche Würfelaugen dazu
+    const outcome =
+      base.status === 'crit'
+        ? resolveTarget({
+            action,
+            defense,
+            d20,
+            rolls: action.parts.map((part, i) => ({ part, rolled: (parseRolled(dmg[i]) ?? 0) + (parseRolled(critDmg[i]) ?? 0) })),
+            adjust: inp.adjust,
+          })
+        : base
+    const saveBonus = action.saveAbility ? defense.saves[action.saveAbility] : null
+    return { t, defense, inp, d20, outcome, saveBonus }
+  })
+  const anyCrit = rows.some((r) => r.outcome.status === 'crit')
+  const damageMissing = action.parts.some((_, i) => parseRolled(dmg[i]) === null)
+  const ready = rows.length > 0 && rows.every((r) => r.outcome.status !== 'pending') && (!damageMissing || action.parts.length === 0)
+
+  function apply() {
+    const before: { id: number; patch: CombatantPatch }[] = []
+    const summary: string[] = []
+    for (const r of rows) {
+      const c = r.t
+      const total = r.outcome.total
+      before.push({ id: c.id, patch: { hp_current: c.hp_current, hp_temp: c.hp_temp, death_successes: c.death_successes, death_failures: c.death_failures } })
+      if (action.kind === 'heal') {
+        if (total > 0) {
+          api.update.mutate({ id: c.id, body: { ...applyHp({ current: c.hp_current ?? c.hp_max ?? 0, max: c.hp_max ?? 0, temp: c.hp_temp ?? 0 }, total, 'heal'), death_successes: 0, death_failures: 0 } })
+          summary.push(`${c.name} +${total}`)
+        }
+      } else if (total > 0) {
+        const { patch, concentrationDc } = damagePatch(c, total, r.outcome.status === 'crit')
+        api.update.mutate({ id: c.id, body: patch })
+        if (concentrationDc !== null) addNotice({ combatantId: c.id, name: c.name, dc: concentrationDc })
+        summary.push(`${c.name} −${total}`)
+      } else summary.push(`${c.name} 0`)
+    }
+    toast(`${action.name}: ${summary.join(', ') || 'keine Wirkung'}`, {
+      label: 'Rückgängig',
+      run: () => before.forEach((b) => api.update.mutate({ id: b.id, body: b.patch })),
+    })
+    onDone()
+  }
+
+  const others = combat.combatants.filter((c) => c.id !== actorId || action.kind === 'heal')
+  const npcSaveTargets = rows.filter((r) => r.t.kind !== 'pc')
+
+  return (
+    <div className="space-y-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="text-muted">
+          {KIND_LABEL[action.kind]}
+          {action.kind === 'attack' && action.toHit != null && ` ${formatBonus(action.toHit)}`}
+          {action.kind === 'save' && ` · SG ${action.saveDc} ${abilityShort(action.saveAbility)}${action.halfOnSave ? ' · halber Schaden bei Erfolg' : ''}`}
+          {action.range && ` · ${action.range}`}
+          {action.area && ` · Bereich ${action.area.size_m} m`}
+        </span>
+        {!rolled && (
+          <div className="ml-auto flex overflow-hidden rounded-md border border-border" role="radiogroup" aria-label="Wurfmodus">
+            {(['normal', 'advantage', 'disadvantage'] as const).map((m) => (
+              <button key={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={cn('px-2 py-0.5', mode === m ? 'bg-accent text-accent-fg' : 'hover:bg-panel-2')}>
+                {MODE_LABEL[m]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div>
+        <div className="mb-1 flex items-center gap-1 text-xs text-muted">
+          <Crosshair className="size-3.5" /> Ziele – hier oder in der Liste mit <Crosshair className="inline size-3" /> wählen
+        </div>
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Ziele wählen">
+          {others.map((c) => {
+            const on = targets.some((t) => t.id === c.id)
+            return (
+              <button
+                key={c.id}
+                aria-pressed={on}
+                onClick={() => onToggleTarget(c.id)}
+                className={cn('rounded-full border px-2 py-0.5 text-xs', on ? 'border-danger bg-danger/15 font-semibold' : 'border-border hover:bg-panel-2')}
+              >
+                {c.name}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {rows.length > 0 && (
+        <table className="w-full text-xs" aria-label="Würfe je Ziel">
+          <thead className="text-left text-muted">
+            <tr>
+              <th className="py-1 font-normal">Ziel</th>
+              {!rolled && <th className="font-normal">{action.kind === 'attack' ? 'Angriffswurf (W20)' : 'Rettungswurf des Ziels (W20)'}</th>}
+              <th className="font-normal">Ergebnis</th>
+              <th className="text-right font-normal">{action.kind === 'heal' ? 'Heilung' : 'Schaden'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ t, defense, inp, outcome, saveBonus }) => (
+              <tr key={t.id} className="border-t border-border align-top" data-testid={`target-${t.id}`}>
+                <td className="py-1.5 pr-2">
+                  <div className="font-semibold">{t.name}</div>
+                  {action.kind === 'attack' && (
+                    <div className="text-muted">
+                      RK {defense.ac ?? '?'}
+                      {defense.ac != null && action.toHit != null && (
+                        <b className="ml-1 text-fg" data-testid="needed">
+                          Treffer ab {attackNeeded(action.toHit, defense.ac)}
+                        </b>
+                      )}
+                    </div>
+                  )}
+                  {action.kind === 'save' && (
+                    <div className="text-muted">
+                      {abilityShort(action.saveAbility)}-RW {saveBonus != null ? formatBonus(saveBonus) : '?'}
+                      {action.saveDc != null && (
+                        <b className="ml-1 text-fg" data-testid="needed">
+                          geschafft ab {saveNeeded(saveBonus ?? 0, action.saveDc)}
+                        </b>
+                      )}
+                      {t.kind === 'pc' && <span className="ml-1">(Spieler würfelt)</span>}
+                    </div>
+                  )}
+                </td>
+                {!rolled && (
+                  <td className="py-1.5 pr-2">
+                    <div className="flex items-center gap-1">
+                      {(twoDice ? [0, 1] : [0]).map((i) => (
+                        <input
+                          key={i}
+                          aria-label={`W20 ${t.name}${twoDice ? ` (${i + 1})` : ''}`}
+                          inputMode="numeric"
+                          value={inp.d20[i]}
+                          onChange={(e) => {
+                            const v = e.target.value.replace(/\D/g, '').slice(0, 2)
+                            const d20 = [...inp.d20] as [string, string]
+                            d20[i] = v
+                            setInput(t.id, { d20 })
+                          }}
+                          className="h-7 w-11 rounded border border-border bg-panel text-center tabular-nums"
+                          placeholder="W20"
+                        />
+                      ))}
+                      <button
+                        aria-label={`W20 für ${t.name} würfeln`}
+                        title="App würfelt"
+                        onClick={() => setInput(t.id, { d20: [rollDie('1W20'), twoDice ? rollDie('1W20') : ''] })}
+                        className="text-muted hover:text-fg"
+                      >
+                        <Dices className="size-4" />
+                      </button>
+                    </div>
+                  </td>
+                )}
+                <td className="py-1.5 pr-2">
+                  <Status outcome={outcome} />
+                  {outcome.note && <div className="text-muted">{outcome.note}</div>}
+                  {action.kind !== 'heal' &&
+                    [...new Set(action.parts.map((p) => p.type).filter((x): x is DamageType => !!x))].map((type) => {
+                      const auto = adjustFor(type, defense)
+                      const value = inp.adjust[type] ?? auto
+                      return (
+                        <label key={type} className={cn('mt-0.5 flex items-center gap-1', value !== 'normal' && 'font-semibold text-amber-700 dark:text-amber-400')}>
+                          {damageLabel(type)}:
+                          <select
+                            aria-label={`${damageLabel(type)} bei ${t.name}`}
+                            value={value}
+                            onChange={(e) => setInput(t.id, { adjust: { ...inp.adjust, [type]: e.target.value as DamageAdjust } })}
+                            className="rounded border border-border bg-panel px-0.5"
+                          >
+                            {(['normal', 'resistant', 'immune', 'vulnerable'] as const).map((a) => (
+                              <option key={a} value={a}>
+                                {ADJUST_LABEL[a]}
+                                {a === auto && a !== 'normal' ? ' (laut Werten)' : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )
+                    })}
+                </td>
+                <td className="py-1.5 text-right text-sm font-semibold tabular-nums" data-testid="total">
+                  {outcome.status === 'pending' ? '–' : action.kind === 'heal' ? `+${outcome.total}` : outcome.total > 0 ? `−${outcome.total}` : '0'}
+                  {outcome.parts.length > 1 && <div className="text-[10px] font-normal text-muted">{outcome.parts.map((p) => `${p.final} ${damageLabel(p.type)}`).join(' + ')}</div>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {action.kind === 'save' && npcSaveTargets.length > 0 && (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            setInputs((s) => {
+              const next = { ...s }
+              for (const r of npcSaveTargets) next[r.t.id] = { ...(s[r.t.id] ?? emptyTarget()), d20: [rollDie('1W20'), twoDice ? rollDie('1W20') : ''] }
+              return next
+            })
+          }
+        >
+          <Dices className="size-4" /> Rettungswürfe der NPCs würfeln
+        </Button>
+      )}
+
+      {action.parts.length > 0 && rows.length > 0 && (
+        <div className="space-y-1.5 rounded-md border border-border p-2">
+          <div className="text-xs text-muted">{action.kind === 'heal' ? 'Heilung' : 'Schaden'} – einmal würfeln, gilt für alle Ziele. Augen eintragen (z. B. „4+6“), Boni rechnet die App.</div>
+          {action.parts.map((p, i) => {
+            const { dice, bonus } = splitDice(p.dice)
+            return (
+              <div key={i} className="flex flex-wrap items-center gap-2">
+                <span className="w-40 text-xs">
+                  <b>{dice || '–'}</b>
+                  {bonus ? ` ${formatBonus(bonus)}` : ''} {damageLabel(p.type)}
+                </span>
+                <input
+                  aria-label={`Würfelaugen ${dice} ${damageLabel(p.type)}`.trim()}
+                  value={dmg[i]}
+                  onChange={(e) => setDmg((s) => s.map((x, j) => (j === i ? e.target.value : x)))}
+                  placeholder={dice ? `Augen ${dice}` : '0'}
+                  className={cn('h-7 w-24 rounded border bg-panel px-2 tabular-nums', dmg[i] && parseRolled(dmg[i]) === null ? 'border-danger' : 'border-border')}
+                />
+                <button aria-label={`${dice} würfeln`} title="App würfelt" onClick={() => setDmg((s) => s.map((x, j) => (j === i ? rollDiceOnly(p.dice) : x)))} className="text-muted hover:text-fg">
+                  <Dices className="size-4" />
+                </button>
+                {anyCrit && dice && (
+                  <>
+                    <span className="text-xs font-semibold text-danger">Krit: zusätzlich {dice}</span>
+                    <input
+                      aria-label={`Krit-Würfelaugen ${dice}`}
+                      value={critDmg[i]}
+                      onChange={(e) => setCritDmg((s) => s.map((x, j) => (j === i ? e.target.value : x)))}
+                      placeholder={`Augen ${dice}`}
+                      className="h-7 w-24 rounded border border-danger/60 bg-panel px-2 tabular-nums"
+                    />
+                    <button aria-label={`Krit ${dice} würfeln`} onClick={() => setCritDmg((s) => s.map((x, j) => (j === i ? rollDiceOnly(p.dice) : x)))} className="text-muted hover:text-fg">
+                      <Dices className="size-4" />
+                    </button>
+                    <span className="text-[10px] text-muted">({damageDice(p.dice, true)} insgesamt)</span>
+                  </>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-muted">
+          {rows.length === 0 ? 'Noch kein Ziel gewählt.' : !ready ? 'Würfe eintragen, dann anwenden.' : `${rows.length} Ziel${rows.length > 1 ? 'e' : ''} bereit.`}
+        </span>
+        <Button size="sm" variant="primary" className="ml-auto" disabled={!ready} onClick={apply}>
+          Anwenden
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function Status({ outcome }: { outcome: ReturnType<typeof resolveTarget> }) {
+  const map: Record<string, [string, string]> = {
+    hit: ['Treffer', 'text-success'],
+    crit: ['Kritisch!', 'text-danger'],
+    miss: ['Daneben', 'text-muted'],
+    saved: ['Geschafft', 'text-sky-700 dark:text-sky-300'],
+    failed: ['Misslungen', 'text-danger'],
+    auto: ['Trifft', 'text-success'],
+    heal: ['Heilung', 'text-success'],
+    pending: ['–', 'text-muted'],
+  }
+  const [label, cls] = map[outcome.status]
+  return (
+    <span className={cn('font-semibold', cls)} data-testid="status">
+      {label}
+    </span>
+  )
+}
