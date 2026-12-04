@@ -109,3 +109,74 @@ export function cellRevealed(reveals: { x1: number; y1: number; x2: number; y2: 
   const y = (r + 0.5) / rows
   return reveals.some((v) => v.x1 <= x && x <= v.x2 && v.y1 <= y && y <= v.y2)
 }
+
+// ------------------------------------------------------------------ Wirkungsbereiche an Wänden
+
+/** Wände, durch die keine Wirkung dringt (auch Fenster/Glas; Fallgitter und Vorhänge nicht) */
+const EFFECT_WALLS = new Set(['wall', 'door', 'door_locked', 'secret_door', 'window'])
+
+/**
+ * Wirkungslinie (Regeln 2024): Ein Feld ist vom Ursprung eines Bereichs (`ox`, `oy` in Feldern)
+ * erreichbar, wenn eine gerade Linie zu seiner Mitte oder einer Ecke frei ist – nicht durch Wände,
+ * geschlossene Türen oder Fenster und nicht durch massives Gelände (z. B. Fels). Liegt der Ursprung
+ * genau auf einer Wand, zählt diese Wand nicht.
+ */
+export function effectReach(layout: Layout, ox: number, oy: number): (col: number, row: number) => boolean {
+  const { cols, rows } = layout
+  const onWall = (w: Seg) => {
+    const len = Math.hypot(w.x2 - w.x1, w.y2 - w.y1)
+    const cross = Math.abs((w.x2 - w.x1) * (oy - w.y1) - (w.y2 - w.y1) * (ox - w.x1))
+    const within = (ox - w.x1) * (ox - w.x2) <= 1e-9 && (oy - w.y1) * (oy - w.y2) <= 1e-9
+    return cross / Math.max(len, 1e-9) < 1e-6 && within
+  }
+  const walls: Seg[] = (layout.data.walls ?? []).filter((w) => EFFECT_WALLS.has(w.kind ?? 'wall') && !onWall(w))
+  const palette = layout.data.palette ?? []
+  const terrain = layout.data.terrain ?? []
+  const solid = new Uint8Array(cols * rows)
+  for (let i = 0; i < cols * rows; i++) {
+    const t = TERRAIN_BY_ID.get(palette[terrain[i]] ?? '')
+    if (t?.blocksMove && t.blocksSight) solid[i] = 1
+  }
+  const originCell = { c: Math.floor(ox), r: Math.floor(oy) }
+  const cache = new Map<number, boolean>()
+  const clear = (tx: number, ty: number, tc: number, tr: number) => {
+    const ray = { x1: ox, y1: oy, x2: tx, y2: ty }
+    const minX = Math.min(ox, tx)
+    const maxX = Math.max(ox, tx)
+    const minY = Math.min(oy, ty)
+    const maxY = Math.max(oy, ty)
+    for (const w of walls) {
+      if (Math.max(w.x1, w.x2) < minX || Math.min(w.x1, w.x2) > maxX || Math.max(w.y1, w.y2) < minY || Math.min(w.y1, w.y2) > maxY) continue
+      if (touches(ray, w)) return false
+    }
+    const steps = Math.ceil(Math.hypot(tx - ox, ty - oy) * 4)
+    for (let i = 1; i < steps; i++) {
+      const c = Math.floor(ox + ((tx - ox) * i) / steps)
+      const r = Math.floor(oy + ((ty - oy) * i) / steps)
+      if ((c === tc && r === tr) || (c === originCell.c && r === originCell.r)) continue
+      if (c >= 0 && r >= 0 && c < cols && r < rows && solid[r * cols + c]) return false
+    }
+    return true
+  }
+  const e = 0.05
+  return (c, r) => {
+    if (c < 0 || r < 0 || c >= cols || r >= rows) return false
+    const i = r * cols + c
+    const hit = cache.get(i)
+    if (hit !== undefined) return hit
+    if (solid[i]) {
+      cache.set(i, false)
+      return false
+    }
+    const points: [number, number][] = [
+      [c + 0.5, r + 0.5],
+      [c + e, r + e],
+      [c + 1 - e, r + e],
+      [c + e, r + 1 - e],
+      [c + 1 - e, r + 1 - e],
+    ]
+    const ok = points.some(([x, y]) => clear(x, y, c, r))
+    cache.set(i, ok)
+    return ok
+  }
+}
