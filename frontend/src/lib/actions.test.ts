@@ -278,3 +278,34 @@ describe('Mehrere Geschosse und Strahlen', () => {
     expect(resolveShots({ action: ray, defense: noDefense, shots: [{ d20: 15, rolled: null, critRolled: null }] }).pending).toBe(true)
   })
 })
+
+describe('Rettungswurf im Treffer', () => {
+  it('Formen erkennen', async () => {
+    const { riderOf } = await import('./actions')
+    expect(riderOf('4 (1W4+2) Hiebschaden. Wenn das Ziel eine Kreatur ist, erleidet es den folgenden Effekt: Konstitutionsrettungswurf: SG 10. Misserfolg: Das Ziel ist bis zum Ende seines nächsten Zugs gelähmt')).toEqual({
+      ability: 'con',
+      dc: 10,
+      failText: 'Das Ziel ist bis zum Ende seines nächsten Zugs gelähmt',
+      conditions: ['srd521:condition/paralyzed'],
+    })
+    expect(riderOf('7 (1W8 + 3) Stichschaden. Ist das Ziel eine Kreatur, muss es einen Konstitutionsrettungswurf (SG 11) bestehen, oder es ist eine Minute lang vergiftet.')).toMatchObject({ ability: 'con', dc: 11, conditions: ['srd521:condition/poisoned'] })
+    expect(riderOf('Constitution Saving Throw: DC 12. Failure: The target has the Poisoned condition. Success: nothing')).toMatchObject({ ability: 'con', dc: 12, failText: 'The target has the Poisoned condition.' })
+    expect(riderOf('4 (1d4 + 2) Slashing damage. If the target is a creature, it is subjected to the following effect. DC 10. The target has the Paralyzed condition until the end of its next turn')).toMatchObject({ ability: null, dc: 10, conditions: ['srd521:condition/paralyzed'] })
+    // „Misserfolg um mindestens 5“ gehört nicht zum ersten Misserfolg
+    expect(riderOf('Konstitutionsrettungswurf: SG 12. Misserfolg: Das Ziel ist vergiftet. Misserfolg um mindestens 5: Das Ziel ist bewusstlos.')!.conditions).toEqual(['srd521:condition/poisoned'])
+    // Effekt erst nach einer langen Rast: kein Sofort-Rettungswurf
+    expect(riderOf('12 Stichschaden, und das Ziel ist vergiftet. Wann immer das vergiftete Ziel eine lange Rast beendet, erleidet es den folgenden Effekt: Konstitutionsrettungswurf: SG 15. Misserfolg: …')).toBeNull()
+    expect(riderOf('5 (1W6+2) Hiebschaden')).toBeNull()
+  })
+
+  it('NPC-Angriff: Zustand nur bei misslungenem Rettungswurf, direkter Zustand bleibt beim Treffer', () => {
+    const [claw, bite] = actionsFromNpc([
+      { kind: 'attack', name: 'Klauen', to_hit: 4, damage: '4 (1W4+2) Hiebschaden. Wenn das Ziel eine Kreatur ist, erleidet es den folgenden Effekt: Konstitutionsrettungswurf: SG 10. Misserfolg: Das Ziel ist bis zum Ende seines nächsten Zugs gelähmt' },
+      { kind: 'attack', name: 'Biss', to_hit: 6, damage: '12 (2W8+3) Stichschaden, und das Ziel ist vergiftet. Wann immer das vergiftete Ziel eine lange Rast beendet, erleidet es den folgenden Effekt: Konstitutionsrettungswurf: SG 15. Misserfolg: …' },
+    ])
+    expect(claw.conditions).toEqual([])
+    expect(claw.rider).toMatchObject({ ability: 'con', dc: 10, conditions: ['srd521:condition/paralyzed'] })
+    expect(bite.rider).toBeNull()
+    expect(bite.conditions).toEqual(['srd521:condition/poisoned'])
+  })
+})

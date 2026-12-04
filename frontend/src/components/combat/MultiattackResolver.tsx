@@ -6,6 +6,7 @@ import {
   COVER_BONUS,
   type CombatAction,
   type CoverLevel,
+  type RiderState,
   type RollMode,
   attackNeeded,
   keptD20,
@@ -13,6 +14,7 @@ import {
   resolveTarget,
   saveNeeded,
   splitDice,
+  riderState,
   withCover,
 } from '@/lib/actions'
 import { damageLabel } from '@/lib/character'
@@ -26,10 +28,11 @@ import { useCombatNotices } from '@/stores/combatNotices'
 import { useToasts } from '@/stores/toast'
 import type { CoverFn } from './ActionPanel'
 import { ConditionChips } from './ConditionChips'
+import { RiderSave } from './RiderSave'
 import { Status } from './Status'
 import { type CombatEntities, defenseFor } from './useCombatEntities'
 
-type Step = { actionId: string; targetId: number | null; d20: [string, string]; dmg: string[]; crit: string[] }
+type Step = { actionId: string; targetId: number | null; d20: [string, string]; dmg: string[]; crit: string[]; rider?: string }
 const MODE_LABEL: Record<RollMode, string> = { normal: 'normal', advantage: 'Vorteil', disadvantage: 'Nachteil' }
 const abilityShort = (k: string | null) => ABILITIES.find((a) => a.key === k)?.short ?? ''
 const rollDie = (expr: string) => String(roll(expr).total)
@@ -78,7 +81,7 @@ export function MultiattackResolver({
     const sub = byId(st.actionId)
     const targetId = st.targetId !== null && targetIds.includes(st.targetId) ? st.targetId : (targetIds[0] ?? null)
     const target = targets.find((t) => t.id === targetId) ?? null
-    if (!sub || !target) return { i, st, sub, target, outcome: null, cover: 'none' as CoverLevel, saveBonus: null as number | null, ac: null as number | null, conds: [] as string[], immune: [] as string[] }
+    if (!sub || !target) return { i, st, sub, target, outcome: null, cover: 'none' as CoverLevel, saveBonus: null as number | null, ac: null as number | null, conds: [] as string[], immune: [] as string[], rider: null as RiderState | null }
     const cover: CoverLevel = sub.kind === 'attack' && coverFor && target.id !== actor.id ? (coverFor(actor, target) ?? 'none') : 'none'
     const defense = withCover(defenseFor(target, ents), cover)
     const d20 = keptD20(st.d20.map((v) => (v ? Number(v) : null)), mode)
@@ -92,14 +95,15 @@ export function MultiattackResolver({
     const auto = defaultConditions(sub.conditions ?? [], outcome.status !== 'pending' && triggersConditions(outcome.status), immune, target.conditions ?? [])
     const toggled = condToggle[i] ?? []
     const conds = (sub.conditions ?? []).filter((c) => auto.includes(c) !== toggled.includes(c))
-    return { i, st, sub, target, outcome, cover, saveBonus, ac: defense.ac, conds, immune }
+    const rider = riderState(sub.rider, outcome.status === 'hit' || outcome.status === 'crit', st.rider ? Number(st.rider) : null, defense, target.conditions ?? [], toggled)
+    return { i, st, sub, target, outcome, cover, saveBonus, ac: defense.ac, conds, immune, rider }
   })
   /** braucht diese Zeile noch Schadensaugen? (Treffer, misslungen, halb bei Erfolg, automatisch) */
   const needsDamage = (r: (typeof rows)[number]) =>
     !!r.outcome &&
     ['hit', 'crit', 'auto', 'failed'].concat(r.sub?.halfOnSave ? ['saved'] : []).includes(r.outcome.status) &&
     r.sub!.parts.some((_, k) => parseRolled(r.st.dmg[k]) === null)
-  const ready = rows.length > 0 && rows.every((r) => r.outcome && r.outcome.status !== 'pending' && !needsDamage(r))
+  const ready = rows.length > 0 && rows.every((r) => r.outcome && r.outcome.status !== 'pending' && r.rider?.status !== 'pending' && !needsDamage(r))
 
   function apply() {
     const byTarget = new Map<number, { c: Combatant; hits: number[]; crits: number }>()
@@ -131,7 +135,26 @@ export function MultiattackResolver({
     const condUndo: (() => void)[] = []
     const condsByTarget = new Map<number, { c: Combatant; add: Set<string>; effects: Effect[] }>()
     const timing = { order: combat.combatants.map((c) => c.id), current: combat.current_id, round: combat.round }
-    for (const r of rows)
+    for (const r of rows) {
+      // Rettungswurf im Treffer misslungen: dessen Zustände mit Dauer aus dem Misserfolgstext
+      if (r.target && r.sub && r.rider?.selected.length) {
+        const e = condsByTarget.get(r.target.id) ?? { c: r.target, add: new Set<string>(), effects: [] }
+        const fresh = r.rider.selected.filter((x) => !(r.target!.conditions ?? []).includes(x) && !e.add.has(x))
+        fresh.forEach((x) => e.add.add(x))
+        e.effects.push(
+          ...effectsFor({
+            label: r.sub.name,
+            conditions: fresh,
+            text: r.rider.rider.failText,
+            save: { ability: r.rider.rider.ability, dc: r.rider.rider.dc },
+            concentration: false,
+            source: actor.id,
+            target: r.target.id,
+            ...timing,
+          }),
+        )
+        condsByTarget.set(r.target.id, e)
+      }
       if (r.target && r.sub && r.conds.length) {
         const e = condsByTarget.get(r.target.id) ?? { c: r.target, add: new Set<string>(), effects: [] }
         const fresh = r.conds.filter((x) => !(r.target!.conditions ?? []).includes(x) && !e.add.has(x))
@@ -150,6 +173,7 @@ export function MultiattackResolver({
         )
         condsByTarget.set(r.target.id, e)
       }
+    }
     for (const { c, add, effects } of condsByTarget.values()) {
       if (!add.size) continue
       const prev = c.conditions ?? []
@@ -281,6 +305,23 @@ export function MultiattackResolver({
                       selected={r.conds}
                       immune={r.immune}
                       present={target.conditions ?? []}
+                      onToggle={(id) =>
+                        setCondToggle((s) => {
+                          const cur = s[i] ?? []
+                          return { ...s, [i]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] }
+                        })
+                      }
+                    />
+                  )}
+                  {r.rider && (
+                    <RiderSave
+                      target={target.name}
+                      state={r.rider}
+                      value={st.rider ?? ''}
+                      onValue={(v) => setStep(i, { rider: v })}
+                      immune={r.immune}
+                      present={target.conditions ?? []}
+                      byPlayer={target.kind === 'pc'}
                       onToggle={(id) =>
                         setCondToggle((s) => {
                           const cur = s[i] ?? []

@@ -45,6 +45,12 @@ const goblin = {
   actions: [
     { kind: 'attack', name: 'Krummsäbel', to_hit: 4, damage: '5 (1W6+2) Hiebschaden' },
     { kind: 'ability', name: 'Feuerodem (Aufladung 5–6)', save_dc: 12, save_ability: 'GES', description: '14 (4W6) Feuerschaden, bei Erfolg die Hälfte.' },
+    {
+      kind: 'attack',
+      name: 'Giftbiss',
+      to_hit: 4,
+      damage: '4 (1W4+2) Stichschaden. Ist das Ziel eine Kreatur, erleidet es den folgenden Effekt: Konstitutionsrettungswurf: SG 10. Misserfolg: Das Ziel ist bis zum Ende seines nächsten Zugs gelähmt',
+    },
   ],
   damage_resistances: [],
   damage_immunities: [],
@@ -478,5 +484,32 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     fireEvent.click(within(notice).getByRole('button', { name: 'geschafft' }))
     expect(update).toHaveBeenCalledWith({ id: 2, body: { effects: [], conditions: [] } })
     expect(screen.queryByTestId('save-notice')).toBeNull()
+  })
+
+  it('Rettungswurf im Treffer: erst bei Treffer abgefragt, Misserfolg setzt den Zustand mit Dauer', () => {
+    renderTracker(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Goblin' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Giftbiss/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Thalia als Ziel wählen' }))
+    // verfehlt: kein Folge-Rettungswurf
+    fireEvent.change(within(panel).getByLabelText('W20 Thalia'), { target: { value: '2' } })
+    expect(within(panel).queryByLabelText('Folge-Rettungswurf Thalia')).toBeNull()
+    fireEvent.change(within(panel).getByLabelText('W20 Thalia'), { target: { value: '15' } })
+    fireEvent.change(within(panel).getByLabelText('Würfelaugen 1W4 Stich'), { target: { value: '2' } })
+    expect(within(panel).getByText(/KON SG 10/)).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'Anwenden' })).toBeDisabled()
+    // geschafft: nichts vorausgewählt
+    fireEvent.change(within(panel).getByLabelText('Folge-Rettungswurf Thalia'), { target: { value: '18' } })
+    expect(within(panel).getByText(/geschafft/)).toBeInTheDocument()
+    expect(within(panel).queryByRole('group', { name: 'Zustände für Thalia' })).toBeNull()
+    // misslungen: Gelähmt vorausgewählt, Effekt bis Ende von Thalias nächstem Zug
+    fireEvent.change(within(panel).getByLabelText('Folge-Rettungswurf Thalia'), { target: { value: '3' } })
+    const chips = within(panel).getByRole('group', { name: 'Zustände für Thalia' })
+    expect(within(chips).getByRole('button', { name: '+Gelähmt' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
+    const call = update.mock.calls.find(([a]) => a.body.conditions)
+    expect(call![0].body.conditions).toEqual(['srd521:condition/paralyzed'])
+    expect(call![0].body.effects[0]).toMatchObject({ condition: 'srd521:condition/paralyzed', label: 'Giftbiss', until: { who: 1, at: 'end', round: 2 } })
   })
 })

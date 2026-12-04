@@ -8,7 +8,7 @@
  */
 import { type DamageType, type Sheet, type SheetSpell, damageLabel, derive, parseDamageType } from '@/lib/character'
 import { ABILITIES, type AbilityKey, modifier } from '@/lib/dnd'
-import { conditionIds, conditionImmunitiesFromBonuses, conditionsInText } from '@/lib/conditions'
+import { conditionIds, conditionImmunitiesFromBonuses, conditionsInText, defaultConditions } from '@/lib/conditions'
 import { critTerms, diceInText, formatExpr, parseDice, type Term } from '@/lib/dice'
 
 // ------------------------------------------------------------------ Aktionen
@@ -49,6 +49,45 @@ export type CombatAction = {
   slotPool?: { level: number; max: number }[]
   /** fester Wirkungsgrad (NPC: „Version des 4. Grades“), Würfel sind schon hochgestuft */
   castLevel?: number | null
+  /** Rettungswurf nach einem Treffer („… erleidet den folgenden Effekt: Konstitutionsrettungswurf: SG 10. Misserfolg: …“) */
+  rider?: Rider | null
+}
+
+export type Rider = { ability: AbilityKey | null; dc: number; failText: string; conditions: string[] }
+
+const ABILITY_STEMS: [RegExp, AbilityKey][] = [
+  [/^(stärke|strength)/i, 'str'],
+  [/^(geschicklichkeit|dexterity)/i, 'dex'],
+  [/^(konstitution|constitution)/i, 'con'],
+  [/^(intelligenz|intelligence)/i, 'int'],
+  [/^(weisheit|wisdom)/i, 'wis'],
+  [/^(charisma)/i, 'cha'],
+]
+
+/**
+ * Rettungswurf, den ein Treffer auslöst. Formen: „Konstitutionsrettungswurf: SG 10. Misserfolg: …“ (2024),
+ * „muss einen Konstitutionsrettungswurf (SG 11) bestehen, oder …“ (älter), „Constitution Saving Throw: DC 12.
+ * Failure: …“ und – nach englischem Import ohne Attribut – „… following effect. DC 10. The target …“.
+ * Ausgelöst „wann immer … eine lange Rast beendet“ zählt nicht (kein Sofort-Effekt).
+ */
+export function riderOf(text: string | null | undefined): Rider | null {
+  if (!text) return null
+  const t = text.replace(/[*_]/g, '').replace(/\s+/g, ' ')
+  const make = (abilityWord: string | null, dc: string, fail: string, at: number): Rider | null => {
+    if (/(lange Rast|long rest)/i.test(t.slice(Math.max(0, at - 120), at))) return null
+    const failText = fail.split(/\b(?:Erfolg|Success|Misserfolg um|Failure by)\b/)[0].trim()
+    const ability = abilityWord ? (ABILITY_STEMS.find(([re]) => re.test(abilityWord))?.[1] ?? null) : null
+    return { ability, dc: Number(dc), failText, conditions: conditionsInText(failText) }
+  }
+  let m = /(\p{L}+?)s?-?rettungswurf:?\s*SG\s*(\d+)\.?\s*(?:Erster\s+)?Misserfolg:\s*(.+)$/iu.exec(t)
+  if (m) return make(m[1], m[2], m[3], m.index)
+  m = /(\p{L}+?)s?rettungswurf\s*\(SG\s*(\d+)\)\s*bestehen,?\s*(?:oder|sonst)\s*(.+)$/iu.exec(t)
+  if (m) return make(m[1], m[2], m[3], m.index)
+  m = /(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw:?\s*DC\s*(\d+)\.?\s*(?:First\s+)?Failure:\s*(.+)$/i.exec(t)
+  if (m) return make(m[1], m[2], m[3], m.index)
+  m = /(?:following effect|folgenden Effekt)[.:]?\s*(?:DC|SG)\s*(\d+)\.\s*(.+)$/i.exec(t)
+  if (m) return make(null, m[1], m[2], m.index)
+  return null
 }
 
 /** Schlüssel für verbrauchte NPC-Zauberplätze in `resources_used` */
@@ -327,6 +366,13 @@ export function parseMultiattack(text: string, actions: CombatAction[]): string[
   return steps
 }
 
+/** Zustände der Aktion und – bei Angriffen – der Rettungswurf im Treffer (seine Zustände kommen erst bei Misserfolg). */
+function withRider(kind: ActionKind, text: string): { conditions: string[]; rider: Rider | null } {
+  const rider = kind === 'attack' ? riderOf(text) : null
+  const all = conditionsInText(rider ? text.slice(0, text.search(/(rettungswurf|Saving Throw|following effect|folgenden Effekt)/i)) : text)
+  return { conditions: all.filter((c) => !rider?.conditions.includes(c)), rider }
+}
+
 function singleNpcActions(actions: NpcActionLike[]): CombatAction[] {
   return actions
     .map((a, i): CombatAction | null => {
@@ -355,7 +401,7 @@ function singleNpcActions(actions: NpcActionLike[]): CombatAction[] {
         description: a.description ?? null,
         npcKind: a.kind ?? undefined,
         uses,
-        conditions: conditionsInText(`${a.damage ?? ''}. ${a.description ?? ''}`),
+        ...withRider(kind, `${a.damage ?? ''}. ${a.description ?? ''}`),
       }
     })
     .filter((a): a is CombatAction => a !== null)
@@ -743,4 +789,32 @@ export function resolveShots(args: {
   const pending = shots.some((s, i) => s.status === 'pending' || ((s.status === 'hit' || s.status === 'crit' || s.status === 'auto') && args.shots[i].rolled === null))
   const hits = shots.filter((s) => s.total > 0).map((s) => s.total)
   return { shots, total: hits.reduce((a, b) => a + b, 0), hits, pending }
+}
+
+export type RiderState = {
+  rider: Rider
+  bonus: number
+  /** null: noch kein W20 */
+  total: number | null
+  status: 'pending' | 'saved' | 'failed'
+  /** gewählte Zustände (bei Misserfolg vorausgewählt, per Klick umschaltbar) */
+  selected: string[]
+}
+
+/** Folge-Rettungswurf eines Treffers für ein Ziel – nur wenn der Angriff getroffen hat. */
+export function riderState(
+  rider: Rider | null | undefined,
+  hit: boolean,
+  d20: number | null,
+  defense: Defense,
+  present: string[],
+  toggled: string[],
+): RiderState | null {
+  if (!rider || !hit) return null
+  const bonus = (rider.ability ? defense.saves[rider.ability] : null) ?? 0
+  const total = d20 === null ? null : d20 + bonus
+  // Regeln 2024: bei Rettungswürfen gilt keine natürliche 20/1
+  const status = total === null ? 'pending' : total >= rider.dc ? 'saved' : 'failed'
+  const auto = defaultConditions(rider.conditions, status === 'failed', defense.conditionImmunities ?? [], present)
+  return { rider, bonus, total, status, selected: rider.conditions.filter((c) => auto.includes(c) !== toggled.includes(c)) }
 }
