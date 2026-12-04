@@ -83,3 +83,52 @@ export const triggersConditions = (status: string) => ['hit', 'crit', 'failed', 
 export function defaultConditions(conditions: string[], triggered: boolean, immune: string[], present: string[]): string[] {
   return triggered ? conditions.filter((c) => !immune.includes(c) && !present.includes(c)) : []
 }
+
+// ------------------------------------------------------------------ Größenbedingung
+
+type SizeKey = 'tiny' | 'small' | 'medium' | 'large' | 'huge' | 'gargantuan'
+const SIZE_ORDER: SizeKey[] = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan']
+const SIZE_LABEL: Record<SizeKey, string> = { tiny: 'Winzig', small: 'Klein', medium: 'Mittelgroß', large: 'Groß', huge: 'Riesig', gargantuan: 'Gigantisch' }
+const SIZE_WORD: [RegExp, SizeKey][] = [
+  [/^(winzig|tiny)/i, 'tiny'],
+  [/^(mittelgroß|medium)/i, 'medium'],
+  [/^(klein|small)/i, 'small'],
+  [/^(groß|large)/i, 'large'],
+  [/^(riesig|huge)/i, 'huge'],
+  [/^(gigantisch|gargantuan)/i, 'gargantuan'],
+]
+const sizeOf = (word: string) => SIZE_WORD.find(([re]) => re.test(word))?.[1] ?? null
+
+/** Größenbedingung eines Zustands: höchstens eine Größe oder höchstens `relative` Größen größer als der Handelnde. */
+export type SizeLimit = { max: SizeKey } | { relative: number }
+
+/**
+ * Größenbedingung im Text einer Aktion („Wenn das Ziel eine Kreatur von höchstens großer Größe ist, wird es
+ * gepackt“, „If the target is a Medium or smaller creature, it has the Prone condition“, „no more than one
+ * size larger than you“). Nur, wenn die Aktion auch einen Zustand verhängt – sonst null.
+ */
+export function sizeLimitIn(text: string | null | undefined): SizeLimit | null {
+  if (!text) return null
+  const t = text.replace(/[*_]/g, '').replace(/\s+/g, ' ')
+  if (/(no more than one size larger|höchstens eine Größe größer)/i.test(t)) return { relative: 1 }
+  const m =
+    /höchstens\s+(winzig|klein|mittelgroß|groß|riesig|gigantisch)\w*\s+Größe/i.exec(t) ??
+    /von\s+höchstens\s+(winzig|klein|mittelgroß|groß|riesig|gigantisch)/i.exec(t) ??
+    /\b(Tiny|Small|Medium|Large|Huge)\s+or\s+smaller\b/i.exec(t) ??
+    /\b(winzig|klein|mittelgroß|groß|riesig)\w*\s+oder\s+kleiner/i.exec(t)
+  const size = m ? sizeOf(m[1]) : null
+  return size ? { max: size } : null
+}
+
+/** Darf der Zustand bei dieser Zielgröße greifen? Unbekannte Größe gilt als mittelgroß. */
+export function sizeAllows(limit: SizeLimit | null | undefined, target: string | null | undefined, actor?: string | null): boolean {
+  if (!limit) return true
+  const rank = (s: string | null | undefined) => SIZE_ORDER.indexOf((SIZE_ORDER.includes(s as SizeKey) ? s : 'medium') as SizeKey)
+  if ('max' in limit) return rank(target) <= rank(limit.max)
+  return rank(target) <= rank(actor) + limit.relative
+}
+
+/** „höchstens Groß“ bzw. „höchstens eine Größe größer“ */
+export function sizeLimitText(limit: SizeLimit): string {
+  return 'max' in limit ? `höchstens ${SIZE_LABEL[limit.max]}` : limit.relative === 1 ? 'höchstens eine Größe größer' : `höchstens ${limit.relative} Größen größer`
+}

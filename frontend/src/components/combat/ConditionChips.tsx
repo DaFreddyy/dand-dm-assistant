@@ -8,7 +8,10 @@ export function ConditionChips({
   immune,
   present,
   onToggle,
+  tooBig,
 }: {
+  /** Größenbedingung verfehlt („höchstens Groß“): nicht vorausgewählt, Hinweis an den Chips */
+  tooBig?: string | null
   target: string
   conditions: string[]
   selected: string[]
@@ -30,15 +33,20 @@ export function ConditionChips({
             aria-pressed={on}
             disabled={has}
             onClick={() => onToggle(id)}
-            title={has ? 'hat den Zustand schon' : immune.includes(id) ? 'laut Werten immun' : on ? 'wird beim Anwenden gesetzt' : 'nicht setzen'}
+            title={has ? 'hat den Zustand schon' : immune.includes(id) ? 'laut Werten immun' : tooBig ? `Ziel zu groß – nur ${tooBig}` : on ? 'wird beim Anwenden gesetzt' : 'nicht setzen'}
             className={cn('rounded-full border px-1.5', on ? 'border-amber-600 bg-amber-500/20 font-semibold' : 'border-border text-muted', has && 'opacity-50')}
           >
             {on ? '+' : ''}
             {conditionLabel(id)}
-            {immune.includes(id) ? ' (immun)' : has ? ' (hat)' : ''}
+            {immune.includes(id) ? ' (immun)' : has ? ' (hat)' : tooBig && !on ? ' (zu groß)' : ''}
           </button>
         )
       })}
+      {tooBig && (
+        <span className="text-amber-700 dark:text-amber-400" data-testid="too-big">
+          Ziel zu groß – nur {tooBig}
+        </span>
+      )}
     </div>
   )
 }
