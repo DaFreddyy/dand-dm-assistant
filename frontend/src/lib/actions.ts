@@ -38,6 +38,53 @@ export type CombatAction = {
   npcKind?: string
   /** begrenzte Nutzung (NPC): „3/Tag“ oder „Aufladung 5–6“; Schlüssel = Name der Aktion */
   uses?: Uses | null
+  /** mehrere Geschosse/Strahlen, frei auf Ziele verteilbar (Magisches Geschoss, Sengender Strahl …) */
+  projectiles?: Projectiles | null
+}
+
+/** Mehrere Geschosse oder Strahlen: Anzahl beim Wirken, +perLevel je höherem Platz; jedes einzeln (Angriff, Schaden). */
+export type Projectiles = { count: number; perLevel: number; noun: string }
+
+const NUMBER_WORDS: Record<string, number> = { zwei: 2, drei: 3, vier: 4, fünf: 5, two: 2, three: 3, four: 4, five: 5 }
+const PROJECTILE_NAMES: [RegExp, Omit<Projectiles, 'count'> & { count: number; cantrip?: boolean }][] = [
+  [/^(magisches geschoss|magic missile)$/i, { count: 3, perLevel: 1, noun: 'Wurfpfeil' }],
+  [/^(sengender strahl|scorching ray)$/i, { count: 3, perLevel: 1, noun: 'Strahl' }],
+  [/^(schauriger strahl|schauerlicher strahl|eldritch blast)$/i, { count: 1, perLevel: 0, noun: 'Strahl', cantrip: true }],
+]
+
+/** Strahlen eines Zaubertricks nach Stufe (Regeln 2024: ab 5, 11, 17 je einer mehr). */
+export function cantripBeams(level: number): number {
+  return 1 + (level >= 5 ? 1 : 0) + (level >= 11 ? 1 : 0) + (level >= 17 ? 1 : 0)
+}
+
+/**
+ * Erkennt Zauber mit mehreren Geschossen/Strahlen aus dem Regeltext („Du erschaffst drei leuchtende
+ * Wurfpfeile …“, „… mehr Strahlen, wenn du die 5. (zwei Strahlen) … erreichst“), sonst am Namen.
+ * `cantrip` = Anzahl wächst mit der Charakterstufe statt mit dem Platz.
+ */
+export function projectilesOf(name: string, details: string | null | undefined): (Projectiles & { cantrip: boolean }) | null {
+  const text = (details ?? '').replace(/\s+/g, ' ')
+  if (text) {
+    const nouns = '(Wurfpfeile|Geschosse|Strahlen|Pfeile|darts|rays|beams|missiles)'
+    const cantrip = new RegExp(`mehr ${nouns}|more ${nouns}`, 'i').test(text) && /(Zaubertrick-Aufwertung|Cantrip Upgrade)/i.test(text)
+    if (cantrip) return { count: 1, perLevel: 0, noun: singular(new RegExp(`mehr ${nouns}|more ${nouns}`, 'i').exec(text)!.slice(1).find(Boolean)!), cantrip: true }
+    const many = new RegExp(`\\b(zwei|drei|vier|fünf|two|three|four|five|\\d)\\s+(?:[a-zäöüß-]+\\s+){0,2}${nouns}`, 'i').exec(text)
+    if (many) {
+      const count = NUMBER_WORDS[many[1].toLowerCase()] ?? Number(many[1])
+      const more = /(zusätzlichen|weiteren|additional|one more)\s+(Wurfpfeil|Geschoss|Strahl|Pfeil|dart|ray|beam|missile)/i.test(text) ? 1 : 0
+      if (count > 1) return { count, perLevel: more, noun: singular(many[2]), cantrip: false }
+    }
+  }
+  const known = PROJECTILE_NAMES.find(([re]) => re.test(name.trim()))?.[1]
+  return known ? { count: known.count, perLevel: known.perLevel, noun: known.noun, cantrip: !!known.cantrip } : null
+}
+
+function singular(noun: string): string {
+  const n = noun.toLowerCase()
+  if (n.startsWith('wurfpfeil') || n.startsWith('dart')) return 'Wurfpfeil'
+  if (n.startsWith('geschoss') || n.startsWith('missile')) return 'Geschoss'
+  if (n.startsWith('pfeil')) return 'Pfeil'
+  return 'Strahl'
 }
 
 export type Uses = { kind: 'per_day'; max: number } | { kind: 'recharge'; min: number }
@@ -98,7 +145,7 @@ const withBonus = (dice: string, bonus: number) => {
 }
 
 /** Aktionen aus einem SC-Bogen: Waffen und vorbereitete Zauber (mit Schaden, Rettungswurf oder Heilung). */
-export function actionsFromSheet(sheet: Sheet, level: number): CombatAction[] {
+export function actionsFromSheet(sheet: Sheet, level: number, ruleText?: (id: string) => string | null | undefined): CombatAction[] {
   const d = derive(sheet, level)
   const spellMod = sheet.spell_ability ? d.mods[sheet.spell_ability] : 0
   const weapons: CombatAction[] = d.weapons.map(({ weapon: w, toHit, damageBonus }) => ({
@@ -121,8 +168,13 @@ export function actionsFromSheet(sheet: Sheet, level: number): CombatAction[] {
   const spells: CombatAction[] = d.spells
     .filter(({ spell: s }) => s.prepared !== false)
     .map(({ spell: s, toHit, dc }) => {
-      const kind: ActionKind = s.kind === 'utility' ? (s.damage ? 'auto' : 'utility') : (s.kind ?? 'auto')
-      let dice = s.damage ? ((s.level ?? 0) === 0 ? cantripDice(s.damage, level) : s.damage) : null
+      const multi = projectilesOf(s.name, s.rule_id ? ruleText?.(s.rule_id) : null)
+      // Ohne Schaden aus älteren Importen: Magisches Geschoss trifft trotzdem mit 1W4+1 Energie
+      const damage = s.damage ?? (multi && /geschoss|missile/i.test(s.name) ? '1W4+1' : null)
+      const damageType = s.damage_type ?? (multi && !s.damage && /geschoss|missile/i.test(s.name) ? 'force' : null)
+      const kind: ActionKind = s.kind === 'utility' ? (damage ? 'auto' : 'utility') : (s.kind ?? 'auto')
+      // Zaubertricks mit Strahlen werden über die Anzahl der Strahlen stärker, nicht über die Würfel
+      let dice = damage ? ((s.level ?? 0) === 0 && !multi?.cantrip ? cantripDice(damage, level) : damage) : null
       // Heilzauber: Würfel + Zaubermodifikator (z. B. Wunden heilen 2W8 + Mod.)
       if (dice && kind === 'heal') dice = withBonus(dice, spellMod)
       return {
@@ -133,7 +185,7 @@ export function actionsFromSheet(sheet: Sheet, level: number): CombatAction[] {
         toHit,
         saveDc: dc,
         saveAbility: s.save_ability ?? null,
-        parts: dice ? [{ dice, type: kind === 'heal' ? null : (s.damage_type ?? null) }] : [],
+        parts: dice ? [{ dice, type: kind === 'heal' ? null : damageType }] : [],
         halfOnSave: !!s.half_on_save,
         area: s.area ?? null,
         range: s.range ?? null,
@@ -141,6 +193,7 @@ export function actionsFromSheet(sheet: Sheet, level: number): CombatAction[] {
         concentration: !!s.concentration,
         ruleId: s.rule_id ?? null,
         description: s.notes ?? null,
+        projectiles: multi ? { count: multi.cantrip ? cantripBeams(level) : multi.count, perLevel: multi.perLevel, noun: multi.noun } : null,
       }
     })
   return [...weapons, ...spells]
@@ -537,4 +590,43 @@ export function spendSlot<T extends Pick<Sheet, 'slots' | 'pact'>>(sheet: T, cho
   }
   if (choice.kind === 'pact' && sheet.pact) return { ...sheet, pact: { ...sheet.pact, used: Math.min(sheet.pact.max ?? 0, (sheet.pact.used ?? 0) + 1) } }
   return sheet
+}
+
+// ------------------------------------------------------------------ Mehrere Geschosse/Strahlen
+
+/** Geschosse gleichmäßig auf Ziele verteilen (Rest auf die ersten). */
+export function distribute(count: number, targetIds: number[]): Record<number, number> {
+  const out: Record<number, number> = {}
+  if (!targetIds.length) return out
+  targetIds.forEach((id, i) => {
+    out[id] = Math.floor(count / targetIds.length) + (i < count % targetIds.length ? 1 : 0)
+  })
+  return out
+}
+
+export type Shot = { d20: number | null; rolled: number | null; critRolled: number | null }
+export type ShotOutcome = TargetOutcome & { index: number }
+
+/**
+ * Jedes Geschoss bzw. jeder Strahl ist ein eigener Treffer mit eigenem Schaden: Resistenz wirkt je
+ * Treffer (abgerundet), und jeder Treffer verlangt eine eigene Konzentrationsprobe.
+ */
+export function resolveShots(args: {
+  action: Pick<CombatAction, 'kind' | 'toHit' | 'saveDc' | 'saveAbility' | 'halfOnSave' | 'parts'>
+  defense: Defense
+  shots: Shot[]
+  adjust?: Partial<Record<DamageType, DamageAdjust>>
+}): { shots: ShotOutcome[]; total: number; hits: number[]; pending: boolean } {
+  const part = args.action.parts[0]
+  const shots = args.shots.map((shot, index) => {
+    const first = resolveTarget({ action: args.action, defense: args.defense, d20: shot.d20, rolls: part ? [{ part, rolled: shot.rolled }] : [], adjust: args.adjust })
+    const out =
+      first.status === 'crit' && part
+        ? resolveTarget({ action: args.action, defense: args.defense, d20: shot.d20, rolls: [{ part, rolled: (shot.rolled ?? 0) + (shot.critRolled ?? 0) }], adjust: args.adjust })
+        : first
+    return { ...out, index }
+  })
+  const pending = shots.some((s, i) => s.status === 'pending' || ((s.status === 'hit' || s.status === 'crit' || s.status === 'auto') && args.shots[i].rolled === null))
+  const hits = shots.filter((s) => s.total > 0).map((s) => s.total)
+  return { shots, total: hits.reduce((a, b) => a + b, 0), hits, pending }
 }

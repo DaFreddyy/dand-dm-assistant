@@ -3,6 +3,7 @@ import type { Combatant } from '@/api/combat'
 import { type NPC, type PC, useNpcs, usePcs } from '@/api/entities'
 import { type CombatAction, type Defense, actionsFromNpc, actionsFromSheet, npcDefense, pcDefense } from '@/lib/actions'
 import type { Sheet } from '@/lib/character'
+import { getRulebooks } from '@/rules/useRulebooks'
 
 export type CombatEntities = { pcs: Map<number, PC>; npcs: Map<number, NPC> }
 
@@ -17,7 +18,7 @@ export function useCombatEntities(cid: number | null): CombatEntities {
 export function actionsFor(c: Combatant, ents: CombatEntities): CombatAction[] {
   if (c.pc_id) {
     const pc = ents.pcs.get(c.pc_id)
-    return pc?.sheet ? actionsFromSheet(pc.sheet as Sheet, pc.level ?? 1) : []
+    return pc?.sheet ? actionsFromSheet(pc.sheet as Sheet, pc.level ?? 1, (id) => getRulebooks().de.rules.get(id)?.details) : []
   }
   if (c.npc_id) return actionsFromNpc(ents.npcs.get(c.npc_id)?.actions ?? [])
   return []

@@ -29,6 +29,8 @@ const magierin = {
     spells: [
       { id: 'fb', name: 'Feuerball', level: 3, kind: 'save', save_ability: 'dex', damage: '8W6', damage_type: 'fire', half_on_save: true, prepared: true, range: '45 Meter', area: { shape: 'sphere', size_m: 6 }, rule_id: 'srd521:spell/fireball' },
       { id: 'sg', name: 'Segnen', level: 1, kind: 'utility', concentration: true, prepared: true },
+      { id: 'mm', name: 'Magisches Geschoss', level: 1, kind: 'utility', damage: '1W4+1', damage_type: 'force', prepared: true, rule_id: 'srd521:spell/magic-missile' },
+      { id: 'sr', name: 'Sengender Strahl', level: 2, kind: 'attack', damage: '2W6', damage_type: 'fire', prepared: true, rule_id: 'srd521:spell/scorching-ray' },
     ],
   },
 }
@@ -254,5 +256,62 @@ describe('Aktion mit Zielauswahl im Tracker', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
     expect(update).toHaveBeenCalledWith({ id: 2, body: { resources_used: { 'Feuerodem (Aufladung 5–6)': 1 } } })
     expect(update).toHaveBeenCalledWith({ id: 1, body: { hp_current: 23, hp_temp: 0 } })
+  })
+
+  it('Magisches Geschoss: Wurfpfeile verteilen, Schaden je Pfeil, Resistenz je Treffer, hochstufen', () => {
+    const conc = [{ ...combatants[0] }, { ...combatants[1], conditions: ['srd521:rule/concentration'] }, combatants[2]]
+    renderTracker(1, conc)
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Thalia' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Magisches Geschoss/ }))
+    const targets = within(panel).getByRole('group', { name: 'Ziele wählen' })
+    fireEvent.click(within(targets).getByRole('button', { name: 'Goblin' }))
+    fireEvent.click(within(targets).getByRole('button', { name: 'Höllenhund' }))
+    // 3 Pfeile auf 2 Ziele: 2 + 1
+    expect(within(panel).getByTestId('allocation')).toHaveTextContent('3 Wurfpfeile verteilen: 3 von 3 vergeben')
+    expect(within(within(panel).getByTestId('target-2')).getByTestId('alloc')).toHaveTextContent('2')
+    // Platz 2 → ein Pfeil mehr
+    fireEvent.change(within(panel).getByLabelText('Zauberplatz'), { target: { value: 'slot:2' } })
+    expect(within(panel).getByTestId('upcast')).toHaveTextContent('hochgestuft: 4 Wurfpfeile')
+    expect(within(panel).getByTestId('allocation')).toHaveTextContent('4 von 4')
+    // alle 4 auf den Goblin: dem Hund einen weg, dem Goblin zwei dazu
+    fireEvent.click(within(panel).getByRole('button', { name: 'ein Wurfpfeil weniger auf Höllenhund' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'ein Wurfpfeil weniger auf Höllenhund' }))
+    expect(within(panel).getByTestId('allocation')).toHaveTextContent('2 von 4')
+    expect(within(panel).getByRole('button', { name: 'Anwenden' })).toBeDisabled()
+    fireEvent.click(within(panel).getByRole('button', { name: 'ein Wurfpfeil mehr auf Goblin' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'ein Wurfpfeil mehr auf Goblin' }))
+    ;['1', '2', '3', '4'].forEach((v, i) => fireEvent.change(within(panel).getByLabelText(`Schaden Wurfpfeil ${i + 1} Goblin`), { target: { value: v } }))
+    // je Pfeil +1: 2+3+4+5 = 14
+    expect(within(within(panel).getByTestId('target-2')).getByTestId('total')).toHaveTextContent('−14')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
+    expect(update).toHaveBeenCalledWith({ id: 2, body: { hp_current: 6, hp_temp: 0 } })
+    expect(useToasts.getState().toasts[0].message).toBe('Magisches Geschoss: Platz Grad 2, Goblin −14 (2+3+4+5)')
+  })
+
+  it('Sengender Strahl: je Strahl ein Angriffswurf, Schaden nur bei Treffer, eigene Konzentrationsproben', async () => {
+    const { useCombatNotices } = await import('@/stores/combatNotices')
+    useCombatNotices.setState({ notices: [] })
+    const conc = [{ ...combatants[0] }, { ...combatants[1], conditions: ['srd521:rule/concentration'] }, combatants[2]]
+    renderTracker(1, conc)
+    fireEvent.click(screen.getByRole('button', { name: 'Aktion von Thalia' }))
+    const panel = screen.getByTestId('action-panel')
+    fireEvent.click(within(panel).getByRole('option', { name: /Sengender Strahl/ }))
+    fireEvent.click(within(within(panel).getByRole('group', { name: 'Ziele wählen' })).getByRole('button', { name: 'Goblin' }))
+    // Zauberangriff +7 gegen RK 15 → Treffer ab 8
+    expect(within(panel).getByTestId('needed')).toHaveTextContent('Treffer ab 8')
+    fireEvent.change(within(panel).getByLabelText('W20 Strahl 1 Goblin'), { target: { value: '12' } })
+    fireEvent.change(within(panel).getByLabelText('W20 Strahl 2 Goblin'), { target: { value: '5' } })
+    fireEvent.change(within(panel).getByLabelText('W20 Strahl 3 Goblin'), { target: { value: '20' } })
+    expect(within(panel).queryByLabelText('Schaden Strahl 2 Goblin')).toBeNull() // daneben
+    fireEvent.change(within(panel).getByLabelText('Schaden Strahl 1 Goblin'), { target: { value: '7' } })
+    fireEvent.change(within(panel).getByLabelText('Schaden Strahl 3 Goblin'), { target: { value: '6' } })
+    expect(within(panel).getByRole('button', { name: 'Anwenden' })).toBeEnabled()
+    fireEvent.change(within(panel).getByLabelText('Krit Strahl 3 Goblin'), { target: { value: '5' } })
+    expect(within(within(panel).getByTestId('target-2')).getByTestId('total')).toHaveTextContent('−18')
+    fireEvent.click(within(panel).getByRole('button', { name: 'Anwenden' }))
+    expect(update).toHaveBeenCalledWith({ id: 2, body: { hp_current: 2, hp_temp: 0 } })
+    // zwei Treffer → zwei Konzentrationsproben (SG 10 je Treffer)
+    expect(useCombatNotices.getState().notices.map((n) => n.dc)).toEqual([10, 10])
   })
 })
