@@ -3004,6 +3004,10 @@ export interface components {
              * @default []
              */
             effects?: components["schemas"]["EffectIO"][];
+            /** Light M */
+            light_m?: number | null;
+            /** Darkvision M */
+            darkvision_m?: number | null;
             /** Player Name */
             player_name: string;
             /** Name Visible To Players */
@@ -3043,6 +3047,10 @@ export interface components {
             reaction_used?: boolean | null;
             /** Effects */
             effects?: components["schemas"]["EffectIO"][] | null;
+            /** Light M */
+            light_m?: number | null;
+            /** Darkvision M */
+            darkvision_m?: number | null;
             /** Resources Used */
             resources_used?: {
                 [key: string]: number;
@@ -3542,6 +3550,12 @@ export interface components {
              * @default []
              */
             labels?: components["schemas"]["LayoutLabel"][];
+            /**
+             * Ambient
+             * @default bright
+             * @enum {string}
+             */
+            ambient?: "bright" | "dim" | "dark";
         };
         /** LayoutIO */
         LayoutIO: {
@@ -3604,6 +3618,8 @@ export interface components {
             hidden?: boolean;
             /** Label */
             label?: string | null;
+            /** Light M */
+            light_m?: number | null;
         };
         /** LayoutWall */
         LayoutWall: {

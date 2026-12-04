@@ -1,6 +1,6 @@
 # Plan: Kartenbau – Kampfgebiete und Orte selbst bauen
 
-Stand: 2026-12-04 · **Phasen A–C umgesetzt (0.20.0–0.22.0)**, Phase D: Sichtlinien (0.32.0) und Bereiche an Wänden (0.33.0) umgesetzt, Rest offen. Umsetzungsdetails: `docs/ARCHITEKTUR.md` §5 „Kartenbau Phase A“.
+Stand: 2026-12-04 · **Phasen A–C umgesetzt (0.20.0–0.22.0)**, Phase D: Sichtlinien (0.32.0), Bereiche an Wänden (0.33.0) und Licht/Dunkelsicht (0.41.0) umgesetzt, Rest offen. Umsetzungsdetails: `docs/ARCHITEKTUR.md` §5 „Kartenbau Phase A“.
 Einstieg für die Umsetzung: erst `CLAUDE.md`, `docs/HANDOVER.md`, `docs/ARCHITEKTUR.md` (§2, §5 Kampfkarte) lesen, dann diese Datei.
 
 ## 0. Ziel

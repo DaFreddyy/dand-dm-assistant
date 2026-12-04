@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addObject, addRoom, emptyLayout, paintCells, setDoor, unitKey } from './edit'
-import { cellRevealed, visibleCells } from './vision'
+import { cellRevealed, lightLevels, lightSources, visibleCells } from './vision'
 
 const idx = (cols: number, c: number, r: number) => r * cols + c
 
@@ -92,5 +92,41 @@ describe('Wirkungsbereiche an Wänden', () => {
     const reach = effectReach(l, 4, 2)
     expect(reach(4, 1)).toBe(true)
     expect(reach(4, 2)).toBe(true)
+  })
+})
+
+describe('Licht und Dunkelsicht', () => {
+  it('helles Umgebungslicht: alles hell, keine Einschränkung', () => {
+    const l = emptyLayout(8, 6, 'grass')
+    expect([...lightLevels(l, lightSources(l))].every((x) => x === 2)).toBe(true)
+  })
+
+  it('Dunkel: Lagerfeuer erhellt 6 m hell und 6 m dämmrig, Wände werfen Schatten', () => {
+    let l = { ...emptyLayout(20, 5, 'stone_floor') }
+    l = { ...l, data: { ...l.data, ambient: 'dark' as const } }
+    l = addObject(l, 'campfire', { col: 2, row: 2 }).layout
+    const lv = lightLevels(l, lightSources(l))
+    expect(lv[idx(20, 6, 2)]).toBe(2) // 4 Felder Abstand = 6 m
+    expect(lv[idx(20, 7, 2)]).toBe(1)
+    expect(lv[idx(20, 10, 2)]).toBe(1) // 8 Felder = 12 m
+    expect(lv[idx(20, 11, 2)]).toBe(0)
+    // Raum daneben: hinter der Wand bleibt es dunkel
+    const walled = addRoom(l, { col: 5, row: 0 }, { col: 9, row: 4 }, null)
+    expect(lightLevels(walled, lightSources(walled))[idx(20, 6, 2)]).toBe(0)
+  })
+
+  it('getragenes Licht und Dunkelsicht bestimmen, was SC im Dunkeln sehen', () => {
+    let l = emptyLayout(30, 3, 'stone_floor')
+    l = { ...l, data: { ...l.data, ambient: 'dark' as const } }
+    const light = lightLevels(l, lightSources(l, [{ col: 0, row: 1, size: 1, bright: 4 }]))
+    // Mensch mit Fackel: sieht bis 12 m (8 Felder), dahinter nichts
+    const human = visibleCells(l, [{ col: 0, row: 1, size: 1 }], Infinity, light)
+    expect(human.has(idx(30, 8, 1))).toBe(true)
+    expect(human.has(idx(30, 9, 1))).toBe(false)
+    // Zwerg ohne Licht (Dunkelsicht 36 m = 24 Felder)
+    const dark = lightLevels(l, lightSources(l))
+    const dwarf = visibleCells(l, [{ col: 0, row: 1, size: 1, darkvision: 24 }], Infinity, dark)
+    expect(dwarf.has(idx(30, 24, 1))).toBe(true)
+    expect(dwarf.has(idx(30, 25, 1))).toBe(false)
   })
 })

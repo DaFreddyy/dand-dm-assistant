@@ -156,7 +156,7 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
         </div>
       </div>
       <aside className="w-[26rem] shrink-0 space-y-3 overflow-y-auto border-l border-border p-3">
-        {selected && <Inspector c={selected} onClose={() => setSelectedId(null)} onMove={move} onSize={(size) => actions.update.mutate({ id: selected.id, body: { size } })} />}
+        {selected && <Inspector c={selected} onClose={() => setSelectedId(null)} onMove={move} onSize={(size) => actions.update.mutate({ id: selected.id, body: { size } })} onPatch={(body) => actions.update.mutate({ id: selected.id, body })} />}
         <InitiativeTracker combat={combat} selectedId={selectedId} onSelect={setSelectedId} coverFor={coverFor} />
       </aside>
     </div>
@@ -283,16 +283,26 @@ function Hint({ children }: { children: React.ReactNode }) {
   return <div className="grid h-full place-items-center p-6 text-center text-sm text-muted"><div className="max-w-sm space-y-2">{children}</div></div>
 }
 
+/** Getragenes Licht (Regeln 2024): heller Radius in m, dämmrig noch einmal so weit */
+const CARRIED_LIGHT = [
+  { label: 'Kerze', m: 1.5 },
+  { label: 'Fackel', m: 6 },
+  { label: 'Licht (Zauber)', m: 6 },
+  { label: 'Laterne', m: 9 },
+]
+
 function Inspector({
   c,
   onClose,
   onMove,
   onSize,
+  onPatch,
 }: {
   c: Combatant
   onClose: () => void
   onMove: (id: number, cell: Cell | null) => void
   onSize: (size: Size) => void
+  onPatch?: (body: { light_m?: number | null; darkvision_m?: number | null }) => void
 }) {
   const max = c.hp_max
   const cur = c.hp_current ?? max
@@ -339,6 +349,43 @@ function Inspector({
             ))}
           </select>
         </label>
+        {onPatch && (
+          <label className="flex items-center gap-1.5 text-xs text-muted" title="Getragenes Licht: heller Radius, dämmrig noch einmal so weit">
+            Licht
+            <select
+              aria-label="Getragenes Licht"
+              value={c.light_m ?? ''}
+              onChange={(e) => onPatch({ light_m: e.target.value ? Number(e.target.value) : null })}
+              className="h-7 rounded-md border border-border bg-panel px-1 text-xs text-fg"
+            >
+              <option value="">keins</option>
+              {CARRIED_LIGHT.map((l) => (
+                <option key={l.label} value={l.m}>
+                  {l.label} ({formatMeters(l.m)})
+                </option>
+              ))}
+              {c.light_m != null && !CARRIED_LIGHT.some((l) => l.m === c.light_m) && <option value={c.light_m}>{formatMeters(c.light_m)}</option>}
+            </select>
+          </label>
+        )}
+        {onPatch && c.kind === 'pc' && (
+          <label className="flex items-center gap-1.5 text-xs text-muted" title="Dunkelsicht: automatisch aus der Spezies des Charakters">
+            Dunkelsicht
+            <select
+              aria-label="Dunkelsicht"
+              value={c.darkvision_m ?? ''}
+              onChange={(e) => onPatch({ darkvision_m: e.target.value === '' ? null : Number(e.target.value) })}
+              className="h-7 rounded-md border border-border bg-panel px-1 text-xs text-fg"
+            >
+              <option value="">aus der Spezies</option>
+              {[0, 9, 18, 36].map((m) => (
+                <option key={m} value={m}>
+                  {m ? formatMeters(m) : 'keine'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {c.col !== null && (
           <Button size="sm" variant="ghost" onClick={() => onMove(c.id, null)}>
             Von der Karte nehmen

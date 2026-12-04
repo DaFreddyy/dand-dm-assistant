@@ -735,6 +735,8 @@ class LayoutObject(BaseModel):
     rot: int = Field(default=0, ge=0, lt=360)
     hidden: bool = False  # nur der DM sieht es (Falle, versteckte Truhe)
     label: str | None = Field(default=None, max_length=200)
+    # Lichtquelle: heller Radius in m (dämmrig noch einmal so weit); None = Vorgabe des Katalogs
+    light_m: float | None = Field(default=None, ge=0, le=60)
 
 
 class LayoutLabel(BaseModel):
@@ -757,6 +759,8 @@ class LayoutData(BaseModel):
     walls: list[LayoutWall] = Field(default=[], max_length=4000)
     objects: list[LayoutObject] = Field(default=[], max_length=4000)
     labels: list[LayoutLabel] = Field(default=[], max_length=500)
+    # Umgebungslicht (Regeln 2024): hell, dämmrig oder dunkel
+    ambient: Literal["bright", "dim", "dark"] = "bright"
 
     @model_validator(mode="after")
     def _palette(self) -> "LayoutData":
@@ -1299,6 +1303,8 @@ class CombatantPatch(BaseModel):
     reaction_used: bool | None = None
     # Verbrauch begrenzter NPC-Fähigkeiten: Aktionsname → Anzahl (ersetzt den ganzen Eintrag)
     effects: list[EffectIO] | None = Field(default=None, max_length=50)
+    light_m: float | None = Field(default=None, ge=0, le=60)
+    darkvision_m: float | None = Field(default=None, ge=0, le=120)
     resources_used: dict[str, Annotated[int, Field(ge=0, le=99)]] | None = Field(
         default=None, max_length=50
     )
@@ -1336,6 +1342,8 @@ class CombatantOut(BaseModel):
     reaction_used: bool
     resources_used: dict[str, int] = {}
     effects: list[EffectIO] = []
+    light_m: float | None = None
+    darkvision_m: float | None = None
     # So erscheint der Teilnehmer in der Spieleransicht (z. B. „Unbekannte Gestalt“)
     player_name: str
     # False = NPC ist weder bekannt noch Gegnertyp → Spieler sehen nur den Platzhalter
