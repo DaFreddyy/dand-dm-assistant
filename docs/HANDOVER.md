@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-Stand: 2026-12-04 · Version **0.48.0** (Ebenenwechsel nur über Treppe, Leiter, Falltür, Geheimtür); Kartenvorlagen laufen nach `docs/PLAN-KARTENVORLAGEN.md` §4 (V1–V6), Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Frühere Aufträge (Nacht 04.12., „4 Punkte“, „6 dann 1 und 2“, Auftrag 10:06) sind vollständig erledigt.
+Stand: 2026-12-04 · Version **0.49.0** (Übergang zwischen Stockwerken ist Pflicht beim Kartenbau); Kartenvorlagen laufen nach `docs/PLAN-KARTENVORLAGEN.md` §4 (V1–V6), Fred hat Mergen nach jedem PR bei grüner CI freigegeben. Frühere Aufträge (Nacht 04.12., „4 Punkte“, „6 dann 1 und 2“, Auftrag 10:06) sind vollständig erledigt.
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md`. Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
 ## Kartenvorlagen und Stockwerke (Auftrag Fred, 2026-12-04 10:51 / 13:31) – erledigt (0.42.0–0.47.0)
@@ -112,6 +112,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Gegner-Suche über alle Quellen | Ein Suchfeld in Szene und Tracker für Kampagne, Vorlagen, Bibliothek und SRD; Fehlendes wird automatisch angelegt | 0.19.0 |
 | Dauer von Zuständen | Zustände mit Dauer laufen beim Zugwechsel ab (Server), Rettungswürfe am Zugende werden abgefragt, Konzentrationsende beendet die Wirkungen | 0.34.0 |
 | Ebenenwechsel | Nur über Treppe/Leiter/Falltür/Geheimtür an der Figur; Karte und Spieleransicht folgen der Figur | 0.48.0 |
+| Übergang Pflicht | Neues Stockwerk nur mit Übergang; Warnbalken im Kartenbau, Gegenstück per Klick setzen | 0.49.0 |
 | Vorlagen Wildnis | 7 Wildnis-Vorlagen; Plan Kartenvorlagen abgeschlossen (48 Vorlagen) | 0.47.0 |
 | Vorlagen Höhlen/Dungeons/besondere Orte | 21 neue Vorlagen (u. a. Schiff mit Laderaum, Zauberturm und Wachturm mit 3 Ebenen, Arena, Zwergenhalle) | 0.46.0 |
 | Vorlagen Tavernen/Läden/Siedlung | 16 neue Vorlagen, teils mehrstöckig (Dorftaverne, Gasthof, Herrenhaus, Friedhof mit Gruft) | 0.45.0 |

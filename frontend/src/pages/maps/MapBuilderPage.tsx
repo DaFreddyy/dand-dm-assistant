@@ -49,6 +49,7 @@ import {
 import {
   MAX_CELLS,
   type Region,
+  addObject,
   clearRegion,
   duplicateObjects,
   extractRegion,
@@ -64,6 +65,7 @@ import { OBJECT_ART } from '@/lib/mapkit/objectArt'
 import { BUILTIN_STAMPS } from '@/lib/mapkit/stamps'
 import { MAP_TEMPLATES, TEMPLATE_CATEGORIES } from '@/lib/mapkit/templates'
 import { FloorBar } from '@/components/mapkit/FloorBar'
+import { FloorLinks } from '@/components/mapkit/FloorLinks'
 import { levelLabel } from '@/lib/mapkit/floors'
 import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
 import { useApp } from '@/stores/app'
@@ -252,7 +254,7 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
         <span className="text-xs text-muted">
           {(layout.cols * 1.5).toLocaleString('de-DE')} × {(layout.rows * 1.5).toLocaleString('de-DE')} m
         </span>
-        <FloorBar className="ml-2" mapId={map.id} canCreate onSelect={(f) => navigate(`/karten/${f.id}/bauen`)} onCreated={(f) => navigate(`/karten/${f.id}/bauen`)} />
+        <FloorBar className="ml-2" mapId={map.id} currentLayout={layout} canCreate onSelect={(f) => navigate(`/karten/${f.id}/bauen`)} onCreated={(f) => navigate(`/karten/${f.id}/bauen`)} />
         {below && (
           <label className="flex items-center gap-1 text-xs text-muted" title="Stockwerk darunter halbtransparent einblenden – zum Abpausen von Wänden und Treppen">
             <input type="checkbox" checked={underlayOn} onChange={(e) => setUnderlayOn(e.target.checked)} />
@@ -277,6 +279,7 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
           </Button>
         </div>
       </header>
+      <FloorLinks layout={layout} level={map.level ?? 0} floors={floors} onPlaceHere={(type, col, row) => apply((l) => addObject(l, type, { col, row }).layout)} />
 
       {editor.status === 'conflict' && (
         <div role="alert" className="flex flex-wrap items-center gap-2 border-b border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
