@@ -98,7 +98,7 @@ describe('Monster-Bibliothek', () => {
     state.copy.mockResolvedValue({ id: 5, name: 'Moorzombie' }) // Backend liefert die vorhandene Kopie
     renderLib()
     const card = screen.getByRole('article', { name: 'Moorzombie' })
-    expect(card).toHaveTextContent('in Kampagne')
+    expect(card).toHaveTextContent('übernommen')
     expect(screen.getAllByRole('link', { name: 'Vorlage öffnen' })).toHaveLength(1)
     fireEvent.click(within(card).getByRole('button', { name: /Als Gegner/ }))
     await waitFor(() => expect(state.fromTemplate).toHaveBeenCalledWith({ templateId: 5, is_generic: true }))

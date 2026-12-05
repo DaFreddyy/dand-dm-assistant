@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap } from './client'
 import type { components } from './schema'
 import type { NPC } from './entities'
+import { useApp } from '@/stores/app'
 
 type S = components['schemas']
 export type StatTemplate = S['StatTemplateOut']
@@ -39,12 +40,14 @@ const refresh = (qc: ReturnType<typeof useQueryClient>) => {
   void qc.invalidateQueries({ queryKey: ['backlinks'] })
 }
 
-export function useStatTemplates(cid: number | null) {
+/**
+ * Alle Vorlagen – sie sind zentral und gelten in jeder Kampagne. `_cid` bleibt nur, damit die
+ * Aufrufer unverändert bleiben; die Liste ist für alle Kampagnen dieselbe.
+ */
+export function useStatTemplates(_cid?: number | null) {
   return useQuery({
-    queryKey: ['stat-templates', cid],
-    enabled: cid !== null,
-    queryFn: async () =>
-      unwrap(await api.GET('/api/campaigns/{campaign_id}/stat-templates', { params: { path: { campaign_id: cid! } } })),
+    queryKey: ['stat-templates'],
+    queryFn: async () => unwrap(await api.GET('/api/stat-templates')),
   })
 }
 
@@ -57,11 +60,11 @@ export function useStatTemplate(id: number | null | undefined) {
   })
 }
 
-export function useCreateStatTemplate(cid: number) {
+/** Neue (zentrale) Vorlage anlegen */
+export function useCreateStatTemplate(_cid?: number) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (body: StatTemplateCreate) =>
-      unwrap(await api.POST('/api/campaigns/{campaign_id}/stat-templates', { params: { path: { campaign_id: cid } }, body })),
+    mutationFn: async (body: StatTemplateCreate) => unwrap(await api.POST('/api/stat-templates', { body })),
     onSuccess: (t) => {
       qc.setQueryData(['stat-template', t.id], t)
       refresh(qc)
@@ -81,13 +84,16 @@ export function useUpdateStatTemplate(id: number) {
   })
 }
 
-/** Neuen NPC aus einer Vorlage anlegen (erbt alle Werte) */
+/** Neuen NPC aus einer Vorlage anlegen (erbt alle Werte) – in der aktiven Kampagne */
 export function useNpcFromTemplate() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async ({ templateId, ...body }: { templateId: number } & S['NpcFromTemplate']) =>
       unwrap(
-        await api.POST('/api/stat-templates/{template_id}/npcs', { params: { path: { template_id: templateId } }, body }),
+        await api.POST('/api/stat-templates/{template_id}/npcs', {
+          params: { path: { template_id: templateId } },
+          body: { ...body, campaign_id: body.campaign_id ?? useApp.getState().campaignId },
+        }),
       ),
     onSuccess: () => refresh(qc),
   })

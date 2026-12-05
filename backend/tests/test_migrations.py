@@ -423,3 +423,59 @@ def test_floors_migration_keeps_maps_and_everything_attached(settings: Settings)
     assert con.execute("SELECT map_id FROM combats").fetchall() == [(1,)]
     assert con.execute("SELECT col, row, level FROM combatants").fetchall() == [(2, 1, 0)]
     con.close()
+
+
+def test_central_templates_migration_keeps_templates_actions_and_npcs(settings: Settings):
+    cfg = alembic_config(settings)
+    settings.data_dir.mkdir(parents=True)
+    command.upgrade(cfg, "14b31c062b67")  # Stand vor den zentralen Vorlagen
+
+    con = sqlite3.connect(settings.db_path)
+    now = "2026-01-01 00:00:00"
+    con.executescript(
+        f"""
+        PRAGMA foreign_keys=ON;
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (1, 'A', '{now}', '{now}');
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (2, 'B', '{now}', '{now}');
+        INSERT INTO stat_templates (id, campaign_id, name, ac, created_at, updated_at)
+            VALUES (1, 1, 'Wache', 16, '{now}', '{now}');
+        INSERT INTO stat_templates (id, campaign_id, name, ac, created_at, updated_at)
+            VALUES (2, 2, 'Ritter', 18, '{now}', '{now}');
+        INSERT INTO stat_template_actions (template_id, kind, name, sort_order)
+            VALUES (1, 'attack', 'Speer', 0);
+        INSERT INTO npcs (id, campaign_id, name, status, is_generic, known_to_players,
+                          template_id, created_at, updated_at)
+            VALUES (1, 1, 'Torwache', 'alive', 1, 0, 1, '{now}', '{now}');
+        INSERT INTO search_index (entity_type, entity_id, campaign_id, title, subtitle, body)
+            VALUES ('stat_template', 1, 1, 'Wache', 'Vorlage', '');
+        INSERT INTO entity_links (source_type, source_id, source_field, target_type, target_id,
+                                  campaign_id)
+            VALUES ('stat_template', 1, 'notes', 'npc', 1, 1);
+        """
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(cfg, "head")
+    con = sqlite3.connect(settings.db_path)
+    assert con.execute(
+        "SELECT id, campaign_id, name FROM stat_templates ORDER BY id"
+    ).fetchall() == [
+        (1, None, "Wache"),
+        (2, None, "Ritter"),
+    ]
+    assert con.execute("SELECT name FROM stat_template_actions").fetchall() == [("Speer",)]
+    assert con.execute("SELECT template_id FROM npcs").fetchall() == [(1,)]
+    assert con.execute(
+        "SELECT campaign_id FROM search_index WHERE entity_type = 'stat_template'"
+    ).fetchall() == [(None,)]
+    assert con.execute("SELECT COUNT(*) FROM entity_links").fetchone()[0] == 0
+    con.close()
+
+    command.downgrade(cfg, "14b31c062b67")  # zurück: an die Kampagne des NPCs bzw. die älteste
+    con = sqlite3.connect(settings.db_path)
+    assert con.execute("SELECT id, campaign_id FROM stat_templates ORDER BY id").fetchall() == [
+        (1, 1),
+        (2, 1),
+    ]
+    con.close()

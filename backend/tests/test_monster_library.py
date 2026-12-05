@@ -154,13 +154,15 @@ def test_custom_folder(client: TestClient, settings: Settings, tmp_path: Path):
 def test_library_available_in_every_campaign_and_copied_as_template(client: TestClient):
     monster = client.get("/api/library/monsters").json()["monsters"][0]
     body = {k: v for k, v in monster.items() if k not in ("id", "file")}
+    first = client.post("/api/campaigns", json={"name": "Kampagne A"}).json()["id"]
+    r = client.post(f"/api/campaigns/{first}/stat-templates", json=body)
+    assert r.status_code == 201
+    t = r.json()
+    assert t["source_rule_id"] == monster["id"]
+    assert len(t["actions"]) == 3
+    # Vorlagen sind zentral – die zweite Kampagne sieht dieselbe Vorlage
     for name in ("Kampagne A", "Kampagne B"):
-        cid = client.post("/api/campaigns", json={"name": name}).json()["id"]
-        r = client.post(f"/api/campaigns/{cid}/stat-templates", json=body)
-        assert r.status_code == 201
-        t = r.json()
-        assert t["source_rule_id"] == monster["id"]
-        assert len(t["actions"]) == 3
+        cid = client.post("/api/campaigns", json={"name": name + " 2"}).json()["id"]
         listed = client.get(f"/api/campaigns/{cid}/stat-templates").json()
         assert [x["name"] for x in listed] == [monster["name"]]
 
@@ -295,7 +297,9 @@ def test_copy_to_campaign_with_details_and_portrait(client: TestClient, settings
     assert again["id"] == t["id"]
 
     # NPC aus der Vorlage übernimmt Porträt und zeigt den erweiterten Stat-Block
-    npc = client.post(f"/api/stat-templates/{t['id']}/npcs", json={"is_generic": True}).json()
+    npc = client.post(
+        f"/api/stat-templates/{t['id']}/npcs", json={"is_generic": True, "campaign_id": cid}
+    ).json()
     assert npc["portrait_media_id"] == t["portrait_media_id"]
     assert npc["template_details"]["senses"].startswith("Dunkelsicht")
 

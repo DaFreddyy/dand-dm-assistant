@@ -265,7 +265,8 @@ def _clear(conn, kind: str, obj_id: int) -> None:
 
 def _write(conn, kind: str, spec: Spec, obj) -> None:
     rows = []
-    for field in spec.fields:
+    # Zentrale Einträge (Vorlagen, campaign_id NULL) gehören keiner Kampagne → keine Backlinks
+    for field in spec.fields if obj.campaign_id is not None else ():
         for target_type, target_id in find_links(getattr(obj, field)):
             rows.append(
                 {

@@ -30,7 +30,8 @@ const selectClass = 'h-8 max-w-52 rounded-md border border-border bg-panel px-2 
 
 /**
  * Monster-Bibliothek auf der Vorlagen-Seite: eigene Monster aus dem lokalen JSON-Ordner, für alle
- * Kampagnen. „Als Vorlage“/„Als Gegner“ kopiert ein Monster samt Bild in die aktuelle Kampagne.
+ * Kampagnen. „Als Vorlage“ macht ein Monster samt Bild zur (zentralen) Vorlage, „Als Gegner“ legt
+ * zusätzlich einen Gegnertyp in der aktuellen Kampagne an.
  * `?bibliothek=<id>` in der Adresse öffnet die Vorschau (z. B. aus Strg+K).
  */
 export function MonsterLibrary({ campaignId, filter: text }: { campaignId: number; filter: string }) {
@@ -90,7 +91,7 @@ export function MonsterLibrary({ campaignId, filter: text }: { campaignId: numbe
       </header>
       <p className="text-sm text-muted">
         Eigene Monster als JSON-Dateien in einem Ordner auf diesem Rechner – in allen Kampagnen verfügbar, nie im Repo oder online.
-        „Als Vorlage“ kopiert ein Monster samt Bild in diese Kampagne; Änderungen an der Datei wirken danach nicht zurück.
+        „Als Vorlage“ übernimmt ein Monster samt Bild als Vorlage für alle Kampagnen; Änderungen an der Datei wirken danach nicht zurück.
       </p>
 
       {settingsOpen && lib && <FolderSettings folder={lib.folder} isDefault={lib.is_default} defaultFolder={lib.default_folder} />}
@@ -225,7 +226,7 @@ function useLibraryActions(monster: LibraryMonster, campaignId: number) {
 
   async function asTemplate() {
     const t = await copy.mutateAsync(monster.id)
-    toast(`„${t.name}“ als Vorlage in der Kampagne`, { label: 'Öffnen', run: () => navigate(`/vorlagen/${t.id}`) })
+    toast(`„${t.name}“ als Vorlage übernommen`, { label: 'Öffnen', run: () => navigate(`/vorlagen/${t.id}`) })
   }
 
   async function asEnemy() {
@@ -273,9 +274,9 @@ function MonsterCard({
             {monster.name}
           </button>
           {copy && (
-            <span className="ml-auto shrink-0 text-xs text-success" title="Schon als Vorlage in dieser Kampagne">
+            <span className="ml-auto shrink-0 text-xs text-success" title="Schon als Vorlage übernommen">
               <Check className="mr-0.5 inline size-3" />
-              in Kampagne
+              übernommen
             </span>
           )}
         </div>
@@ -321,7 +322,7 @@ function Preview({ monster, campaignId, copy }: { monster: LibraryMonster; campa
         <div className="flex flex-wrap items-center gap-2">
           {copy ? (
             <Link to={`/vorlagen/${copy.id}`} className="text-sm text-accent hover:underline">
-              Vorlage in dieser Kampagne öffnen
+              Vorlage öffnen
             </Link>
           ) : (
             <Button size="sm" variant="primary" onClick={asTemplate} disabled={busy}>

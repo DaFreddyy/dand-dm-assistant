@@ -188,9 +188,9 @@ Die Kürzel wirken überall, auch in der Spieleransicht (F9). Das Präsentations
 **Lizenzen:** Verwende nur Musik, die du nutzen darfst – z. B. CC0/gemeinfreie Stücke (auf OpenGameArt.org oder Freesound.org nach Lizenz „CC0“ filtern) oder Musik, die du gekauft hast. Lege die Lizenz am besten als Textdatei neben die Tracks; CC-BY-Stücke nur mit Namensnennung verwenden. Mitgeliefert wird bewusst nichts, damit Lizenzlage und exe-Größe sauber bleiben.
 
 ## Vorlagen für NPCs und Monster
-Unter **Vorlagen** legst du Stat-Blöcke einmal an (z. B. „Wache“, „Banditenhauptmann“) – selbst, aus einer Kreatur im Regelwerk („Als Vorlage“ an der Kreaturenkarte) oder aus einem bestehenden NPC („Als Vorlage speichern“).
+Unter **Vorlagen** legst du Stat-Blöcke einmal an (z. B. „Wache“, „Banditenhauptmann“). Vorlagen sind **zentral** und gelten in allen Kampagnen – selbst, aus einer Kreatur im Regelwerk („Als Vorlage“ an der Kreaturenkarte) oder aus einem bestehenden NPC („Als Vorlage speichern“).
 
-- **Anwenden:** In der NPC-Liste eine Vorlage aus der rechten Leiste auf einen NPC ziehen, im Stat-Block eines NPCs eine Vorlage wählen oder in einer Szene auf „Beteiligte & Gegner“ ziehen (legt einen neuen Gegner an).
+- **Anwenden:** In der NPC-Liste eine Vorlage aus der rechten Leiste auf einen NPC ziehen, im Stat-Block eines NPCs „Vorlage wählen“ (sucht auch in Bibliothek und Regelwerk und übernimmt einen Treffer direkt als Vorlage) oder in einer Szene auf „Beteiligte & Gegner“ ziehen (legt einen neuen Gegner an).
 - **Anpassen:** Der NPC erbt alle Werte (kursiv dargestellt). Änderst du ein Feld, gilt der Wert nur für diesen NPC; ↺ setzt ihn auf die Vorlage zurück. Änderungen an der Vorlage wirken auf alle verknüpften NPCs. „Lösen“ übernimmt die Werte fest.
 - **Zustand im Encounter:** Je Gegnergruppe einer Szene lässt sich ein Zustand wählen – Angeschlagen (¾ TP), Verletzt (½), Schwer verletzt (¼), Gestärkt (+25 %), Elite (+50 %). Der Kampf startet mit den angepassten TP; die angezeigte Schwierigkeit bleibt die offizielle nach HG. Mit „Einzeln“ bekommt jeder Gegner der Gruppe seinen eigenen TP-Zustand und eigene Zustände zu Kampfbeginn.
 
