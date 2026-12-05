@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-**Stand: 2026-12-04, 20:30 · Version 0.54.0 · alles auf `main`, keine offenen PRs, keine angefangene Arbeit.**
+**Stand: 2026-12-05, 16:40 · Version 0.54.1 · alles auf `main`, keine offenen PRs, keine angefangene Arbeit.**
 
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
@@ -39,6 +39,7 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 | #67 | 0.53.0 | 15:16 Punkt 4: Abenteuer-Import per Datei + Blueprint; NPC-Feld „Dialoge & typische Sätze“ | siehe unten |
 | #68 | – | Doku und Übergabe | – |
 | #69 | 0.54.0 | 19:35 „NSC Gebäuden zuordnen (Wachen, Ladenbesitzer), damit man sie dort antrifft – mit Dialog-Optionen und Beschreibungen für die Spieler“; dazu **fett**/_kursiv_/Listen in Texten | `location_npcs`, `components/LocationNpcs.tsx`, `lib/locationNpcs.ts` (`presenceAround`), `SessionModePage`, `RichTextView` + `lib/richtext.ts` (`markSegments`) |
+| – | 0.54.1 | 05.12. Fehlerbericht: Neustart nach Update scheitert mit „Failed to load Python DLL … _MEI…“ | `services/updates.py` (`fresh_environment`, `helper_script`) |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.
@@ -206,6 +207,7 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 | Lizenz | SRD erlaubt außer der Namensnennung keine Verweise auf den Herausgeber | sichtbar „5E-kompatibel“, „Regeln 2024“ statt „D&D“/„DMG“; Namensnennung wörtlich lassen |
 | Version | Tag `v0.7.0` wurde mit `pyproject` 0.6.0 gebaut | **vor jedem Release `backend/pyproject.toml` (+ `uv lock`) anheben** – genau das löst das Release aus; Workflow bricht ab, wenn ein Hand-Tag nicht zur Version passt |
 | Update | onefile-exe hat zwei Prozesse (PyInstaller-Starter sperrt die Datei) | `update.cmd` wartet auf beide PIDs und wiederholt das Umbenennen; `ping` statt `timeout` (ohne Konsole) |
+| Update | Neue exe erbt `_MEIPASS2`/`_PYI_*` der alten und sucht deren gelöschten `_MEI`-Ordner („Failed to load Python DLL“) | Hilfsskript und neue exe mit `PYINSTALLER_RESET_ENVIRONMENT=1` und ohne diese Variablen starten (`updates.fresh_environment`) |
 | Spieleransicht | F9 blieb schwarz, weil Initiative nicht freigegeben | gewollt; Umschalter auch in F9 sichtbar |
 | Import | `entity_tags` steht in `sorted_tables` vor den getaggten Tabellen | polymorphe Zuordnungen zuletzt einfügen (`campaign_io.import_data`) |
 | Layout | Neue Bedienelemente in Zeilen sprengten die Spalte (`1fr` wächst mit dem Inhalt) | Spalten als `minmax(0,1fr)`, Zeilen mit `flex-wrap` |
@@ -239,7 +241,7 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 193 Tests
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 195 Tests
 cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 657 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```

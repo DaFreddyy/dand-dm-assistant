@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.54.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.54.1 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -23,7 +23,7 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 
 - **Starten:** `DM-Assistent.exe` doppelklicken. Die App läuft offline in einem eigenen Fenster. Beim allerersten Start warnt Windows: „Weitere Informationen → Trotzdem ausführen“.
 - **Deine Daten** liegen in `%APPDATA%\DM-Assistent` (Datenbank, Bilder, Backups, Musik, Monster) – getrennt von der exe. Die exe kannst du also austauschen oder verschieben, ohne etwas zu verlieren.
-- **Updates:** Seitenleiste unten → **Über & Updates** → „Nach Updates suchen“ → **„Jetzt aktualisieren“**. Die App lädt die neue Version, prüft sie, sichert die Datenbank und startet neu. Optional: „Beim Start nach Updates suchen“. Das ist der einzige Internetzugriff der App.
+- **Updates:** Seitenleiste unten → **Über & Updates** → „Nach Updates suchen“ → **„Jetzt aktualisieren“**. Die App lädt die neue Version, prüft sie, sichert die Datenbank und startet neu. Bis 0.54.0 konnte der Neustart mit „Failed to load Python DLL“ scheitern – dann die App einfach von Hand starten, das Update ist trotzdem installiert. Ab dem Update von 0.54.1 auf die nächste Version ist das behoben. Optional: „Beim Start nach Updates suchen“. Das ist der einzige Internetzugriff der App.
 - **Backups:** automatisch beim Start, bei „Sitzung abschließen“ und vor jedem Update. Unter **Über & Updates → Backup** kannst du einen zweiten Ordner eintragen (OneDrive, USB-Stick), dorthin geht dann zusätzlich eine Kopie. Für alles inklusive Bilder: **Kampagnen-Export** auf der Übersicht.
 - **Gelöscht ist nicht weg:** Einträge wandern in den Papierkorb (bleiben in der Datenbank). Direkt nach dem Löschen holt **„Rückgängig“** in der Meldung sie zurück.
 

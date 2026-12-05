@@ -231,6 +231,23 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
+PYI_ENV_VARS = (
+    "_MEIPASS2",
+    "_PYI_APPLICATION_HOME_DIR",
+    "_PYI_ARCHIVE_FILE",
+    "_PYI_PARENT_PROCESS_LEVEL",
+    "_PYI_SPLASH_IPC",
+)
+"""Variablen, mit denen ein PyInstaller-Starter Kindprozesse an seinen _MEI-Ordner bindet."""
+
+
+def fresh_environment(env: dict[str, str] | None = None) -> dict[str, str]:
+    """Umgebung für einen unabhängigen Neustart der exe (PyInstaller ≥ 6.9)."""
+    clean = {k: v for k, v in (os.environ if env is None else env).items() if k not in PYI_ENV_VARS}
+    clean["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return clean
+
+
 def helper_script(exe: Path, new: Path, old: Path, pids: list[int]) -> str:
     """Batch-Skript für den Dateitausch. `ping` statt `timeout`: das bricht ohne Konsole ab."""
     image = exe.name
@@ -238,6 +255,10 @@ def helper_script(exe: Path, new: Path, old: Path, pids: list[int]) -> str:
         "@echo off",
         "chcp 65001 >nul",
         "setlocal",
+        # Neue exe ohne Erbe der alten starten: sonst sucht ihr PyInstaller-Starter die DLLs im
+        # gelöschten _MEI-Ordner der alten Version („Failed to load Python DLL …“).
+        'set "PYINSTALLER_RESET_ENVIRONMENT=1"',
+        *(f'set "{name}="' for name in PYI_ENV_VARS),
         f'set "EXE={exe}"',
         f'set "NEW={new}"',
         f'set "OLD={old}"',
@@ -279,10 +300,11 @@ def _launch_helper(script: Path) -> None:
     )
     breakaway = 0x01000000  # CREATE_BREAKAWAY_FROM_JOB – PyInstaller-Starter nutzt evtl. einen Job
     cmd = ["cmd.exe", "/c", str(script)]
+    env = fresh_environment()
     try:
-        subprocess.Popen(cmd, creationflags=flags | breakaway, close_fds=True)
+        subprocess.Popen(cmd, creationflags=flags | breakaway, close_fds=True, env=env)
     except OSError:
-        subprocess.Popen(cmd, creationflags=flags, close_fds=True)
+        subprocess.Popen(cmd, creationflags=flags, close_fds=True, env=env)
 
 
 def _request_exit() -> None:
