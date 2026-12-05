@@ -81,21 +81,45 @@ def test_npc_inherits_and_overrides(client, campaign, tpl):
     assert (npc["ac"], npc["hp_max"], npc["actions"][0]["name"]) == (14, 15, "Krummsäbel")
 
 
-def test_template_from_other_campaign_rejected(client, campaign, tpl):
+def test_templates_are_central_for_all_campaigns(client, campaign, tpl):
+    """Vorlagen gehören keiner Kampagne: jede Kampagne sieht und nutzt sie."""
+    assert tpl["campaign_id"] is None
     other = client.post("/api/campaigns", json={"name": "Andere"}).json()
+    listed = client.get(f"/api/campaigns/{other['id']}/stat-templates").json()
+    assert [t["id"] for t in listed] == [tpl["id"]]
+    assert [t["id"] for t in client.get("/api/stat-templates").json()] == [tpl["id"]]
+    hits = client.get(f"/api/campaigns/{other['id']}/search", params={"q": "handelswegen"}).json()
+    assert [h["type"] for h in hits] == ["stat_template"]
+
     res = client.post(
         f"/api/campaigns/{other['id']}/npcs", json={"name": "X", "template_id": tpl["id"]}
     )
-    assert res.status_code == 422
+    assert res.status_code == 201 and res.json()["hp_max"] == 11
     npc = client.post(f"/api/campaigns/{other['id']}/npcs", json={"name": "Y"}).json()
-    assert (
-        client.patch(f"/api/npcs/{npc['id']}", json={"template_id": tpl["id"]}).status_code == 422
-    )
+    linked = client.patch(f"/api/npcs/{npc['id']}", json={"template_id": tpl["id"]}).json()
+    assert linked["template_id"] == tpl["id"]
+    assert client.get(f"/api/stat-templates/{tpl['id']}").json()["npc_count"] == 2
+
+    # Neue Vorlagen über die zentrale Route
+    new = client.post("/api/stat-templates", json={"name": "Wolf", "ac": 13}).json()
+    assert new["campaign_id"] is None
+    assert {t["name"] for t in client.get("/api/stat-templates").json()} == {"Bandit", "Wolf"}
+
+    # Gelöschte Kampagne nimmt die Vorlagen nicht mit
+    client.delete(f"/api/campaigns/{other['id']}")
+    assert client.get(f"/api/stat-templates/{tpl['id']}").status_code == 200
+
+
+def test_npc_from_central_template_needs_campaign(client, campaign, tpl):
+    res = client.post(f"/api/stat-templates/{tpl['id']}/npcs", json={})
+    assert res.status_code == 422
+    res = client.post(f"/api/stat-templates/{tpl['id']}/npcs", json={"campaign_id": 999})
+    assert res.status_code == 404
 
 
 def test_npc_from_template_and_npc_to_template(client, campaign, tpl):
     cid = campaign["id"]
-    npc = client.post(f"/api/stat-templates/{tpl['id']}/npcs", json={}).json()
+    npc = client.post(f"/api/stat-templates/{tpl['id']}/npcs", json={"campaign_id": cid}).json()
     assert (npc["name"], npc["is_generic"], npc["hp_max"]) == ("Bandit", True, 11)
     assert npc["title"] == "Mittelgroßer Humanoide"
 
@@ -113,8 +137,10 @@ def test_npc_from_template_and_npc_to_template(client, campaign, tpl):
 
 def test_combat_uses_template_and_hp_percent(client, campaign, tpl):
     cid = campaign["id"]
-    bandit = client.post(f"/api/stat-templates/{tpl['id']}/npcs", json={}).json()
-    elite = client.post(f"/api/stat-templates/{tpl['id']}/npcs", json={"name": "Hauptmann"}).json()
+    bandit = client.post(f"/api/stat-templates/{tpl['id']}/npcs", json={"campaign_id": cid}).json()
+    elite = client.post(
+        f"/api/stat-templates/{tpl['id']}/npcs", json={"name": "Hauptmann", "campaign_id": cid}
+    ).json()
     adv = client.post(f"/api/campaigns/{cid}/adventures", json={"title": "Weg"}).json()
     scene = client.post(
         f"/api/adventures/{adv['id']}/scenes",
@@ -147,7 +173,7 @@ def test_combat_uses_template_and_hp_percent(client, campaign, tpl):
 def test_combat_members_individual_state(client, campaign, tpl):
     """Gegner einzeln: eigener TP-Zustand und Zustände je Gegner, Rest wie die Gruppe."""
     cid = campaign["id"]
-    bandit = client.post(f"/api/stat-templates/{tpl['id']}/npcs", json={}).json()
+    bandit = client.post(f"/api/stat-templates/{tpl['id']}/npcs", json={"campaign_id": cid}).json()
     adv = client.post(f"/api/campaigns/{cid}/adventures", json={"title": "Weg"}).json()
     members = [
         {"hp_percent": 150, "conditions": []},
@@ -183,15 +209,30 @@ def test_combat_members_individual_state(client, campaign, tpl):
 
 def test_export_import_keeps_template_link(client, campaign, tpl):
     cid = campaign["id"]
-    client.post(f"/api/stat-templates/{tpl['id']}/npcs", json={"name": "Wegelagerer"})
-    data = client.get(f"/api/campaigns/{cid}/export", params={"format": "json"}).json()
-    res = client.post(
-        "/api/campaign-import",
-        files={"file": ("k.json", json.dumps(data).encode(), "application/json")},
+    client.post(
+        f"/api/stat-templates/{tpl['id']}/npcs", json={"name": "Wegelagerer", "campaign_id": cid}
     )
-    assert res.status_code == 201, res.text
-    nid = res.json()["id"]
-    npc = client.get(f"/api/campaigns/{nid}/npcs").json()[0]
-    templates = client.get(f"/api/campaigns/{nid}/stat-templates").json()
+    data = client.get(f"/api/campaigns/{cid}/export", params={"format": "json"}).json()
+    assert [t["name"] for t in data["tables"]["stat_templates"]] == ["Bandit"]
+
+    def do_import():
+        res = client.post(
+            "/api/campaign-import",
+            files={"file": ("k.json", json.dumps(data).encode(), "application/json")},
+        )
+        assert res.status_code == 201, res.text
+        return client.get(f"/api/campaigns/{res.json()['id']}/npcs").json()[0]
+
+    # Gleiche zentrale Vorlage vorhanden → wird wiederverwendet, nichts doppelt
+    npc = do_import()
+    assert npc["template_id"] == tpl["id"]
+    templates = client.get("/api/stat-templates").json()
+    assert len(templates) == 1 and len(templates[0]["actions"]) == 1
+
+    # Auf einem anderen Rechner (Vorlage fehlt) → wird zentral angelegt
+    client.delete(f"/api/stat-templates/{tpl['id']}")
+    npc = do_import()
+    templates = client.get("/api/stat-templates").json()
     assert npc["template_id"] == templates[0]["id"] != tpl["id"]
+    assert templates[0]["campaign_id"] is None
     assert npc["hp_max"] == 11 and npc["actions"][0]["name"] == "Krummsäbel"

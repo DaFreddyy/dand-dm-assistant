@@ -11,7 +11,7 @@ import { StatBlock } from '@/components/StatBlock'
 import { type Inheritance, StatFields } from '@/components/StatFields'
 import { TemplatePalette } from '@/components/TemplateDnD'
 import { useApplyTemplate, useTemplateDrop } from '@/hooks/useTemplateDrop'
-import { useDetachTemplate, useNpcToTemplate, useStatTemplate, useStatTemplates } from '@/api/statTemplates'
+import { useDetachTemplate, useNpcToTemplate, useStatTemplate } from '@/api/statTemplates'
 import { useToasts } from '@/stores/toast'
 import { AttitudeHistory } from '@/components/AttitudeHistory'
 import { LocationSelect } from '@/components/LocationSelect'
@@ -286,8 +286,6 @@ function NpcEditor({ npc }: { npc: NPC }) {
  * Werte als neue Vorlage speichern.
  */
 function TemplateLink({ npc, flush }: { npc: NPC; flush: () => Promise<void> }) {
-  const cid = useApp((s) => s.campaignId)
-  const { data: templates = [] } = useStatTemplates(cid)
   const apply = useApplyTemplate()
   const detach = useDetachTemplate()
   const toTemplate = useNpcToTemplate()
@@ -347,7 +345,7 @@ function TemplateLink({ npc, flush }: { npc: NPC; flush: () => Promise<void> }) 
             {drop.over ? 'Loslassen, um die Vorlage anzuwenden' : 'Vorlage hierher ziehen oder auswählen – die Werte bleiben anpassbar.'}
           </span>
           <div className="ml-auto flex gap-1">
-            <Button size="sm" onClick={() => setPicking((p) => !p)} disabled={templates.length === 0 && !picking}>
+            <Button size="sm" onClick={() => setPicking((p) => !p)}>
               Vorlage wählen
             </Button>
             <Button

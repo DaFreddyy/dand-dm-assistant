@@ -27,7 +27,7 @@ def search(
     # Treffer im Titel stark bevorzugen (bm25-Gewichte: title 10, body 1)
     sql = (
         "SELECT entity_type, entity_id, title, subtitle FROM search_index "
-        "WHERE search_index MATCH :m AND campaign_id = :c"
+        "WHERE search_index MATCH :m AND (campaign_id = :c OR campaign_id IS NULL)"
     )
     params: dict = {"m": match, "c": campaign_id, "limit": limit}
     if types:

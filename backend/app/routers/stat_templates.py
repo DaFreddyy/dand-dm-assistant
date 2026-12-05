@@ -1,4 +1,7 @@
-"""Stat-Vorlagen: anlegen, pflegen, mit NPCs verknüpfen, NPCs daraus erzeugen."""
+"""Stat-Vorlagen: anlegen, pflegen, mit NPCs verknüpfen, NPCs daraus erzeugen.
+
+Vorlagen sind zentral (`campaign_id` NULL) und in allen Kampagnen nutzbar. Die Routen unter
+`/api/campaigns/{id}/stat-templates` bleiben für ältere Clients und liefern dieselbe Liste."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
@@ -42,19 +45,16 @@ def _set_actions(t: StatTemplate, actions: list[dict]) -> None:
 
 
 def get_template_for_campaign(session: Session, template_id: int, campaign_id: int) -> StatTemplate:
+    """Vorlage, die ein NPC dieser Kampagne nutzen darf: zentral oder (alt) aus der Kampagne."""
     t = session.get(StatTemplate, template_id)
-    if t is None or t.campaign_id != campaign_id or t.deleted_at is not None:
+    if t is None or t.campaign_id not in (None, campaign_id) or t.deleted_at is not None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Vorlage nicht gefunden")
     return t
 
 
-@router.get("/api/campaigns/{campaign_id}/stat-templates", response_model=list[StatTemplateOut])
-def list_templates(
-    campaign_id: int, q: str | None = None, session: Session = Depends(get_session)
-) -> list[StatTemplateOut]:
-    get_campaign_or_404(campaign_id, session)
+def _list(session: Session, q: str | None) -> list[StatTemplateOut]:
     stmt = select(StatTemplate).where(
-        StatTemplate.campaign_id == campaign_id, StatTemplate.deleted_at.is_(None)
+        StatTemplate.campaign_id.is_(None), StatTemplate.deleted_at.is_(None)
     )
     stmt = crud.search(stmt, q, StatTemplate.name, StatTemplate.creature_type)
     templates = list(session.scalars(stmt.order_by(func.lower(StatTemplate.name))))
@@ -67,22 +67,49 @@ def list_templates(
     return out
 
 
+def _create(session: Session, body: StatTemplateCreate) -> StatTemplateOut:
+    values = body.model_dump()
+    actions = values.pop("actions")
+    t = StatTemplate(campaign_id=None, **values)
+    _set_actions(t, actions)
+    session.add(t)
+    session.commit()
+    return _out(session, t)
+
+
+@router.get("/api/stat-templates", response_model=list[StatTemplateOut])
+def list_templates(q: str | None = None, session: Session = Depends(get_session)):
+    """Alle Vorlagen – zentral, für alle Kampagnen."""
+    return _list(session, q)
+
+
+@router.post(
+    "/api/stat-templates", response_model=StatTemplateOut, status_code=status.HTTP_201_CREATED
+)
+def create_template(body: StatTemplateCreate, session: Session = Depends(get_session)):
+    return _create(session, body)
+
+
+@router.get("/api/campaigns/{campaign_id}/stat-templates", response_model=list[StatTemplateOut])
+def list_campaign_templates(
+    campaign_id: int, q: str | None = None, session: Session = Depends(get_session)
+) -> list[StatTemplateOut]:
+    """Wie `/api/stat-templates` (Vorlagen sind zentral)."""
+    get_campaign_or_404(campaign_id, session)
+    return _list(session, q)
+
+
 @router.post(
     "/api/campaigns/{campaign_id}/stat-templates",
     response_model=StatTemplateOut,
     status_code=status.HTTP_201_CREATED,
 )
-def create_template(
+def create_campaign_template(
     campaign_id: int, body: StatTemplateCreate, session: Session = Depends(get_session)
 ) -> StatTemplateOut:
+    """Wie `POST /api/stat-templates` – die Vorlage ist zentral."""
     get_campaign_or_404(campaign_id, session)
-    values = body.model_dump()
-    actions = values.pop("actions")
-    t = StatTemplate(campaign_id=campaign_id, **values)
-    _set_actions(t, actions)
-    session.add(t)
-    session.commit()
-    return _out(session, t)
+    return _create(session, body)
 
 
 @router.get("/api/stat-templates/{template_id}", response_model=StatTemplateOut)
@@ -124,10 +151,15 @@ def restore_template(template_id: int, session: Session = Depends(get_session)) 
 def create_npc_from_template(
     template_id: int, body: NpcFromTemplate, session: Session = Depends(get_session)
 ) -> NPC:
-    """Neuer NPC, der alle Werte von der Vorlage erbt."""
+    """Neuer NPC, der alle Werte von der Vorlage erbt – in `campaign_id` (Pflicht bei zentralen
+    Vorlagen; alte Kampagnen-Vorlagen legen ihn in ihrer Kampagne an)."""
     t = crud.get_or_404(session, StatTemplate, template_id)
+    campaign_id = t.campaign_id or body.campaign_id
+    if campaign_id is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Kampagne fehlt")
+    get_campaign_or_404(campaign_id, session)
     npc = NPC(
-        campaign_id=t.campaign_id,
+        campaign_id=campaign_id,
         name=body.name or t.name,
         title=t.creature_type,
         is_generic=body.is_generic,
@@ -164,7 +196,7 @@ def npc_to_template(npc_id: int, session: Session = Depends(get_session)) -> Sta
     Seine eigenen Stat-Felder werden geleert – er erbt sie ab jetzt von der Vorlage."""
     npc = crud.get_or_404(session, NPC, npc_id)
     t = StatTemplate(
-        campaign_id=npc.campaign_id,
+        campaign_id=None,
         name=npc.name,
         creature_type=npc.title,
         **{f: stat(npc, f) for f in STAT_FIELDS},

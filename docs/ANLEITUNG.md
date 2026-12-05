@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.54.1 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.55.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -138,7 +138,7 @@ Fertige Karte einer Szene zuordnen – beim Kampfbeginn liegt sie auf der Kampfk
 
 Drei Begriffe, die man auseinanderhalten sollte:
 
-- **Vorlage** = ein Stat-Block zum Wiederverwenden (z. B. „Wache“). Liegt unter **Vorlagen**.
+- **Vorlage** = ein Stat-Block zum Wiederverwenden (z. B. „Wache“). Liegt unter **Vorlagen** und gilt **in allen Kampagnen** (seit 0.55.0) – einmal angelegt, überall nutzbar.
 - **Gegnertyp** = ein NPC-Eintrag für namenlose Gegner („Goblin“), der auf einer Vorlage beruht. Den setzt du in Szenen beliebig oft ein (Anzahl).
 - **NPC** = eine benannte Figur (z. B. „Hauptmann Varga“), kann ebenfalls eine Vorlage nutzen.
 
@@ -149,6 +149,8 @@ Woher Werte kommen:
 3. **Selbst anlegen:** Vorlagen → Alt+N, oder an einem fertigen NPC „Als Vorlage speichern“.
 
 **Am schnellsten:** Du musst nichts vorher in die Kampagne holen. Das Suchfeld unter **„Beteiligte & Gegner“** in einer Szene (und „Teilnehmer hinzufügen“ im Tracker) sucht in **Kampagne, Vorlagen, Bibliothek und Regelwerk gleichzeitig**. Namen tippen, Anzahl wählen, Enter – fehlt der Gegner in der Kampagne, legt die App Vorlage und Gegnertyp automatisch an. Rechts am Treffer steht die Quelle (Kampagne / Vorlage / Bibliothek / Regelwerk).
+
+**Vorlage wählen (0.55.0):** Im Stat-Block eines NPCs ist „Vorlage wählen“ immer da. Das Suchfeld findet deine Vorlagen, Monster aus der Bibliothek und Kreaturen aus dem Regelwerk; ein Klick auf einen Treffer aus Bibliothek oder Regelwerk legt ihn als Vorlage an und wendet ihn an.
 
 **Werte anpassen:** Ein NPC mit Vorlage erbt alle Werte (kursiv). Änderst du ein Feld, gilt das nur für ihn; ↺ setzt zurück. „Lösen“ macht die Werte fest.
 

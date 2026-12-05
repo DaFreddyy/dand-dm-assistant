@@ -88,6 +88,10 @@ describe('sizeFromType', () => {
     expect(sizeFromType('Kleiner Humanoide (Goblinoide)')).toBe('small')
     expect(sizeFromType('Medium or Small Humanoid')).toBe('medium')
     expect(sizeFromType('Large Giant')).toBe('large')
+    // Wahl zwischen zwei Größen (SRD-Humanoide): Mittelgroß, auch wenn „Klein“ zuerst steht
+    expect(sizeFromType('Kleiner oder mittelgroßer Humanoide, neutral')).toBe('medium')
+    expect(sizeFromType('Small or Medium Humanoid')).toBe('medium')
+    expect(sizeFromType('Mittelgroßer Schwarm winziger Tiere')).toBe('medium')
     expect(sizeFromType('Schwarm')).toBeNull()
     expect(sizeFromType(null)).toBeNull()
   })

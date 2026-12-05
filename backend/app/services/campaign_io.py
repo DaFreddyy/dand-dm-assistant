@@ -9,6 +9,9 @@ Beim Import bekommen alle Zeilen neue IDs. Umgeschrieben werden
   - Fremdschlüssel (auch auf sich selbst, z. B. Ortsbaum),
   - polymorphe Verweise (`entity_tags`),
   - Verweise im Text ([[npc:12|Gundren]], [[regel:custom:house/3|…]]).
+Vorlagen sind zentral (`campaign_id` NULL): Der Export nimmt die Vorlagen mit, die NPCs der
+Kampagne nutzen; der Import verknüpft mit einer vorhandenen zentralen Vorlage gleichen Namens
+und gleicher Herkunft oder legt sie zentral an.
 Fehlende Bilder werden übersprungen; hängt eine Pflichtspalte daran (Karte ohne Bild),
 entfällt die Zeile samt abhängigen Zeilen. Unbekannte Spalten/Tabellen (aus neueren
 Versionen) werden ignoriert, fehlende bekommen ihren Standardwert.
@@ -21,11 +24,11 @@ import zipfile
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Date, DateTime, Table, select, update
+from sqlalchemy import JSON, Date, DateTime, Table, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.models import Base, Campaign
+from app.models import NPC, Base, Campaign, StatTemplate
 from app.services import indexing
 from app.services.media import MediaError, store_image, variant_path
 
@@ -72,8 +75,15 @@ def export_data(session: Session, campaign_id: int, app_version: str) -> dict:
     conn = session.connection()
     ids: dict[str, set[int]] = {"campaigns": {campaign_id}}
     tables: dict[str, list[dict]] = {}
+    used_templates = select(NPC.template_id).where(
+        NPC.campaign_id == campaign_id, NPC.template_id.is_not(None)
+    )
     for table in _tables():
-        if "campaign_id" in table.c:
+        if table.name == "stat_templates":  # zentral: die, die NPCs der Kampagne nutzen
+            stmt = select(table).where(
+                or_(table.c.campaign_id == campaign_id, table.c.id.in_(used_templates))
+            )
+        elif "campaign_id" in table.c:
             stmt = select(table).where(table.c.campaign_id == campaign_id)
         else:
             fk = _owner_fk(table)
@@ -208,6 +218,7 @@ def import_data(
         if isinstance(old, int):
             id_map["campaigns"][old] = campaign.id
     deferred: list[tuple[Table, int, str, int]] = []  # (Tabelle, neue ID, Spalte, alte Ziel-ID)
+    reused_templates: set[int] = set()  # alte IDs, die auf vorhandene zentrale Vorlagen zeigen
     text_rows: list[tuple[Table, int, dict]] = []
 
     # Polymorphe Zuordnungen zuletzt, wenn alle Ziel-IDs bekannt sind
@@ -224,6 +235,16 @@ def import_data(
 
             if table.name == "media" and not _restore_media(settings, row, files):
                 continue
+
+            if table.name == "stat_templates":
+                row["campaign_id"] = None  # Vorlagen sind zentral
+                existing = _central_template(session, row)
+                if existing is not None and old_id is not None:
+                    id_map[table.name][old_id] = existing
+                    reused_templates.add(old_id)
+                    continue
+            if table.name == "stat_template_actions" and row.get("template_id") in reused_templates:
+                continue  # Aktionen hat die vorhandene Vorlage schon
 
             if table.name == "entity_tags":
                 target = indexing.model_for(str(row.get("entity_type")))
@@ -282,6 +303,24 @@ def import_data(
     session.commit()
     indexing.rebuild_all(session)  # Suche + Backlinks für die neuen Einträge
     return campaign
+
+
+def _central_template(session: Session, row: dict) -> int | None:
+    """Vorhandene zentrale Vorlage mit gleichem Namen und gleicher Herkunft."""
+    source = row.get("source_rule_id")
+    return session.scalar(
+        select(StatTemplate.id)
+        .where(
+            StatTemplate.campaign_id.is_(None),
+            StatTemplate.deleted_at.is_(None),
+            StatTemplate.name == row.get("name"),
+            StatTemplate.source_rule_id.is_(None)
+            if source is None
+            else StatTemplate.source_rule_id == source,
+        )
+        .order_by(StatTemplate.id)
+        .limit(1)
+    )
 
 
 def _has_refs(value: Any) -> bool:

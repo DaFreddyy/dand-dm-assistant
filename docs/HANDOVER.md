@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-**Stand: 2026-12-05, 16:40 · Version 0.54.1 · alles auf `main`, keine offenen PRs, keine angefangene Arbeit.**
+**Stand: 2026-12-05, 17:15 · Version 0.55.0 · alles auf `main`, keine offenen PRs, keine angefangene Arbeit.**
 
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
@@ -40,6 +40,7 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 | #68 | – | Doku und Übergabe | – |
 | #69 | 0.54.0 | 19:35 „NSC Gebäuden zuordnen (Wachen, Ladenbesitzer), damit man sie dort antrifft – mit Dialog-Optionen und Beschreibungen für die Spieler“; dazu **fett**/_kursiv_/Listen in Texten | `location_npcs`, `components/LocationNpcs.tsx`, `lib/locationNpcs.ts` (`presenceAround`), `SessionModePage`, `RichTextView` + `lib/richtext.ts` (`markSegments`) |
 | – | 0.54.1 | 05.12. Fehlerbericht: Neustart nach Update scheitert mit „Failed to load Python DLL … _MEI…“ | `services/updates.py` (`fresh_environment`, `helper_script`) |
+| – | 0.55.0 | 05.12. „Vorlagen sollten zentral liegen, aus allen Kampagnen nutzbar; der Button darf nicht ausgegraut sein“ + Größen-Fix (SRD-Humanoide wurden „Klein“) | Migration `6b268c2c7747`, `routers/stat_templates.py`, `campaign_io` (`_central_template`), `components/TemplateDnD.tsx` (`TemplatePalette`), `hooks/useEnemySearch.ts` (`useTemplateSearch`, `useResolveTemplate`), `rules/creatureToNpc.ts` (`sizeFromType`) |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.
@@ -216,6 +217,7 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 | Tests | Node-Skripte unter `frontend/scripts/` testen: `import.meta.url` ist in jsdom kein `file:` | Kopfzeile `// @vitest-environment node` (siehe `check-contrast.test.mjs`) |
 | Spieleransicht | Hintergrund muss beim Schwarzbild (Alt+B, Modus `blank`) rein schwarz bleiben | `.player-stage` bleibt `#000`, nur Tafeln/Rahmen bekommen Holz |
 | Begriffe | „Vorlage“ doppelt belegt | `is_generic` = **„Gegnertyp“**, Stat-Vorlagen = **„Vorlage“** |
+| Vorlagen | Zentral (`campaign_id` NULL) – Abfragen nie mehr auf `StatTemplate.campaign_id == cid`; NPC aus Vorlage braucht `campaign_id` | `routers/stat_templates.py`, Export/Import in `campaign_io` |
 | Bibliothek | Feld `type` wurde als `creature_type` gelesen | Alias nur, wenn `creature_type` fehlt; sonst bleibt `type` in `details` |
 | Öffentliches Repo | Push mit Buch-Screenshots wurde blockiert | Screenshots/Testtexte nur mit Platzhaltern; vor Push `git diff --stat main` prüfen |
 | Kartenbau | Texturen neu erzeugen | `uv run --with numpy --with pillow python tools/mapkit/generate_textures.py` (deterministisch); Gegenstände: SVG ohne `id`, 100 Einheiten je Feld |
@@ -241,8 +243,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 195 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 657 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 197 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 661 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 

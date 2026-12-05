@@ -68,7 +68,7 @@ export function TemplateListPage() {
         empty={
           <EmptyState
             icon={<LayoutTemplate />}
-            text="Noch keine Vorlagen. Stat-Blöcke wie „Wache“ oder „Banditenhauptmann“ einmal anlegen und dann auf beliebig viele NPCs ziehen – oder eine Kreatur aus den Regeln „Als Vorlage“ übernehmen."
+            text="Noch keine Vorlagen. Stat-Blöcke wie „Wache“ oder „Banditenhauptmann“ einmal anlegen und dann auf beliebig viele NPCs ziehen – oder eine Kreatur aus den Regeln „Als Vorlage“ übernehmen. Vorlagen gelten in allen Kampagnen."
             action={<Button onClick={onCreate}>Erste Vorlage anlegen</Button>}
           />
         }
@@ -179,7 +179,7 @@ function TemplateEditor({ template }: { template: StatTemplate }) {
           {isLibraryId(template.source_rule_id) && (
             <p className="text-xs text-muted">
               Kopiert aus der Monster-Bibliothek: <span className="font-mono">{libraryFile(template.source_rule_id)}</span>. Änderungen hier
-              gelten nur in dieser Kampagne.
+              gelten für die Vorlage in allen Kampagnen, nicht für die Datei.
             </p>
           )}
           {template.source_rule_id && !isLibraryId(template.source_rule_id) && (

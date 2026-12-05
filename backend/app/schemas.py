@@ -1647,6 +1647,7 @@ class StatTemplateUpdate(StatTemplateFields):
 
 
 class StatTemplateOut(StatTemplateFields, _Meta):
+    campaign_id: int | None = None  # NULL = zentrale Vorlage (alle Kampagnen)
     name: str
     npc_count: int = 0  # verknüpfte NPCs (ohne Papierkorb)
 
@@ -1689,3 +1690,4 @@ class NpcFromTemplate(BaseModel):
 
     name: str | None = Name(required=False)
     is_generic: bool = True
+    campaign_id: int | None = None  # Kampagne des neuen NPCs (Pflicht bei zentralen Vorlagen)

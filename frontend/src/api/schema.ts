@@ -1744,6 +1744,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stat-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Templates
+         * @description Alle Vorlagen – zentral, für alle Kampagnen.
+         */
+        get: operations["list_templates_api_stat_templates_get"];
+        put?: never;
+        /** Create Template */
+        post: operations["create_template_api_stat_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/stat-templates": {
         parameters: {
             query?: never;
@@ -1751,11 +1772,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Templates */
-        get: operations["list_templates_api_campaigns__campaign_id__stat_templates_get"];
+        /**
+         * List Campaign Templates
+         * @description Wie `/api/stat-templates` (Vorlagen sind zentral).
+         */
+        get: operations["list_campaign_templates_api_campaigns__campaign_id__stat_templates_get"];
         put?: never;
-        /** Create Template */
-        post: operations["create_template_api_campaigns__campaign_id__stat_templates_post"];
+        /**
+         * Create Campaign Template
+         * @description Wie `POST /api/stat-templates` – die Vorlage ist zentral.
+         */
+        post: operations["create_campaign_template_api_campaigns__campaign_id__stat_templates_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1812,7 +1839,8 @@ export interface paths {
         put?: never;
         /**
          * Create Npc From Template
-         * @description Neuer NPC, der alle Werte von der Vorlage erbt.
+         * @description Neuer NPC, der alle Werte von der Vorlage erbt – in `campaign_id` (Pflicht bei zentralen
+         *     Vorlagen; alte Kampagnen-Vorlagen legen ihn in ihrer Kampagne an).
          */
         post: operations["create_npc_from_template_api_stat_templates__template_id__npcs_post"];
         delete?: never;
@@ -2225,9 +2253,9 @@ export interface paths {
         put?: never;
         /**
          * Copy To Campaign
-         * @description Monster als Vorlage in die Kampagne kopieren – samt erweitertem Stat-Block und Bild
-         *     (als Porträt). Gibt es die Kopie schon (gleiche Herkunft, nicht im Papierkorb), wird sie
-         *     zurückgegeben statt doppelt angelegt.
+         * @description Monster als zentrale Vorlage übernehmen – samt erweitertem Stat-Block und Bild (als
+         *     Porträt; das Bild liegt in den Medien dieser Kampagne). Gibt es die Kopie schon (gleiche
+         *     Herkunft, nicht im Papierkorb), wird sie zurückgegeben statt doppelt angelegt.
          */
         post: operations["copy_to_campaign_api_campaigns__campaign_id__library_copy_post"];
         delete?: never;
@@ -4927,6 +4955,8 @@ export interface components {
              * @default true
              */
             is_generic?: boolean;
+            /** Campaign Id */
+            campaign_id?: number | null;
         };
         /**
          * NpcIn
@@ -6683,7 +6713,7 @@ export interface components {
             /** Id */
             id: number;
             /** Campaign Id */
-            campaign_id: number;
+            campaign_id?: number | null;
             /**
              * Created At
              * Format: date-time
@@ -11890,7 +11920,71 @@ export interface operations {
             };
         };
     };
-    list_templates_api_campaigns__campaign_id__stat_templates_get: {
+    list_templates_api_stat_templates_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_template_api_stat_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatTemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_campaign_templates_api_campaigns__campaign_id__stat_templates_get: {
         parameters: {
             query?: {
                 q?: string | null;
@@ -11923,7 +12017,7 @@ export interface operations {
             };
         };
     };
-    create_template_api_campaigns__campaign_id__stat_templates_post: {
+    create_campaign_template_api_campaigns__campaign_id__stat_templates_post: {
         parameters: {
             query?: never;
             header?: never;

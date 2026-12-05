@@ -112,13 +112,13 @@ def copy_to_campaign(
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> StatTemplateOut:
-    """Monster als Vorlage in die Kampagne kopieren – samt erweitertem Stat-Block und Bild
-    (als Porträt). Gibt es die Kopie schon (gleiche Herkunft, nicht im Papierkorb), wird sie
-    zurückgegeben statt doppelt angelegt."""
+    """Monster als zentrale Vorlage übernehmen – samt erweitertem Stat-Block und Bild (als
+    Porträt; das Bild liegt in den Medien dieser Kampagne). Gibt es die Kopie schon (gleiche
+    Herkunft, nicht im Papierkorb), wird sie zurückgegeben statt doppelt angelegt."""
     get_campaign_or_404(campaign_id, session)
     existing = session.scalar(
         select(StatTemplate).where(
-            StatTemplate.campaign_id == campaign_id,
+            StatTemplate.campaign_id.is_(None),
             StatTemplate.source_rule_id == body.id,
             StatTemplate.deleted_at.is_(None),
         )
@@ -134,7 +134,7 @@ def copy_to_campaign(
         )
     values = monster.template.model_dump()
     actions = values.pop("actions")
-    t = StatTemplate(campaign_id=campaign_id, **values)
+    t = StatTemplate(campaign_id=None, **values)
     t.actions = [StatTemplateAction(sort_order=i, **a) for i, a in enumerate(actions)]
     if monster.image and (file := lib.resolve_image(root, monster.image)) is not None:
         try:
