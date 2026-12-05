@@ -264,6 +264,25 @@ def test_helper_script_waits_swaps_and_restarts(tmp_path: Path):
     assert script.endswith("\r\n")
 
 
+def test_helper_script_starts_new_exe_with_fresh_environment(tmp_path: Path):
+    """Ohne Reset sucht die neue exe die DLLs im gelöschten _MEI-Ordner der alten."""
+    exe = tmp_path / "DM-Assistent.exe"
+    script = updates.helper_script(
+        exe, exe.with_name("DM-Assistent.new.exe"), exe.with_name("DM-Assistent.old.exe"), [11]
+    )
+    reset = script.index('set "PYINSTALLER_RESET_ENVIRONMENT=1"')
+    assert reset < script.index('start "" "%EXE%"')
+    for name in updates.PYI_ENV_VARS:
+        assert f'set "{name}="' in script
+
+
+def test_fresh_environment_drops_pyinstaller_vars():
+    env = {"PATH": "C:\\Windows", "_MEIPASS2": "C:\\Temp\\_MEI1", "_PYI_ARCHIVE_FILE": "x"}
+    clean = updates.fresh_environment(env)
+    assert clean == {"PATH": "C:\\Windows", "PYINSTALLER_RESET_ENVIRONMENT": "1"}
+    assert "_MEIPASS2" in env  # Original bleibt unverändert
+
+
 def test_cleanup_leftovers(tmp_path: Path):
     exe = tmp_path / "DM-Assistent.exe"
     for name in ("DM-Assistent.exe", "DM-Assistent.old.exe", "DM-Assistent.new.exe.part"):
