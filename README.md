@@ -16,7 +16,9 @@ Architektur, Datenbankschema und Roadmap: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR
 Deine Daten liegen in `%APPDATA%\DM-Assistent` (Datenbank, Bilder, Backups, Logdatei) – getrennt von der exe.
 
 ### Backup in einen eigenen Ordner
-„Über & Updates“ → **Backup**: Ordner eintragen oder im App-Fenster mit „Wählen“ aussuchen (z. B. OneDrive oder USB-Stick). Beim Start, bei „Sitzung abschließen“, vor Updates und mit „Jetzt sichern“ landet dann zusätzlich eine Kopie der Datenbank dort; es bleiben jeweils die letzten Sicherungen. Ist der Ordner nicht erreichbar (Stick abgezogen), sichert die App wie gewohnt nur lokal. Bilder sind nicht enthalten – für alles zusammen gibt es den Kampagnen-Export.
+„Über & Updates“ → **Backup**: Ordner eintragen oder im App-Fenster mit „Wählen“ aussuchen (z. B. OneDrive oder USB-Stick). Beim Start, bei „Sitzung abschließen“, vor Updates und mit „Jetzt sichern“ landet dann zusätzlich eine Kopie der Datenbank dort; es bleiben jeweils die letzten Sicherungen. Ist der Ordner nicht erreichbar (Stick abgezogen), sichert die App wie gewohnt nur lokal. Bilder sind nicht enthalten – für alles zusammen gibt es den **Komplett-Export**.
+
+**Komplett-Export und Umzug auf ein anderes Gerät** (Übersicht): eine ZIP-Datei mit allen Kampagnen, Bildern und Einstellungen, wahlweise Musik und Monster-Bibliothek. Auf dem anderen Gerät (z. B. Laptop) „Sicherung einspielen…“: Die App prüft die Datei, zeigt den Inhalt und ersetzt nach Bestätigung alle Kampagnen dort (vorher automatisches Backup); Bilder, Musik und Monster werden ergänzt, Ordnerpfade bleiben die des Geräts. Ältere Sicherungen werden beim Einspielen aktualisiert.
 
 ### Updates
 Seitenleiste unten → **„Über & Updates“** → „Nach Updates suchen“. Gibt es eine neuere Version, zeigt die App die Release-Notizen; **„Jetzt aktualisieren“** lädt die neue exe, prüft ihre SHA256-Prüfsumme, legt ein Datenbank-Backup an, tauscht die exe aus und startet neu. Deine Daten bleiben unverändert. Optional: „Beim Start nach Updates suchen“ (Standard aus). Das ist der **einzige Netzzugriff** der App – nur auf Klick bzw. nach deinem Opt-in; ohne Internet läuft alles weiter.

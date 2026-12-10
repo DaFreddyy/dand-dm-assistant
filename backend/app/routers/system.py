@@ -1,61 +1,73 @@
-"""System-Endpunkte: Export aller Daten als ZIP, Updates, App-Einstellungen."""
+"""System-Endpunkte: Komplett-Export und Wiederherstellen, Updates, App-Einstellungen."""
 
 import shutil
-import sqlite3
-import tempfile
+import uuid
 import webbrowser
-import zipfile
-from datetime import datetime
+from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, UploadFile, status
 from fastapi.responses import FileResponse
 
 from app.config import APP_VERSION, Settings, get_settings
-from app.schemas import AppSettings, AppSettingsUpdate, BackupOut, UpdateInfo, UpdateProgress
-from app.services import updates
+from app.schemas import (
+    AppSettings,
+    AppSettingsUpdate,
+    BackupOut,
+    ExportInfoOut,
+    RestoreCheckOut,
+    RestoreDoneOut,
+    UpdateInfo,
+    UpdateProgress,
+)
+from app.services import full_backup, updates
 from app.services.app_settings import read_app_settings, write_app_settings
 from app.services.backup import external_folder, run_backup
 
 router = APIRouter(tags=["system"])
 
 
-def build_export_zip(settings: Settings) -> Path:
-    tmp = Path(tempfile.mkdtemp(prefix="dm-export-"))
-    db_copy = tmp / "dm.sqlite"
-    src = sqlite3.connect(settings.db_path)
-    dst = sqlite3.connect(db_copy)
-    try:
-        src.backup(dst)  # konsistente Kopie trotz WAL
-    finally:
-        dst.close()
-        src.close()
-
-    stamp = datetime.now().strftime("%Y-%m-%d_%H-%M")
-    archive = tmp / f"DM-Assistent-Export_{stamp}.zip"
-    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.write(db_copy, "dm.sqlite")
-        if settings.media_dir.exists():
-            for file in settings.media_dir.rglob("*"):
-                if file.is_file():
-                    # Bilder sind schon komprimiert → nur speichern
-                    zf.write(
-                        file,
-                        Path("media") / file.relative_to(settings.media_dir),
-                        compress_type=zipfile.ZIP_STORED,
-                    )
-    db_copy.unlink()
-    return archive
-
-
 @router.get("/api/export", response_class=FileResponse)
 def export_all(
-    background: BackgroundTasks, settings: Settings = Depends(get_settings)
+    background: BackgroundTasks,
+    music: bool = True,
+    monsters: bool = True,
+    settings: Settings = Depends(get_settings),
 ) -> FileResponse:
-    """Komplette Sicherung. Wiederherstellen: ZIP-Inhalt in den Datenordner kopieren."""
-    archive = build_export_zip(settings)
+    """Komplett-Export: alle Kampagnen, Bilder, Einstellungen, wahlweise Musik und Monster.
+    Auf dem anderen Gerät über „Sicherung einspielen“ (`/api/system/restore/*`) zurückholen."""
+    archive = full_backup.build_full_export(settings, music, monsters)
     background.add_task(shutil.rmtree, archive.parent, ignore_errors=True)
     return FileResponse(archive, media_type="application/zip", filename=archive.name)
+
+
+@router.get("/api/system/export-info", response_model=ExportInfoOut)
+def export_info(settings: Settings = Depends(get_settings)) -> ExportInfoOut:
+    return ExportInfoOut.model_validate(asdict(full_backup.export_info(settings)))
+
+
+@router.post("/api/system/restore/check", response_model=RestoreCheckOut)
+def restore_check(file: UploadFile, settings: Settings = Depends(get_settings)) -> RestoreCheckOut:
+    """Sicherung hochladen und prüfen – noch nichts wird geändert."""
+    upload = settings.data_dir / "wiederherstellen" / f"upload-{uuid.uuid4().hex}.part"
+    upload.parent.mkdir(parents=True, exist_ok=True)
+    with upload.open("wb") as out:
+        shutil.copyfileobj(file.file, out, length=1024 * 1024)
+    try:
+        return RestoreCheckOut.model_validate(asdict(full_backup.check_archive(settings, upload)))
+    except full_backup.RestoreError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    finally:
+        upload.unlink(missing_ok=True)
+
+
+@router.post("/api/system/restore/{token}", response_model=RestoreDoneOut)
+def restore_apply(token: str, settings: Settings = Depends(get_settings)) -> RestoreDoneOut:
+    """Geprüfte Sicherung einspielen: ersetzt alle Kampagnen dieses Geräts (vorher Backup)."""
+    try:
+        return RestoreDoneOut(files=full_backup.restore(settings, token))
+    except full_backup.RestoreError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
 
 
 # ---------------------------------------------------------------- Einstellungen
