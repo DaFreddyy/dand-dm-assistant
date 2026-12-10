@@ -162,7 +162,7 @@ Fertigkeiten (`skill`): acrobatics, arcana, athletics, performance, intimidation
 | `tactics` | Taktik der Gegner und Ablauf (nur DM) |
 | `music_mood` | Name des Musik-Unterordners (Stimmung) |
 | `participants` | Beteiligte, siehe unten |
-| `branches` | `[{ "condition": "Wenn die Gruppe …", "to": "szenen-schlüssel" }]` – `to` darf fehlen (offenes Ende) |
+| `branches` | `[{ "condition": "Wenn die Gruppe …", "to": "szenen-schlüssel" }]` – `condition` ist Pflicht, `to` darf fehlen (offenes Ende) |
 | `rewards` | `[{ "name": "…", "description": "…", "value_gp": 25 }]` |
 
 **Beteiligte** (`participants`):

@@ -125,15 +125,22 @@ const SIZE_WORDS: [RegExp, Size][] = [
   [/\b(gigantisch\w*|gargantuan)/i, 'gargantuan'],
 ]
 
-/** Größe aus dem SRD-Typ („Großer Riese“, „Medium or Small Humanoid“): das zuerst genannte Wort. */
+/**
+ * Größe aus dem SRD-Typ („Großer Riese“): das zuerst genannte Wort. Bei einer Wahl wie
+ * „Kleiner oder mittelgroßer Humanoide“ / „Medium or Small“ gilt Mittelgroß – das ist der
+ * Normalfall (Menschen, Wachen, Adelige …).
+ */
 export function sizeFromType(type: string | null | undefined): Size | null {
   if (!type) return null
   let best: { index: number; size: Size } | null = null
+  let medium = false
   for (const [re, size] of SIZE_WORDS) {
     const m = re.exec(type)
-    if (m && (best === null || m.index < best.index)) best = { index: m.index, size }
+    if (!m) continue
+    if (size === 'medium') medium = true
+    if (best === null || m.index < best.index) best = { index: m.index, size }
   }
-  return best?.size ?? null
+  return medium ? 'medium' : (best?.size ?? null)
 }
 
 const DAMAGE_MECHANICS = [

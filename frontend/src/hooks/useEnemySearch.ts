@@ -68,6 +68,73 @@ export function useEnemySearch(cid: number | null, query: string, { limit = 12, 
     .map(({ h }) => h)
 }
 
+/** Treffer, aus dem sich eine Vorlage machen lässt: vorhandene Vorlage, Bibliothek oder Regelwerk */
+export type TemplateHit = Extract<EnemyHit, { source: 'template' | 'library' | 'srd' }>
+
+/**
+ * Sucht Vorlagen in allen Quellen: zentrale Vorlagen, Monster-Bibliothek und Regelwerk.
+ * Schon übernommene Bibliotheks-/SRD-Monster erscheinen nur als Vorlage.
+ */
+export function useTemplateSearch(query: string, { limit = 12 } = {}): TemplateHit[] {
+  const { data: templates = [] } = useStatTemplates()
+  const { data: library } = useMonsterLibrary()
+  const books = useRulebooks()
+  const lang = useRules((s) => s.lang)
+
+  const q = query.trim().toLowerCase()
+  if (q.length < 1) return []
+  const has = (...texts: (string | null | undefined)[]) => texts.some((t) => t?.toLowerCase().includes(q))
+  const copied = new Set(templates.map((t) => t.source_rule_id).filter(Boolean))
+
+  const hits: TemplateHit[] = [
+    ...templates
+      .filter((t) => has(t.name, t.creature_type))
+      .map((t): TemplateHit => ({ source: 'template', key: `tpl:${t.id}`, name: t.name, sub: join(t.creature_type, hg(t.challenge)), template: t })),
+    ...(library?.monsters ?? [])
+      .filter((m) => !copied.has(m.id) && has(m.name, m.family, m.creature_type))
+      .map((m): TemplateHit => ({ source: 'library', key: `lib:${m.id}`, name: m.name, sub: join(m.creature_type, hg(m.challenge)), monster: m })),
+    ...(q.length >= 2
+      ? books[lang].search
+          .search(query, { filter: 'kreatur', limit: 6 })
+          .filter((h) => !copied.has(h.id))
+          .map((h): TemplateHit => ({ source: 'srd', key: `srd:${h.id}`, name: h.titel, sub: 'SRD-Kreatur', ruleId: h.id }))
+      : []),
+  ]
+  const starts = (h: TemplateHit) => (h.name.toLowerCase().startsWith(q) ? 0 : 1)
+  return hits
+    .map((h, i) => ({ h, i }))
+    .sort((a, b) => starts(a.h) - starts(b.h) || a.i - b.i)
+    .slice(0, limit)
+    .map(({ h }) => h)
+}
+
+/** Macht aus einem Treffer eine (zentrale) Vorlage: Bibliothek/SRD werden dabei übernommen. */
+export function useResolveTemplate(cid: number | null) {
+  const { data: templates = [] } = useStatTemplates()
+  const copy = useCopyFromLibrary(cid ?? 0)
+  const create = useCreateStatTemplate()
+  const books = useRulebooks()
+  const lang = useRules((s) => s.lang)
+
+  async function resolve(hit: TemplateHit): Promise<StatTemplate> {
+    switch (hit.source) {
+      case 'template':
+        return hit.template
+      case 'library':
+        return copy.mutateAsync(hit.monster.id)
+      case 'srd': {
+        const existing = templates.find((t) => t.source_rule_id === hit.ruleId)
+        if (existing) return existing
+        const rule = books[lang].rules.get(hit.ruleId) ?? books[lang === 'de' ? 'en' : 'de'].rules.get(hit.ruleId)
+        if (!rule) throw new Error('Kreatur nicht gefunden')
+        return create.mutateAsync(creatureToTemplate(rule, lang))
+      }
+    }
+  }
+
+  return { resolve, busy: copy.isPending || create.isPending }
+}
+
 /**
  * Macht aus einem Treffer einen NPC der Kampagne und liefert ihn zurück. Fehlendes wird angelegt:
  * Bibliothek/SRD → Vorlage → Gegnertyp. Ein schon vorhandener Gegnertyp zur Vorlage wird wiederverwendet.
@@ -75,12 +142,8 @@ export function useEnemySearch(cid: number | null, query: string, { limit = 12, 
 export function useResolveEnemy(cid: number) {
   const qc = useQueryClient()
   const { data: npcs = [] } = useNpcs(cid)
-  const { data: templates = [] } = useStatTemplates(cid)
-  const copy = useCopyFromLibrary(cid)
-  const create = useCreateStatTemplate(cid)
+  const toTemplate = useResolveTemplate(cid)
   const fromTemplate = useNpcFromTemplate()
-  const books = useRulebooks()
-  const lang = useRules((s) => s.lang)
 
   async function npcForTemplate(t: StatTemplate): Promise<NPC> {
     const existing = npcs.find((n) => n.is_generic && n.template_id === t.id)
@@ -91,22 +154,9 @@ export function useResolveEnemy(cid: number) {
   }
 
   async function resolve(hit: EnemyHit): Promise<NPC> {
-    switch (hit.source) {
-      case 'npc':
-        return hit.npc
-      case 'template':
-        return npcForTemplate(hit.template)
-      case 'library':
-        return npcForTemplate(await copy.mutateAsync(hit.monster.id))
-      case 'srd': {
-        const existing = templates.find((t) => t.source_rule_id === hit.ruleId)
-        if (existing) return npcForTemplate(existing)
-        const rule = books[lang].rules.get(hit.ruleId) ?? books[lang === 'de' ? 'en' : 'de'].rules.get(hit.ruleId)
-        if (!rule) throw new Error('Kreatur nicht gefunden')
-        return npcForTemplate(await create.mutateAsync(creatureToTemplate(rule, lang)))
-      }
-    }
+    if (hit.source === 'npc') return hit.npc
+    return npcForTemplate(await toTemplate.resolve(hit))
   }
 
-  return { resolve, busy: copy.isPending || create.isPending || fromTemplate.isPending }
+  return { resolve, busy: toTemplate.busy || fromTemplate.isPending }
 }

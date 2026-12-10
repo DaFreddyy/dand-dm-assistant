@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.55.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.56.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -23,9 +23,9 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 
 - **Starten:** `DM-Assistent.exe` doppelklicken. Die App läuft offline in einem eigenen Fenster. Beim allerersten Start warnt Windows: „Weitere Informationen → Trotzdem ausführen“.
 - **Deine Daten** liegen in `%APPDATA%\DM-Assistent` (Datenbank, Bilder, Backups, Musik, Monster) – getrennt von der exe. Die exe kannst du also austauschen oder verschieben, ohne etwas zu verlieren.
-- **Updates:** Seitenleiste unten → **Über & Updates** → „Nach Updates suchen“ → **„Jetzt aktualisieren“**. Die App lädt die neue Version, prüft sie, sichert die Datenbank und startet neu. Optional: „Beim Start nach Updates suchen“. Das ist der einzige Internetzugriff der App.
+- **Updates:** Seitenleiste unten → **Über & Updates** → „Nach Updates suchen“ → **„Jetzt aktualisieren“**. Die App lädt die neue Version, prüft sie, sichert die Datenbank und startet neu. Bis 0.54.0 konnte der Neustart mit „Failed to load Python DLL“ scheitern – dann die App einfach von Hand starten, das Update ist trotzdem installiert. Ab dem Update von 0.54.1 auf die nächste Version ist das behoben. Optional: „Beim Start nach Updates suchen“. Das ist der einzige Internetzugriff der App.
 - **Backups:** automatisch beim Start, bei „Sitzung abschließen“ und vor jedem Update. Unter **Über & Updates → Backup** kannst du einen zweiten Ordner eintragen (OneDrive, USB-Stick), dorthin geht dann zusätzlich eine Kopie. Für alles inklusive Bilder: **Komplett-Export** auf der Übersicht (siehe nächster Punkt).
-- **Umzug auf ein anderes Gerät (z. B. Laptop), 0.55.0:** Auf dem alten Gerät **Übersicht → „Komplett-Export und Umzug auf ein anderes Gerät“** → „Komplett-Export herunterladen“. Die ZIP-Datei enthält alle Kampagnen, Bilder und Einstellungen; Musik und Monster-Bibliothek sind angehakt und lassen sich abwählen (die Größe steht dabei). Die Datei z. B. per USB-Stick oder OneDrive auf den Laptop bringen, dort die exe starten, **Übersicht → „Sicherung einspielen…“** → Datei wählen. Die App prüft die Datei und zeigt, was drin ist (Datum, Version, Kampagnen, Dateien). **„Jetzt einspielen“ ersetzt alle Kampagnen auf diesem Gerät** – vorher legt sie automatisch ein Backup des alten Stands an (`backups/dm-…-vor-wiederherstellen.sqlite`). Bilder, Musik und Monster-Dateien werden ergänzt, nichts wird gelöscht; Musik und Monster landen im dort eingestellten Ordner. Ordnerpfade (Backup-, Musik-, Monster-Ordner) bleiben die des Laptops. Eine Sicherung aus einer älteren Version wird beim Einspielen aktualisiert; eine aus einer neueren Version lehnt die App ab – dann zuerst den Laptop aktualisieren (Über & Updates). Gleiches gilt für den Rückweg vom Laptop zum PC.
+- **Umzug auf ein anderes Gerät (z. B. Laptop), 0.56.0:** Auf dem alten Gerät **Übersicht → „Komplett-Export und Umzug auf ein anderes Gerät“** → „Komplett-Export herunterladen“. Die ZIP-Datei enthält alle Kampagnen, Bilder und Einstellungen; Musik und Monster-Bibliothek sind angehakt und lassen sich abwählen (die Größe steht dabei). Die Datei z. B. per USB-Stick oder OneDrive auf den Laptop bringen, dort die exe starten, **Übersicht → „Sicherung einspielen…“** → Datei wählen. Die App prüft die Datei und zeigt, was drin ist (Datum, Version, Kampagnen, Dateien). **„Jetzt einspielen“ ersetzt alle Kampagnen auf diesem Gerät** – vorher legt sie automatisch ein Backup des alten Stands an (`backups/dm-…-vor-wiederherstellen.sqlite`). Bilder, Musik und Monster-Dateien werden ergänzt, nichts wird gelöscht; Musik und Monster landen im dort eingestellten Ordner. Ordnerpfade (Backup-, Musik-, Monster-Ordner) bleiben die des Laptops. Eine Sicherung aus einer älteren Version wird beim Einspielen aktualisiert; eine aus einer neueren Version lehnt die App ab – dann zuerst den Laptop aktualisieren (Über & Updates). Gleiches gilt für den Rückweg vom Laptop zum PC.
 - **Gelöscht ist nicht weg:** Einträge wandern in den Papierkorb (bleiben in der Datenbank). Direkt nach dem Löschen holt **„Rückgängig“** in der Meldung sie zurück.
 
 ## 2. Grundbedienung
@@ -139,7 +139,7 @@ Fertige Karte einer Szene zuordnen – beim Kampfbeginn liegt sie auf der Kampfk
 
 Drei Begriffe, die man auseinanderhalten sollte:
 
-- **Vorlage** = ein Stat-Block zum Wiederverwenden (z. B. „Wache“). Liegt unter **Vorlagen**.
+- **Vorlage** = ein Stat-Block zum Wiederverwenden (z. B. „Wache“). Liegt unter **Vorlagen** und gilt **in allen Kampagnen** (seit 0.55.0) – einmal angelegt, überall nutzbar.
 - **Gegnertyp** = ein NPC-Eintrag für namenlose Gegner („Goblin“), der auf einer Vorlage beruht. Den setzt du in Szenen beliebig oft ein (Anzahl).
 - **NPC** = eine benannte Figur (z. B. „Hauptmann Varga“), kann ebenfalls eine Vorlage nutzen.
 
@@ -150,6 +150,8 @@ Woher Werte kommen:
 3. **Selbst anlegen:** Vorlagen → Alt+N, oder an einem fertigen NPC „Als Vorlage speichern“.
 
 **Am schnellsten:** Du musst nichts vorher in die Kampagne holen. Das Suchfeld unter **„Beteiligte & Gegner“** in einer Szene (und „Teilnehmer hinzufügen“ im Tracker) sucht in **Kampagne, Vorlagen, Bibliothek und Regelwerk gleichzeitig**. Namen tippen, Anzahl wählen, Enter – fehlt der Gegner in der Kampagne, legt die App Vorlage und Gegnertyp automatisch an. Rechts am Treffer steht die Quelle (Kampagne / Vorlage / Bibliothek / Regelwerk).
+
+**Vorlage wählen (0.55.0):** Im Stat-Block eines NPCs ist „Vorlage wählen“ immer da. Das Suchfeld findet deine Vorlagen, Monster aus der Bibliothek und Kreaturen aus dem Regelwerk; ein Klick auf einen Treffer aus Bibliothek oder Regelwerk legt ihn als Vorlage an und wendet ihn an.
 
 **Werte anpassen:** Ein NPC mit Vorlage erbt alle Werte (kursiv). Änderst du ein Feld, gilt das nur für ihn; ↺ setzt zurück. „Lösen“ macht die Werte fest.
 

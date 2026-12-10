@@ -1,7 +1,9 @@
 """Stat-Vorlagen: wiederverwendbare Werte (RK, TP, Attribute, Aktionen) für NPCs und Monster.
 
-Ein NPC kann mit einer Vorlage verknüpft sein (`npcs.template_id`). Seine eigenen Stat-Felder
-sind dann Abweichungen: Leere Felder erbt er von der Vorlage, gesetzte überschreiben sie.
+Vorlagen sind zentral: Sie gehören keiner Kampagne (`campaign_id` NULL) und stehen in allen
+Kampagnen zur Verfügung. Ein NPC kann mit einer Vorlage verknüpft sein (`npcs.template_id`).
+Seine eigenen Stat-Felder sind dann Abweichungen: Leere Felder erbt er von der Vorlage,
+gesetzte überschreiben sie.
 Aktionen erbt er, solange er keine eigenen hat.
 """
 
@@ -41,7 +43,9 @@ class StatTemplate(TimestampMixin, Base):
     __tablename__ = "stat_templates"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    campaign_id: Mapped[int] = mapped_column(
+    # NULL = zentrale Vorlage für alle Kampagnen (seit 0.55.0 der Normalfall). Ältere Dateien
+    # und Exporte können noch eine Kampagne tragen; der Import macht daraus zentrale Vorlagen.
+    campaign_id: Mapped[int | None] = mapped_column(
         ForeignKey("campaigns.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(200))
