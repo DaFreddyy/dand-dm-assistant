@@ -2245,11 +2245,69 @@ export interface paths {
         };
         /**
          * Export All
-         * @description Komplette Sicherung. Wiederherstellen: ZIP-Inhalt in den Datenordner kopieren.
+         * @description Komplett-Export: alle Kampagnen, Bilder, Einstellungen, wahlweise Musik und Monster.
+         *     Auf dem anderen Gerät über „Sicherung einspielen“ (`/api/system/restore/*`) zurückholen.
          */
         get: operations["export_all_api_export_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/export-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Info */
+        get: operations["export_info_api_system_export_info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/restore/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Check
+         * @description Sicherung hochladen und prüfen – noch nichts wird geändert.
+         */
+        post: operations["restore_check_api_system_restore_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/restore/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Apply
+         * @description Geprüfte Sicherung einspielen: ersetzt alle Kampagnen dieses Geräts (vorher Backup).
+         */
+        post: operations["restore_apply_api_system_restore__token__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2714,6 +2772,11 @@ export interface components {
         };
         /** Body_import_campaign_api_campaign_import_post */
         Body_import_campaign_api_campaign_import_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_restore_check_api_system_restore_check_post */
+        Body_restore_check_api_system_restore_check_post: {
             /** File */
             file: string;
         };
@@ -3339,6 +3402,19 @@ export interface components {
             /** Tag Ids */
             tag_ids: number[];
         };
+        /**
+         * ExportInfoOut
+         * @description Was ein Komplett-Export enthält (Größen für die Auswahl im Dialog).
+         */
+        ExportInfoOut: {
+            /** Database Bytes */
+            database_bytes: number;
+            /** Campaigns */
+            campaigns: number;
+            media: components["schemas"]["FolderInfoOut"];
+            music: components["schemas"]["FolderInfoOut"];
+            monsters: components["schemas"]["FolderInfoOut"];
+        };
         /** FactionCreate */
         FactionCreate: {
             /** Description */
@@ -3474,6 +3550,15 @@ export interface components {
             name: string;
             /** Level */
             level: number;
+        };
+        /** FolderInfoOut */
+        FolderInfoOut: {
+            /** Files */
+            files: number;
+            /** Bytes */
+            bytes: number;
+            /** Path */
+            path: string | null;
         };
         /** GraphEdge */
         GraphEdge: {
@@ -5867,6 +5952,33 @@ export interface components {
             nodes: components["schemas"]["GraphNode"][];
             /** Edges */
             edges: components["schemas"]["GraphEdge"][];
+        };
+        /**
+         * RestoreCheckOut
+         * @description Geprüfte Sicherung, bereit zum Einspielen über `token`.
+         */
+        RestoreCheckOut: {
+            /** Token */
+            token: string;
+            /** App Version */
+            app_version: string | null;
+            /** Created */
+            created: string | null;
+            /** Campaigns */
+            campaigns: number;
+            /** Files */
+            files: {
+                [key: string]: number;
+            };
+            /** Older Schema */
+            older_schema: boolean;
+        };
+        /** RestoreDoneOut */
+        RestoreDoneOut: {
+            /** Files */
+            files: {
+                [key: string]: number;
+            };
         };
         /**
          * RevealCells
@@ -12939,7 +13051,10 @@ export interface operations {
     };
     export_all_api_export_get: {
         parameters: {
-            query?: never;
+            query?: {
+                music?: boolean;
+                monsters?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -12952,6 +13067,99 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_info_api_system_export_info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportInfoOut"];
+                };
+            };
+        };
+    };
+    restore_check_api_system_restore_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_restore_check_api_system_restore_check_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_apply_api_system_restore__token__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreDoneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

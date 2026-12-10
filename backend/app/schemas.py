@@ -88,6 +88,37 @@ class BackupOut(BaseModel):
     external_error: str | None
 
 
+class FolderInfoOut(BaseModel):
+    files: int
+    bytes: int
+    path: str | None
+
+
+class ExportInfoOut(BaseModel):
+    """Was ein Komplett-Export enthält (Größen für die Auswahl im Dialog)."""
+
+    database_bytes: int
+    campaigns: int
+    media: FolderInfoOut
+    music: FolderInfoOut
+    monsters: FolderInfoOut
+
+
+class RestoreCheckOut(BaseModel):
+    """Geprüfte Sicherung, bereit zum Einspielen über `token`."""
+
+    token: str
+    app_version: str | None
+    created: str | None
+    campaigns: int
+    files: dict[str, int]
+    older_schema: bool
+
+
+class RestoreDoneOut(BaseModel):
+    files: dict[str, int]
+
+
 # ---------------------------------------------------------------- Phase 1: Charaktere
 
 CreatureSize = Literal["tiny", "small", "medium", "large", "huge", "gargantuan"]

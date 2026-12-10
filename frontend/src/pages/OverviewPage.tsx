@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { exportUrl, useCampaign, useUpdateCampaign } from '@/api/campaigns'
 import { CampaignImport } from '@/components/CampaignImport'
+import { FullBackupPanel } from '@/components/FullBackupPanel'
 import { Input, Label, SaveIndicator, Textarea } from '@/components/ui'
 import { useAutosave } from '@/hooks/useAutosave'
 import { useTab } from '@/hooks/useTab'
@@ -134,17 +135,7 @@ function CampaignEditor({
         </div>
       </section>
 
-      <section className="flex items-center justify-between rounded-lg border border-border bg-panel p-4">
-        <div>
-          <h2 className="font-medium">Datensicherung</h2>
-          <p className="text-xs text-muted">
-            Alle Kampagnen und Bilder als ZIP. Zusätzlich legt die App bei jedem Start automatisch ein Backup an.
-          </p>
-        </div>
-        <a href="/api/export" download className={DOWNLOAD_CLASS}>
-          <Download className="size-4" /> Sicherung herunterladen
-        </a>
-      </section>
+      <FullBackupPanel />
     </div>
   )
 }

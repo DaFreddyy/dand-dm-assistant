@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-**Stand: 2026-12-04, 20:30 · Version 0.54.0 · alles auf `main`, keine offenen PRs, keine angefangene Arbeit.**
+**Stand: 2026-12-10 · Version 0.55.0 · alles auf `main`, keine offenen PRs, keine angefangene Arbeit.**
 
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
@@ -27,7 +27,7 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 5. Version in `backend/pyproject.toml` anheben (Funktion → Minor) und `uv lock` – der Merge löst das Release der exe aus.
 6. Commit (deutsch, mit Attribution-Zeilen), Push, PR per `gh api`, CI abwarten, mergen, `main` ziehen, Fred kurz berichten.
 
-## Letzte Aufträge (2026-12-04 nachmittags/abends) – alle erledigt
+## Letzte Aufträge (04.–10.12.) – alle erledigt
 
 | PR | Version | Auftrag / Inhalt | Einstieg im Code |
 |---|---|---|---|
@@ -38,6 +38,7 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 | #66 | 0.52.0 | 15:16 Punkt 3: Zustände mit Größenbedingung („höchstens Groß“, „Medium or smaller“, „eine Größe größer als du“) | `lib/conditions.ts` (`sizeLimitIn`, `sizeAllows`), `ActionPanel`, `MultiattackResolver`, `ConditionChips` |
 | #67 | 0.53.0 | 15:16 Punkt 4: Abenteuer-Import per Datei + Blueprint; NPC-Feld „Dialoge & typische Sätze“ | siehe unten |
 | #68 | – | Doku und Übergabe | – |
+| #71 | 0.55.0 | 10.12. „komplette Export-Funktion, ich habe jetzt einen Laptop für den Assistenten und will jeden Content auf den Laptop ziehen“: Komplett-Export mit Musik/Monster/Einstellungen und „Sicherung einspielen“ | `services/full_backup.py`, `routers/system.py`, `components/FullBackupPanel.tsx` |
 | #69 | 0.54.0 | 19:35 „NSC Gebäuden zuordnen (Wachen, Ladenbesitzer), damit man sie dort antrifft – mit Dialog-Optionen und Beschreibungen für die Spieler“; dazu **fett**/_kursiv_/Listen in Texten | `location_npcs`, `components/LocationNpcs.tsx`, `lib/locationNpcs.ts` (`presenceAround`), `SessionModePage`, `RichTextView` + `lib/richtext.ts` (`markSegments`) |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
@@ -120,6 +121,7 @@ Entscheidung „Variante B“ (eine App statt zwei) ist getroffen – nicht erne
 | Größenbedingung | Zustände „höchstens Groß“ o. ä. nur bei passender Zielgröße vorausgewählt, Hinweis „zu groß“ | 0.52.0 |
 | Abenteuer-Import | JSON-Datei → ganzes Abenteuer (Probelauf, Hinweise); Blueprint `docs/ABENTEUER-FORMAT.md`; NPC-Feld Dialoge | 0.53.0 |
 | NSC an Orten | „Hier anzutreffen“ am Ort (Rolle, Anzahl, Zeit, Spielerbeschreibung, Dialoge), Anzeige im Sitzungsmodus mit „Den Spielern zeigen“; fett/kursiv/Listen in Texten | 0.54.0 |
+| Komplett-Export | Alles als ZIP (Kampagnen, Bilder, Einstellungen, Musik, Monster) und „Sicherung einspielen“ auf dem anderen Gerät | 0.55.0 |
 | Vorlagen Wildnis | 7 Wildnis-Vorlagen; Plan Kartenvorlagen abgeschlossen (47 Vorlagen) | 0.47.0 |
 | Vorlagen Höhlen/Dungeons/besondere Orte | 21 neue Vorlagen (u. a. Schiff mit Laderaum, Zauberturm und Wachturm mit 3 Ebenen, Arena, Zwergenhalle) | 0.46.0 |
 | Vorlagen Tavernen/Läden/Siedlung | 16 neue Vorlagen, teils mehrstöckig (Dorftaverne, Gasthof, Herrenhaus, Friedhof mit Gruft) | 0.45.0 |
@@ -239,8 +241,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 193 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 657 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 196 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 659 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 
