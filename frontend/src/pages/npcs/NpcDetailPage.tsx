@@ -25,7 +25,7 @@ import { useTab } from '@/hooks/useTab'
 import { NPC_STATUS, type NpcStatus } from '@/lib/dnd'
 import { cn } from '@/lib/utils'
 import { useLocations } from '@/api/world'
-import { presenceLabel } from '@/lib/locationNpcs'
+import { NpcPresenceEditor } from '@/components/NpcPresenceEditor'
 import { useApp } from '@/stores/app'
 
 export function NpcDetailPage() {
@@ -47,8 +47,6 @@ function NpcEditor({ npc }: { npc: NPC }) {
   const update = useUpdateNpc(npc.id)
   const { data: factions = [] } = useFactions(cid)
   const { data: locations = [] } = useLocations(cid)
-  // Orte, an denen man den NPC antrifft (Abschnitt „Hier anzutreffen“ am Ort)
-  const metAt = locations.flatMap((l) => (l.npcs ?? []).filter((e) => e.npc_id === npc.id).map((e) => ({ location: l, entry: e })))
   const { draft, set, replace, state, flush } = useEntityDraft<NPC>(npc, (patch) => update.mutateAsync(patch as NPCPatch))
   const { data: template } = useStatTemplate(npc.template_id)
   const inheritance: Inheritance | undefined =
@@ -171,17 +169,7 @@ function NpcEditor({ npc }: { npc: NPC }) {
             onChange={(v) => set('is_generic', v)}
           />
         </div>
-        {metAt.length > 0 && (
-          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-testid="met-at">
-            <span className="text-muted">Anzutreffen:</span>
-            {metAt.map(({ location, entry }, i) => (
-              <Link key={`${location.id}-${i}`} to={`/orte/${location.id}`} className="rounded border border-border px-1.5 hover:border-accent">
-                {location.name}
-                {presenceLabel(entry) && <span className="text-muted"> · {presenceLabel(entry)}</span>}
-              </Link>
-            ))}
-          </p>
-        )}
+        <NpcPresenceEditor npc={npc} locations={locations} />
       </section>
 
       <SectionTabs<Section>
