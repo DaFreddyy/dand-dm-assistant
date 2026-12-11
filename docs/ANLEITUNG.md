@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.67.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.68.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -25,11 +25,16 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 - **Deine Daten** liegen in `%APPDATA%\DM-Assistent` (Datenbank, Bilder, Backups, Musik, Monster) – getrennt von der exe. Die exe kannst du also austauschen oder verschieben, ohne etwas zu verlieren.
 - **Updates:** Seitenleiste unten → **Über & Updates** → „Nach Updates suchen“ → **„Jetzt aktualisieren“**. Die App lädt die neue Version, prüft sie, sichert die Datenbank und startet neu. Bis 0.54.0 konnte der Neustart mit „Failed to load Python DLL“ scheitern – dann die App einfach von Hand starten, das Update ist trotzdem installiert. Ab dem Update von 0.54.1 auf die nächste Version ist das behoben. Optional: „Beim Start nach Updates suchen“. Das ist der einzige Internetzugriff der App. Kommt „Keine Verbindung zu GitHub“, steht dahinter in Klammern der Grund (z. B. Zeitüberschreitung, DNS, Firewall, Zertifikat); notfalls „Im Browser herunterladen“ und die exe von Hand austauschen (Daten bleiben erhalten).
 - **Backups:** automatisch beim Start, bei „Sitzung abschließen“ und vor jedem Update. Unter **Über & Updates → Backup** kannst du einen zweiten Ordner eintragen (OneDrive, USB-Stick), dorthin geht dann zusätzlich eine Kopie. Für alles inklusive Bilder: **Komplett-Export** auf der Übersicht (siehe nächster Punkt).
-- **Umzug auf ein anderes Gerät (z. B. Laptop), 0.56.0:** Auf dem alten Gerät **Übersicht → „Komplett-Export und Umzug auf ein anderes Gerät“** → „Komplett-Export herunterladen“. Die ZIP-Datei enthält alle Kampagnen, Bilder und Einstellungen; Musik, Monster-Bibliothek und eigene Grafiken (ab 0.64.0) sind angehakt und lassen sich abwählen (die Größe steht dabei). Die Datei z. B. per USB-Stick oder OneDrive auf den Laptop bringen, dort die exe starten, **Übersicht → „Sicherung einspielen…“** → Datei wählen. Die App prüft die Datei und zeigt, was drin ist (Datum, Version, Kampagnen, Dateien). **„Jetzt einspielen“ ersetzt alle Kampagnen auf diesem Gerät** – vorher legt sie automatisch ein Backup des alten Stands an (`backups/dm-…-vor-wiederherstellen.sqlite`). Bilder, Musik und Monster-Dateien werden ergänzt, nichts wird gelöscht; Musik und Monster landen im dort eingestellten Ordner. Ordnerpfade (Backup-, Musik-, Monster-Ordner) bleiben die des Laptops. Eine Sicherung aus einer älteren Version wird beim Einspielen aktualisiert; eine aus einer neueren Version lehnt die App ab – dann zuerst den Laptop aktualisieren (Über & Updates). Gleiches gilt für den Rückweg vom Laptop zum PC.
+- **Umzug auf ein anderes Gerät (z. B. Laptop), 0.56.0:** Auf dem alten Gerät **Übersicht → „Export, Import und Umzug“ aufklappen → „Komplett-Export und Umzug auf ein anderes Gerät“** → „Komplett-Export herunterladen“. Die ZIP-Datei enthält alle Kampagnen, Bilder und Einstellungen; Musik, Monster-Bibliothek und eigene Grafiken (ab 0.64.0) sind angehakt und lassen sich abwählen (die Größe steht dabei). Die Datei z. B. per USB-Stick oder OneDrive auf den Laptop bringen, dort die exe starten, **Übersicht → „Sicherung einspielen…“** → Datei wählen. Die App prüft die Datei und zeigt, was drin ist (Datum, Version, Kampagnen, Dateien). **„Jetzt einspielen“ ersetzt alle Kampagnen auf diesem Gerät** – vorher legt sie automatisch ein Backup des alten Stands an (`backups/dm-…-vor-wiederherstellen.sqlite`). Bilder, Musik und Monster-Dateien werden ergänzt, nichts wird gelöscht; Musik und Monster landen im dort eingestellten Ordner. Ordnerpfade (Backup-, Musik-, Monster-Ordner) bleiben die des Laptops. Eine Sicherung aus einer älteren Version wird beim Einspielen aktualisiert; eine aus einer neueren Version lehnt die App ab – dann zuerst den Laptop aktualisieren (Über & Updates). Gleiches gilt für den Rückweg vom Laptop zum PC.
 - **Gelöscht ist nicht weg:** Einträge wandern in den Papierkorb (bleiben in der Datenbank). Direkt nach dem Löschen holt **„Rückgängig“** in der Meldung sie zurück.
 
 ## 2. Grundbedienung
 
+- **Übersicht als Cockpit (0.68.0):** Die Startseite zeigt, wo du weitermachst:
+  - **Sitzung:** die letzte Sitzung mit Zusammenfassung, dazu der Knopf „Zum Spieltisch“.
+  - **Abenteuer:** das laufende, sonst das zuletzt bearbeitete geplante, mit Ziel, den nächsten geplanten Szenen und „Weiter vorbereiten“.
+  - **Offene Fäden** und **Zuletzt bearbeitet:** NPCs, Orte, Szenen, Abenteuer und Handouts.
+  - Beschreibung und Kalender sowie „Export, Import und Umzug“ sind zum Aufklappen. Die Modul-Kacheln sind weg, alle Bereiche stehen in der Seitenleiste.
 - **Seitenleiste links (0.65.0 neu geordnet):** oben Kampagne und Suche, dann **Übersicht** und vier Gruppen: **Am Tisch** (Spieltisch, Kampfkarte, Spieleransicht F9, Spielerfenster, Musik, Würfeln), **Vorbereitung** (Abenteuer, Orte, NPCs, Fraktionen, Karten, Handouts, Quests, Spielercharaktere), **Nachschlagen** (Regeln, Vorlagen, Zufallstabellen) und **Archiv** (Sitzungen, Begegnungen, Zeitleiste, Beziehungen, Tags). Ein Klick auf die Überschrift klappt eine Gruppe ein oder aus (merkt sich die App); Nachschlagen und Archiv sind anfangs eingeklappt, die Gruppe der geöffneten Seite ist immer offen. Ganz unten: Über & Updates und der Knopf für Taverne (dunkel) / Pergament (hell).
 - **Tabs oben:** geöffnete Einträge bleiben als Tabs offen, wie im Browser.
 - **Kontextpanel rechts:** zu einem geöffneten Eintrag Tags, Rückverweise („Erwähnt in“), Regelverweise, Haltungen und offene Fäden. Auf breiten Bildschirmen ist es offen, auf dem Laptop (unter 1500 px Breite) zu – der Knopf oben rechts in der Tab-Leiste öffnet und schließt es, eine Zahl daran zeigt, wie viele Verweise drinstehen. Leere Bereiche stehen nur als eine Zeile da, der Hinweis dazu erscheint beim Darüberfahren.
@@ -257,7 +262,7 @@ Gezeigt wird, was du freigibst: Vorlesetext, Porträt, Handout, Karte mit Nebel,
 
 - Am Spieltisch **„Sitzung abschließen“** → Zusammenfassung schreiben, gespielte Szenen und Quests werden festgehalten, ein Backup entsteht.
 - Begegnungen und Haltungen nachtragen, offene Fäden schließen.
-- Zum Teilen oder Archivieren: Übersicht → **Kampagne exportieren** (ZIP mit Bildern, JSON oder Markdown). Import einer ZIP stellt eine Kampagne komplett wieder her.
+- Zum Teilen oder Archivieren: Übersicht → „Export, Import und Umzug“ → **Kampagne exportieren** (ZIP mit Bildern, JSON oder Markdown). Import einer ZIP stellt eine Kampagne komplett wieder her.
 
 ## 11. Tastenkürzel
 
