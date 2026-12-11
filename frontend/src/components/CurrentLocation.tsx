@@ -7,7 +7,7 @@ import { PresentButton } from '@/components/PresentButton'
 import { RichTextView } from '@/components/RichText'
 import { Button } from '@/components/ui'
 import { SKILLS } from '@/lib/dnd'
-import { presenceAround } from '@/lib/locationNpcs'
+import { presenceAround, type TimeOfDay, TIMES } from '@/lib/locationNpcs'
 import { cn } from '@/lib/utils'
 import { useToasts } from '@/stores/toast'
 
@@ -26,12 +26,16 @@ export function CurrentLocation({
   npcs,
   locationId,
   onSelect,
+  time = 'all',
+  onTime,
 }: {
   campaignId: number
   locations: Location[]
   npcs: NPC[]
   locationId: number | null
   onSelect: (id: number | null) => void
+  time?: TimeOfDay | 'all'
+  onTime?: (t: TimeOfDay | 'all') => void
 }) {
   const location = locations.find((l) => l.id === locationId) ?? null
   const options = [...locations].map((l) => ({ id: l.id, label: pathLabel(locations, l.id) })).sort((a, b) => a.label.localeCompare(b.label, 'de'))
@@ -56,8 +60,24 @@ export function CurrentLocation({
           ))}
         </select>
       </div>
+      {onTime && (
+        <div role="radiogroup" aria-label="Tageszeit" className="flex flex-wrap items-center gap-1 text-xs" title="Filtert „Hier anzutreffen“ nach dem Feld „wann“ (Szene und Ort)">
+          <span className="text-muted">Tageszeit:</span>
+          {[{ key: 'all' as const, label: 'Alle' }, ...TIMES].map((t) => (
+            <button
+              key={t.key}
+              role="radio"
+              aria-checked={time === t.key}
+              onClick={() => onTime(t.key)}
+              className={cn('rounded-full border px-2 py-0.5', time === t.key ? 'border-accent bg-accent/15 text-fg' : 'border-border text-muted hover:text-fg')}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
       {location ? (
-        <LocationDetails key={location.id} campaignId={campaignId} location={location} locations={locations} npcs={npcs} onSelect={onSelect} />
+        <LocationDetails key={location.id} campaignId={campaignId} location={location} locations={locations} npcs={npcs} onSelect={onSelect} time={time} />
       ) : (
         <p className="text-sm text-muted">
           {locations.length ? 'Wähle, wo die Gruppe gerade ist – auch ohne Szene. Eine gewählte Szene setzt ihren Ort automatisch.' : 'Noch keine Orte – lege sie unter „Orte“ an.'}
@@ -73,12 +93,14 @@ function LocationDetails({
   locations,
   npcs,
   onSelect,
+  time,
 }: {
   campaignId: number
   location: Location
   locations: Location[]
   npcs: NPC[]
   onSelect: (id: number | null) => void
+  time: TimeOfDay | 'all'
 }) {
   const path = locationPath(locations, location.id).slice(0, -1)
   const children = locations.filter((l) => l.parent_id === location.id).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.name.localeCompare(b.name, 'de'))
@@ -164,7 +186,7 @@ function LocationDetails({
           <RichTextView value={location.dm_notes} />
         </details>
       )}
-      <PresenceList presence={presenceAround(locations, location.id)} npcs={npcs} showLocation />
+      <PresenceList presence={presenceAround(locations, location.id)} npcs={npcs} showLocation hereId={location.id} time={time} />
       {children.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5" aria-label="Räume und Orte darin">
           <span className="text-xs text-muted">Hinein:</span>

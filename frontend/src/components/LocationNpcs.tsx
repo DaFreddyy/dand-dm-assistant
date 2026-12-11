@@ -7,7 +7,7 @@ import { Portrait } from '@/components/Portrait'
 import { PresentButton } from '@/components/PresentButton'
 import { RichTextField, RichTextView } from '@/components/RichText'
 import { Button, Label } from '@/components/ui'
-import { type LocationNpc, type Presence, presenceLabel } from '@/lib/locationNpcs'
+import { type LocationNpc, type Presence, presenceLabel, presentAt, type TimeOfDay, TIMES, WHEN_SUGGESTIONS } from '@/lib/locationNpcs'
 import { plainText } from '@/lib/richtext'
 
 const inputCls = 'h-8 rounded border border-border bg-panel px-2 text-sm'
@@ -33,6 +33,11 @@ export function LocationNpcsEditor({
         const npc = byId.get(e.npc_id)
         return npc ? <EntryRow key={`${e.npc_id}-${i}`} npc={npc} entry={e} onChange={(patch) => set(i, patch)} onRemove={() => onChange(entries.filter((_, j) => j !== i))} /> : null
       })}
+      <datalist id="when-suggestions">
+        {WHEN_SUGGESTIONS.map((w) => (
+          <option key={w} value={w} />
+        ))}
+      </datalist>
       <EnemyPicker
         campaignId={campaignId}
         placeholder="NSC hinzufügen: Kampagne, Vorlagen, Bibliothek, Regelwerk …"
@@ -55,7 +60,14 @@ function EntryRow({ npc, entry: e, onChange, onRemove }: { npc: NPC; entry: Loca
           {npc.name}
         </Link>
         <input aria-label={`Rolle ${npc.name}`} placeholder="Rolle (z. B. Torwache)" className={`${inputCls} w-40`} value={e.role ?? ''} onChange={(ev) => onChange({ role: ev.target.value || null })} />
-        <input aria-label={`Wann ${npc.name}`} placeholder="wann (tagsüber …)" className={`${inputCls} w-32`} value={e.when ?? ''} onChange={(ev) => onChange({ when: ev.target.value || null })} />
+        <input
+          aria-label={`Wann ${npc.name}`}
+          placeholder="wann (tagsüber …)"
+          list="when-suggestions"
+          className={`${inputCls} w-36`}
+          value={e.when ?? ''}
+          onChange={(ev) => onChange({ when: ev.target.value || null })}
+        />
         <span className="text-xs text-muted">×</span>
         <input
           aria-label={`Anzahl ${npc.name}`}
@@ -84,13 +96,45 @@ function EntryRow({ npc, entry: e, onChange, onRemove }: { npc: NPC; entry: Loca
 }
 
 /** Wer am Ort der Szene anzutreffen ist (Sitzungsmodus): Beschreibung zeigen, Dialoge griffbereit. */
-export function PresenceList({ presence, npcs, showLocation }: { presence: Presence[]; npcs: NPC[]; showLocation?: boolean }) {
+export function PresenceList({
+  presence,
+  npcs,
+  showLocation,
+  hereId,
+  time = 'all',
+}: {
+  presence: Presence[]
+  npcs: NPC[]
+  showLocation?: boolean
+  /** Ort, der ohnehin angezeigt wird – sein Name steht nicht noch einmal an jedem Eintrag */
+  hereId?: number | null
+  time?: TimeOfDay | 'all'
+}) {
   const byId = new Map(npcs.map((n) => [n.id, n]))
-  const items = presence.filter((p) => byId.has(p.entry.npc_id))
-  if (!items.length) return null
+  const known = presence.filter((p) => byId.has(p.entry.npc_id))
+  if (!known.length) return null
+  const items = known.filter((p) => presentAt(p.entry, time))
+  const elsewhere = known.filter((p) => !presentAt(p.entry, time))
+  const timeLabel = TIMES.find((t) => t.key === time)?.label
   return (
     <section className="space-y-1.5" aria-label="Hier anzutreffen">
-      <div className="text-[11px] font-semibold text-muted uppercase">Hier anzutreffen</div>
+      <div className="text-[11px] font-semibold text-muted uppercase">Hier anzutreffen{timeLabel ? ` · ${timeLabel}` : ''}</div>
+      {!items.length && <p className="text-xs text-muted">Zu dieser Tageszeit ist hier niemand eingetragen.</p>}
+      <PresenceCards items={items} byId={byId} showLocation={showLocation} hereId={hereId} />
+      {elsewhere.length > 0 && (
+        <details data-testid="presence-elsewhere">
+          <summary className="cursor-pointer text-xs text-muted">+{elsewhere.length} zu anderen Zeiten</summary>
+          <div className="mt-1.5 opacity-70">
+            <PresenceCards items={elsewhere} byId={byId} showLocation={showLocation} hereId={hereId} />
+          </div>
+        </details>
+      )}
+    </section>
+  )
+}
+
+function PresenceCards({ items, byId, showLocation, hereId }: { items: Presence[]; byId: Map<number, NPC>; showLocation?: boolean; hereId?: number | null }) {
+  return (
       <div className="grid gap-2 2xl:grid-cols-2">
         {items.map(({ entry, location }, i) => {
           const npc = byId.get(entry.npc_id)!
@@ -101,7 +145,7 @@ export function PresenceList({ presence, npcs, showLocation }: { presence: Prese
                 <Portrait mediaId={npc.portrait_media_id} name={npc.name} className="size-6 rounded-full text-[9px]" />
                 <span className="flex-1 truncate font-medium">{npc.name}</span>
                 {label && <span className="truncate text-xs text-muted">{label}</span>}
-                {showLocation && <span className="truncate text-xs text-muted">· {location.name}</span>}
+                {showLocation && location.id !== hereId && <span className="truncate text-xs text-muted">· {location.name}</span>}
               </summary>
               <div className="mt-2 space-y-2 text-sm">
                 {entry.player_description && (
@@ -134,6 +178,5 @@ export function PresenceList({ presence, npcs, showLocation }: { presence: Prese
           )
         })}
       </div>
-    </section>
   )
 }
