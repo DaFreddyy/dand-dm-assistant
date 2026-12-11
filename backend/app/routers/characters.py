@@ -30,6 +30,7 @@ from app.schemas import (
     PCUpdate,
 )
 from app.services import crud
+from app.services.npc_places import ensure_home_presence
 
 router = APIRouter(tags=["characters"])
 
@@ -227,6 +228,8 @@ def create_npc(campaign_id: int, body: NPCCreate, session: Session = Depends(get
     npc = NPC(campaign_id=campaign_id, **values)
     _set_actions(npc, actions)
     session.add(npc)
+    session.flush()
+    ensure_home_presence(session, npc)
     session.commit()
     return npc
 
@@ -252,6 +255,8 @@ def update_npc(npc_id: int, body: NPCUpdate, session: Session = Depends(get_sess
     if "actions" in values:
         _set_actions(npc, values.pop("actions"))
     crud.apply(npc, values)
+    if values.get("home_location_id") is not None:
+        ensure_home_presence(session, npc)
     session.commit()
     if "template_id" in values:
         session.refresh(npc)  # sonst fehlt die neue Vorlage in der Antwort (geerbte Werte)

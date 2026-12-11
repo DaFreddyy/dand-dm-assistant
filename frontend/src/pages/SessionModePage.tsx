@@ -39,7 +39,7 @@ import { useRuleTitle } from '@/hooks/useConditionOptions'
 import { PresenceList } from '@/components/LocationNpcs'
 import { CurrentLocation } from '@/components/CurrentLocation'
 import { useSessionPlace } from '@/stores/sessionPlace'
-import { presenceAround, type TimeOfDay } from '@/lib/locationNpcs'
+import { presenceAround, type TimeOfDay, withVisitors } from '@/lib/locationNpcs'
 import { music, useMusic } from '@/lib/music'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
@@ -408,7 +408,7 @@ function SceneDetails({ scene, onDone, currentLocationId, time }: { scene: Scene
         ))}
       </div>
       {/* steht der Ort der Szene schon unter „Aktueller Ort“, dort nicht doppelt */}
-      {scene.location_id !== currentLocationId && <PresenceList presence={presenceAround(locations, scene.location_id)} npcs={npcs} showLocation time={time} />}
+      {scene.location_id !== currentLocationId && <PresenceList presence={withVisitors(presenceAround(locations, scene.location_id), npcs, locations.find((l) => l.id === scene.location_id))} npcs={npcs} showLocation time={time} />}
     </div>
   )
 }

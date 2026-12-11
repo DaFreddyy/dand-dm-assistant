@@ -49,7 +49,7 @@ export function NpcPresenceEditor({ npc, locations }: { npc: NPC; locations: Loc
     <div className="mt-3 space-y-2 text-sm" data-testid="met-at">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="inline-flex items-center gap-1 text-muted">
-          <MapPin className="size-3.5" /> Anzutreffen:
+          <MapPin className="size-3.5" /> Wo zu finden:
         </span>
         {metAt.length === 0 && <span className="text-xs text-muted">noch an keinem Ort</span>}
         {metAt.map(({ location, entry, index }) => (

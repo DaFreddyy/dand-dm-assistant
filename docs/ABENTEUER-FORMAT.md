@@ -114,7 +114,7 @@ Fertigkeiten (`skill`): acrobatics, arcana, athletics, performance, intimidation
 |---|---|
 | `key`, `name` **Pflicht** | |
 | `title` | z. B. „Hüterin der Kapelle“ |
-| `faction`, `home_location`, `current_location` | Schlüssel |
+| `faction`, `home_location`, `current_location` | Schlüssel (`home_location` wird beim Import ein Eintrag „wohnt hier“ am Ort, wenn der Ort den NPC nicht schon unter `npcs` führt) |
 | `status` | `alive` (Standard), `missing`, `dead`, `unknown` |
 | `is_generic` | `true` = Gegnertyp, der mehrfach vorkommt (Wolf, Skelett) |
 | `appearance`, `voice`, `motivation`, `backstory` | Rollenspiel |

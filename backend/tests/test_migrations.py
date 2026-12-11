@@ -479,3 +479,51 @@ def test_central_templates_migration_keeps_templates_actions_and_npcs(settings: 
         (2, 1),
     ]
     con.close()
+
+
+def test_npc_home_becomes_presence_entry(settings: Settings):
+    cfg = alembic_config(settings)
+    settings.data_dir.mkdir(parents=True)
+    command.upgrade(cfg, "593a34b3166c")  # Stand vor dem Zusammenführen der NPC-Orte
+
+    con = sqlite3.connect(settings.db_path)
+    now = "2026-01-01 00:00:00"
+    con.executescript(
+        f"""
+        PRAGMA foreign_keys=ON;
+        INSERT INTO campaigns (id, name, created_at, updated_at) VALUES (1, 'A', '{now}', '{now}');
+        INSERT INTO locations (id, campaign_id, name, type, known_to_players, sort_order,
+                               created_at, updated_at)
+            VALUES (1, 1, 'Taverne', 'building', 0, 0, '{now}', '{now}');
+        INSERT INTO locations (id, campaign_id, name, type, known_to_players, sort_order,
+                               created_at, updated_at)
+            VALUES (2, 1, 'Markt', 'area', 0, 1, '{now}', '{now}');
+        INSERT INTO npcs (id, campaign_id, name, status, is_generic, known_to_players,
+                          home_location_id, created_at, updated_at)
+            VALUES (1, 1, 'Greta', 'alive', 0, 0, 1, '{now}', '{now}');
+        INSERT INTO npcs (id, campaign_id, name, status, is_generic, known_to_players,
+                          home_location_id, created_at, updated_at)
+            VALUES (2, 1, 'Hanno', 'alive', 0, 0, 2, '{now}', '{now}');
+        INSERT INTO npcs (id, campaign_id, name, status, is_generic, known_to_players,
+                          created_at, updated_at)
+            VALUES (3, 1, 'Ohne Ort', 'alive', 0, 0, '{now}', '{now}');
+        INSERT INTO location_npcs (location_id, npc_id, role, count, "when", sort_order)
+            VALUES (1, 1, 'Wirtin', 1, 'abends', 0);
+        """
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(cfg, "head")
+    con = sqlite3.connect(settings.db_path)
+    rows = con.execute(
+        'SELECT location_id, npc_id, role, count, "when" FROM location_npcs ORDER BY npc_id'
+    ).fetchall()
+    # Greta hatte schon einen Eintrag (bleibt), Hanno bekommt „wohnt hier“, „Ohne Ort“ nichts
+    assert rows == [(1, 1, "Wirtin", 1, "abends"), (2, 2, "wohnt hier", 1, None)]
+    assert con.execute("SELECT home_location_id FROM npcs ORDER BY id").fetchall() == [
+        (1,),
+        (2,),
+        (None,),
+    ]
+    con.close()

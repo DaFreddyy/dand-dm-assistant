@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { presenceAround, presenceLabel, presentAt, timesOf } from './locationNpcs'
+import { timesOf, presenceAround, presenceLabel, presentAt, withVisitors } from './locationNpcs'
 
 const w = (npc_id: number, role: string) => ({ npc_id, role, count: 1, when: null, player_description: null, dialogue: null })
 const locations = [
@@ -52,5 +52,23 @@ describe('Tageszeit', () => {
     expect(presentAt(e('tagsüber'), 'all')).toBe(true)
     expect(presentAt(e(null), 'night')).toBe(true)
     expect(presentAt(e('bei Vollmond'), 'morning')).toBe(true)
+  })
+})
+
+describe('Gerade hier (vorübergehend)', () => {
+  it('ergänzt NPCs, die sich gerade am Ort aufhalten – ohne Doppelte', () => {
+    const here = { id: 7, name: 'Kerker' }
+    const listed = [{ entry: { npc_id: 1, role: 'Wärter', count: 1, when: null, player_description: null, dialogue: null }, location: here }]
+    const npcs = [
+      { id: 1, current_location_id: 7 },
+      { id: 2, current_location_id: 7 },
+      { id: 3, current_location_id: 8 },
+    ]
+    const out = withVisitors(listed, npcs, here)
+    expect(out.map((p) => [p.entry.npc_id, p.entry.role])).toEqual([
+      [1, 'Wärter'],
+      [2, 'gerade hier'],
+    ])
+    expect(withVisitors(listed, npcs, null)).toBe(listed)
   })
 })
