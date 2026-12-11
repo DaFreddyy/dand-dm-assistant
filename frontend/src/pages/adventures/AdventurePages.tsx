@@ -28,6 +28,9 @@ import { RichTextField, RichTextView } from '@/components/RichText'
 import { SceneFlow } from '@/components/SceneFlow'
 import { Button, Input, Label } from '@/components/ui'
 import { useEntityDraft } from '@/hooks/useEntityDraft'
+import { useReadMode } from '@/hooks/useReadMode'
+import { plainText } from '@/lib/richtext'
+import { ReadBlock, ReadEmptyHint, ReadModeButton } from '@/components/ReadView'
 import { useHotkey } from '@/hooks/useHotkey'
 import { useSection } from '@/hooks/useSection'
 import { useTab } from '@/hooks/useTab'
@@ -109,8 +112,9 @@ type Section = (typeof SECTIONS)[number]
 
 function AdventureEditor({ adventure }: { adventure: Adventure }) {
   const update = useUpdateAdventure(adventure.id)
-  const { draft, set, state } = useEntityDraft<Adventure>(adventure, (p) => update.mutateAsync(p as AdventurePatch))
+  const { draft, set, state, flush } = useEntityDraft<Adventure>(adventure, (p) => update.mutateAsync(p as AdventurePatch))
   const [section, setSection] = useSection<Section>(SECTIONS, 'uebersicht')
+  const read = useReadMode(![adventure.main_goal, adventure.summary, adventure.possible_outcomes, adventure.dm_notes].some((v) => plainText(v).trim()) && !(adventure.hooks ?? []).length, flush)
   useTab(draft.title)
   const st = ADVENTURE_STATUS[draft.status ?? 'planned']
 
@@ -124,6 +128,7 @@ function AdventureEditor({ adventure }: { adventure: Adventure }) {
         onName={(v) => set('title', v)}
         saveState={state}
         subtitle="Abenteuer"
+        actions={section === 'uebersicht' ? <ReadModeButton editing={read.editing} onEdit={() => read.edit()} onDone={read.done} /> : undefined}
         badges={
           <select
             aria-label="Status"
@@ -148,7 +153,8 @@ function AdventureEditor({ adventure }: { adventure: Adventure }) {
         active={section}
         onChange={setSection}
       />
-      {section === 'uebersicht' && (
+      {section === 'uebersicht' && !read.editing && <AdventureRead adventure={draft} onEdit={read.edit} onHooks={(v) => set('hooks', v)} />}
+      {section === 'uebersicht' && read.editing && (
         <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
           <div className="space-y-4">
             <RichTextField label="Hauptziel" rows={2} value={draft.main_goal} onChange={(v) => set('main_goal', v)} />
@@ -344,6 +350,68 @@ function AdventureQuests({ adventureId }: { adventureId: number }) {
           </Link>
         ))
       )}
+    </div>
+  )
+}
+
+/**
+ * Leseansicht des Abenteuers (Phase 3): Ziel, Zusammenfassung, Ausgänge; Aufhänger zum Abhaken
+ * und beteiligte Fraktionen. Doppelklick auf einen Abschnitt öffnet das Formular.
+ */
+function AdventureRead({ adventure, onEdit, onHooks }: { adventure: Adventure; onEdit: (field?: string) => void; onHooks: (h: NonNullable<Adventure['hooks']>) => void }) {
+  const cid = useApp((s) => s.campaignId)
+  const { data: pcs = [] } = usePcs(cid)
+  const { data: allFactions = [] } = useFactions(cid)
+  const hooks = adventure.hooks ?? []
+  const factions = (adventure.factions ?? []).map((f) => ({ f, faction: allFactions.find((x) => x.id === f.faction_id) })).filter((x) => x.faction)
+  const empty = ![adventure.main_goal, adventure.summary, adventure.possible_outcomes, adventure.dm_notes].some((v) => plainText(v).trim()) && !hooks.length
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,22rem)]" data-testid="adventure-read">
+      <div className="space-y-3">
+        <ReadBlock label="Hauptziel" value={adventure.main_goal} onEdit={onEdit} />
+        <ReadBlock label="Zusammenfassung" value={adventure.summary} onEdit={onEdit} />
+        <ReadBlock label="Mögliche Ausgänge" value={adventure.possible_outcomes} onEdit={onEdit} />
+        <ReadBlock label="DM-Notizen" value={adventure.dm_notes} tone="secret" onEdit={onEdit} />
+        {empty && <ReadEmptyHint onEdit={() => onEdit('Hauptziel')} />}
+      </div>
+      <div className="space-y-3">
+        {hooks.length > 0 && (
+          <ReadBlock label="Aufhänger" onEdit={() => onEdit()}>
+            <ul className="space-y-1.5 text-sm">
+              {hooks.map((h, i) => (
+                <li key={i} className={cn('flex items-start gap-2', h.used && 'opacity-60')}>
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 size-4 accent-[var(--accent)]"
+                    checked={h.used ?? false}
+                    aria-label={`genutzt: ${h.text}`}
+                    onChange={(e) => onHooks(hooks.map((x, j) => (j === i ? { ...x, used: e.target.checked } : x)))}
+                    onDoubleClick={(e) => e.stopPropagation()}
+                  />
+                  <span className={cn('flex-1', h.used && 'line-through')}>
+                    {h.text}
+                    {h.pc_id && <span className="text-xs text-muted"> · {pcs.find((p) => p.id === h.pc_id)?.name}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </ReadBlock>
+        )}
+        {factions.length > 0 && (
+          <ReadBlock label="Beteiligte Fraktionen" onEdit={() => onEdit()}>
+            <ul className="space-y-1 text-sm">
+              {factions.map(({ f, faction }) => (
+                <li key={f.faction_id}>
+                  <Link to={`/fraktionen/${faction!.id}`} className="hover:text-accent">
+                    {faction!.name}
+                  </Link>
+                  {f.role && <span className="text-xs text-muted"> · {f.role}</span>}
+                </li>
+              ))}
+            </ul>
+          </ReadBlock>
+        )}
+      </div>
     </div>
   )
 }

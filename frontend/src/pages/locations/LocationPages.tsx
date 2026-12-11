@@ -1,7 +1,7 @@
 import { ChevronRight, Eye, Map as MapIcon, MapPin, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { useNpcs } from '@/api/entities'
+import { type NPC, useNpcs } from '@/api/entities'
 import {
   CHILD_TYPE,
   LOCATION_TYPES,
@@ -18,7 +18,10 @@ import {
 } from '@/api/world'
 import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { EntityHeader } from '@/components/EntityHeader'
-import { LocationNpcsEditor } from '@/components/LocationNpcs'
+import { LocationNpcsEditor, PresenceList } from '@/components/LocationNpcs'
+import { ReadBlock, ReadEmptyHint, ReadModeButton } from '@/components/ReadView'
+import { useReadMode } from '@/hooks/useReadMode'
+import { presenceAround } from '@/lib/locationNpcs'
 import { PresentButton } from '@/components/PresentButton'
 import { Toggle } from '@/components/fields'
 import { LocationSelect } from '@/components/LocationSelect'
@@ -141,8 +144,9 @@ function LocationEditor({ location }: { location: Location }) {
   const { data: all = [] } = useLocations(cid)
   const { data: npcs = [] } = useNpcs(cid)
   const { data: maps = [] } = useMaps(cid, location.id)
-  const { draft, set, state } = useEntityDraft<Location>(location, (p) => update.mutateAsync(p as LocationPatch))
+  const { draft, set, state, flush } = useEntityDraft<Location>(location, (p) => update.mutateAsync(p as LocationPatch))
   useTab(draft.name)
+  const read = useReadMode(locationIsEmpty(location), flush)
 
   const path = locationPath(all, location.id).slice(0, -1)
   const children = all.filter((l) => l.parent_id === location.id)
@@ -180,12 +184,15 @@ function LocationEditor({ location }: { location: Location }) {
         onName={(v) => set('name', v)}
         saveState={state}
         actions={
-          <PresentButton
-            body={{ mode: 'read_aloud', location_id: location.id }}
-            label="Vorlesetext zeigen"
-            toastText="Vorlesetext wird gezeigt"
-            disabled={!plainText(draft.read_aloud).trim()}
-          />
+          <>
+            <ReadModeButton editing={read.editing} onEdit={() => read.edit()} onDone={read.done} />
+            <PresentButton
+              body={{ mode: 'read_aloud', location_id: location.id }}
+              label="Vorlesetext zeigen"
+              toastText="Vorlesetext wird gezeigt"
+              disabled={!plainText(draft.read_aloud).trim()}
+            />
+          </>
         }
         subtitle={LOCATION_TYPES[draft.type ?? 'other']}
         badges={
@@ -198,6 +205,16 @@ function LocationEditor({ location }: { location: Location }) {
       />
 
       <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
+        {!read.editing && (
+          <LocationRead
+            location={draft}
+            all={all}
+            npcs={npcs}
+            onEdit={read.edit}
+            onSecrets={(v) => set('secrets', v)}
+          />
+        )}
+        {read.editing && (
         <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
@@ -240,6 +257,7 @@ function LocationEditor({ location }: { location: Location }) {
             onChange={(v) => set('known_to_players', v)}
           />
         </div>
+        )}
 
         <aside className="space-y-6">
           <section>
@@ -375,5 +393,70 @@ function SecretsEditor({ secrets, onChange }: { secrets: LocationSecret[]; onCha
         </Button>
       </div>
     </section>
+  )
+}
+
+function locationIsEmpty(l: Location) {
+  return ![l.read_aloud, l.visible_details, l.dm_notes].some((v) => plainText(v).trim()) && !(l.secrets ?? []).length && !(l.npcs ?? []).length
+}
+
+/**
+ * Leseansicht des Orts (Phase 3): Vorlesetext groß, Details, versteckte Hinweise (abhaken geht
+ * auch hier), wer anzutreffen ist. Doppelklick auf einen Abschnitt öffnet das Formular.
+ */
+function LocationRead({
+  location,
+  all,
+  npcs,
+  onEdit,
+  onSecrets,
+}: {
+  location: Location
+  all: Location[]
+  npcs: NPC[]
+  onEdit: (field?: string) => void
+  onSecrets: (s: LocationSecret[]) => void
+}) {
+  const secrets = location.secrets ?? []
+  const presence = presenceAround(all, location.id)
+  const empty = locationIsEmpty(location)
+  return (
+    <div className="space-y-3" data-testid="location-read">
+      <ReadBlock label="Vorlesetext" value={location.read_aloud} tone="read" onEdit={onEdit} />
+      <ReadBlock label="Sichtbare Details" value={location.visible_details} onEdit={onEdit} />
+      {secrets.length > 0 && (
+        <ReadBlock label="Versteckte Hinweise" tone="secret" field="Hinweis" onEdit={() => onEdit()}>
+          <ul className="space-y-1 text-sm">
+            {secrets.map((s, i) => (
+              <li key={i} className={cn('flex items-start gap-2', s.discovered && 'opacity-60')}>
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-4 accent-[var(--accent)]"
+                  checked={s.discovered ?? false}
+                  aria-label={`entdeckt: ${s.description}`}
+                  onChange={(e) => onSecrets(secrets.map((x, j) => (j === i ? { ...x, discovered: e.target.checked } : x)))}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                />
+                <span className={cn('flex-1', s.discovered && 'line-through')}>{s.description}</span>
+                {(s.skill_key || s.dc) && (
+                  <span className="shrink-0 text-xs text-muted">
+                    {SKILLS.find((k) => k.key === s.skill_key)?.label}
+                    {s.dc ? ` SG ${s.dc}` : ''}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </ReadBlock>
+      )}
+      {presence.length > 0 && (
+        <div onDoubleClick={() => onEdit()} className="rounded-lg border border-border bg-panel p-3">
+          <PresenceList presence={presence} npcs={npcs} hereId={location.id} />
+        </div>
+      )}
+      <ReadBlock label="DM-Notizen" value={location.dm_notes} tone="secret" onEdit={onEdit} />
+      <p className="text-xs text-muted">{location.known_to_players ? 'Den Spielern bekannt.' : 'Den Spielern noch nicht bekannt.'}</p>
+      {empty && <ReadEmptyHint onEdit={() => onEdit('Vorlesetext')} />}
+    </div>
   )
 }

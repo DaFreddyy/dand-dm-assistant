@@ -152,6 +152,15 @@ def test_mentions_backlinks_and_search(client, world):
         ("interaction", "Gundren engagiert die Gruppe als Eskorte"),
     }
 
+    # Verweistypen mit Unterstrich zählen auch (Zufallstabelle)
+    table = client.post(f"/api/campaigns/{cid}/random-tables", json={"name": "Gerüchte"}).json()
+    client.patch(
+        f"/api/pcs/{world['thalia']['id']}",
+        json={"backstory": f"{text} Kennt [[random_table:{table['id']}|die Gerüchte]]."},
+    )
+    rt = client.get(f"/api/campaigns/{cid}/backlinks?type=random_table&id={table['id']}").json()
+    assert [b["title"] for b in rt] == ["Thalia"]
+
     # Präfix- und umlautunabhängige Suche, Titeltreffer zuerst
     hits = client.get(f"/api/campaigns/{cid}/search?q=gund").json()
     assert hits[0]["title"] == "Gundren Felsensucher"

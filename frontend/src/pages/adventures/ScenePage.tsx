@@ -17,7 +17,7 @@ import {
 } from '@/api/adventures'
 import { type NPC, useNpcs } from '@/api/entities'
 import { useMusicLibrary } from '@/api/music'
-import { useMaps, usePresent } from '@/api/world'
+import { useLocations, useMaps, usePresent } from '@/api/world'
 import { useNpcFromTemplate } from '@/api/statTemplates'
 import { EncounterPanel } from '@/components/EncounterPanel'
 import { EnemyPicker } from '@/components/EnemyPicker'
@@ -27,6 +27,9 @@ import { QuickMapDialog } from '@/components/mapkit/QuickMapDialog'
 import { Portrait } from '@/components/Portrait'
 import { RewardsEditor } from '@/components/RewardsEditor'
 import { RichTextField } from '@/components/RichText'
+import { ReadBlock, ReadEmptyHint, ReadFacts, ReadModeButton } from '@/components/ReadView'
+import { useReadMode } from '@/hooks/useReadMode'
+import { plainText } from '@/lib/richtext'
 import { StatBlock } from '@/components/StatBlock'
 import { TemplatePalette } from '@/components/TemplateDnD'
 import { useTemplateDrop } from '@/hooks/useTemplateDrop'
@@ -62,7 +65,9 @@ function SceneEditor({ scene }: { scene: Scene }) {
   const present = usePresent()
   const openCapture = useCapture((s) => s.openCapture)
   const toast = useToasts((s) => s.show)
-  const { draft, set, state } = useEntityDraft<Scene>(scene, (p) => update.mutateAsync(p as ScenePatch))
+  const { draft, set, state, flush } = useEntityDraft<Scene>(scene, (p) => update.mutateAsync(p as ScenePatch))
+  const read = useReadMode(!plainText(scene.description).trim() && !plainText(scene.tactics).trim() && !(scene.participants ?? []).length, flush)
+  const { data: locations = [] } = useLocations(cid)
   const [quickMap, setQuickMap] = useState(false)
   useTab(draft.title)
 
@@ -90,8 +95,27 @@ function SceneEditor({ scene }: { scene: Scene }) {
         onName={(v) => set('title', v)}
         saveState={state}
         subtitle={`Szene · ${SCENE_TYPE[draft.type ?? 'combat']}`}
+        actions={<ReadModeButton editing={read.editing} onEdit={() => read.edit()} onDone={read.done} />}
       />
 
+      {!read.editing && (
+        <ReadFacts
+          items={[
+            SCENE_STATUS[draft.status ?? 'planned'],
+            draft.location_id && (
+              <>
+                Ort:{' '}
+                <Link className="text-fg hover:text-accent" to={`/orte/${draft.location_id}`}>
+                  {locations.find((l) => l.id === draft.location_id)?.name ?? '?'}
+                </Link>
+              </>
+            ),
+            draft.map_id && <>Karte: {maps.find((m) => m.id === draft.map_id)?.name ?? '?'}</>,
+            draft.music_mood && <>Musik: {draft.music_mood}</>,
+          ]}
+        />
+      )}
+      {read.editing && (
       <section className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <div>
           <Label htmlFor="sc-type">Art</Label>
@@ -164,6 +188,7 @@ function SceneEditor({ scene }: { scene: Scene }) {
           </select>
         </div>
       </section>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {draft.map_id && (
@@ -183,6 +208,9 @@ function SceneEditor({ scene }: { scene: Scene }) {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
+          {!read.editing && <SceneRead scene={draft} npcs={npcs} siblings={siblings} onEdit={read.edit} />}
+          {read.editing && (
+          <>
           <RichTextField label="Beschreibung" rows={5} value={draft.description} onChange={(v) => set('description', v)} />
           <RichTextField
             label="Taktik / Ablauf"
@@ -202,6 +230,8 @@ function SceneEditor({ scene }: { scene: Scene }) {
             scenes={siblings.filter((s) => s.id !== scene.id)}
             onChange={(v) => set('branches', v)}
           />
+          </>
+          )}
           <section>
             <Label>Belohnungen & Loot</Label>
             <RewardsEditor sceneId={scene.id} />
@@ -443,5 +473,63 @@ function BranchesEditor({
         </Button>
       </div>
     </section>
+  )
+}
+
+/**
+ * Leseansicht der Szene (Phase 3): Beschreibung, Ablauf, wer beteiligt ist (mit Links) und wohin
+ * es weitergeht. Doppelklick auf einen Abschnitt öffnet das Formular.
+ */
+function SceneRead({ scene, npcs, siblings, onEdit }: { scene: Scene; npcs: NPC[]; siblings: Scene[]; onEdit: (field?: string) => void }) {
+  const byId = new Map(npcs.map((n) => [n.id, n]))
+  const participants = (scene.participants ?? []).filter((p) => byId.has(p.npc_id))
+  const branches = (scene.branches ?? []).filter((b) => b.condition?.trim() || b.to_scene_id)
+  const empty = !plainText(scene.description).trim() && !plainText(scene.tactics).trim() && !participants.length
+  return (
+    <div className="space-y-3" data-testid="scene-read">
+      <ReadBlock label="Beschreibung" value={scene.description} onEdit={onEdit} />
+      <ReadBlock label="Taktik / Ablauf" value={scene.tactics} tone="secret" onEdit={onEdit} />
+      {participants.length > 0 && (
+        <ReadBlock label="Beteiligte & Gegner" onEdit={() => onEdit()}>
+          <ul className="space-y-1 text-sm">
+            {participants.map((p, i) => {
+              const n = byId.get(p.npc_id)!
+              return (
+                <li key={i} className="flex items-center gap-2">
+                  <Portrait mediaId={n.portrait_media_id} name={n.name} className="size-6 rounded-full text-[9px]" />
+                  <Link to={`/npcs/${n.id}`} className="font-medium hover:text-accent">
+                    {(p.count ?? 1) > 1 ? `${p.count}× ` : ''}
+                    {n.name}
+                  </Link>
+                  <span className="text-xs text-muted">{SCENE_ROLE[p.role ?? 'enemy']}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </ReadBlock>
+      )}
+      {branches.length > 0 && (
+        <ReadBlock label="Wie es weitergeht" onEdit={() => onEdit()}>
+          <ul className="space-y-1 text-sm">
+            {branches.map((b, i) => {
+              const to = siblings.find((s) => s.id === b.to_scene_id)
+              return (
+                <li key={i}>
+                  {b.condition?.trim() && <span>{b.condition.trim()} → </span>}
+                  {to ? (
+                    <Link to={`/szenen/${to.id}`} className="text-accent hover:underline">
+                      {to.title}
+                    </Link>
+                  ) : (
+                    <span className="text-muted">offen</span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </ReadBlock>
+      )}
+      {empty && <ReadEmptyHint onEdit={() => onEdit('Beschreibung')} />}
+    </div>
   )
 }

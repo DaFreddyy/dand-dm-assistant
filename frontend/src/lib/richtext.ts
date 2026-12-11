@@ -3,7 +3,7 @@
  * Der Editor (TipTap) arbeitet mit einem Dokumentbaum – hier die Umwandlung in beide Richtungen.
  */
 
-export const LINK_RE = /\[\[([a-z]+):([^\]|]+)(?:\|([^\]]*))?\]\]/g
+export const LINK_RE = /\[\[([a-z_]+):([^\]|]+)(?:\|([^\]]*))?\]\]/g
 
 export type EntityType =
   | 'pc'

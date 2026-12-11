@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.65.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.66.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -34,6 +34,15 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 - **Tabs oben:** geöffnete Einträge bleiben als Tabs offen, wie im Browser.
 - **Kontextpanel rechts:** zu einem geöffneten Eintrag Tags, Rückverweise („Erwähnt in“), Regelverweise, Haltungen und offene Fäden. Auf breiten Bildschirmen ist es offen, auf dem Laptop (unter 1500 px Breite) zu – der Knopf oben rechts in der Tab-Leiste öffnet und schließt es, eine Zahl daran zeigt, wie viele Verweise drinstehen. Leere Bereiche stehen nur als eine Zeile da, der Hinweis dazu erscheint beim Darüberfahren.
 - **Begriffe:** *Spieltisch* = die Seite für den laufenden Abend; *Spieleransicht* = was die Spieler sehen, in diesem Fenster per F9; *Spielerfenster* = dieselbe Ansicht in einem eigenen Fenster für Beamer oder zweiten Bildschirm; *NPC* = Nichtspielercharakter.
+- **Lesen und Bearbeiten (0.66.0):**
+  - NPCs, Orte, Szenen und Abenteuer öffnen als **Leseansicht**, oben steht das Wichtigste für den Tisch:
+    - NPC: Stimme, Motivation, Dialoge, daneben Geheimnisse und Werte.
+    - Ort: Vorlesetext, Details, versteckte Hinweise, wer anzutreffen ist.
+    - Szene: Beschreibung, Ablauf, Beteiligte, wie es weitergeht.
+    - Abenteuer: Ziel, Zusammenfassung, Ausgänge, Aufhänger.
+  - Verweise sind Links, leere Abschnitte fehlen. Hinweise („entdeckt“) und Aufhänger („genutzt“) hakst du direkt in der Leseansicht ab.
+  - **E** oder „Bearbeiten“ schaltet ins Formular; ein **Doppelklick** auf einen Abschnitt springt direkt in dieses Feld. **Esc** verlässt erst das Feld, ein zweites Esc (oder „Fertig“) geht zurück zur Leseansicht. Gespeichert wird wie immer automatisch.
+  - Neue oder fast leere Einträge öffnen gleich im Formular.
 - **Alles speichert sich selbst** (Autosave). Es gibt keinen Speichern-Knopf.
 - **Neu anlegen:** in jeder Liste **Alt+N**.
 - **Suchen:** **Strg+K** durchsucht alles – NPCs, Orte, Szenen, Notizen, Regeln, Monster-Bibliothek – und springt direkt hin.

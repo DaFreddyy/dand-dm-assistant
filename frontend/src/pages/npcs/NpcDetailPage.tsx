@@ -2,7 +2,10 @@ import { Eye, LayoutTemplate, Link2, Link2Off, Plus, RotateCcw, Save } from 'luc
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { type NPC, type NPCPatch, useFactions, useNpc, useUpdateNpc } from '@/api/entities'
-import { RichTextField } from '@/components/RichText'
+import { RichTextField, RichTextView } from '@/components/RichText'
+import { ReadBlock, ReadEmptyHint, ReadFacts, ReadModeButton } from '@/components/ReadView'
+import { useReadMode } from '@/hooks/useReadMode'
+import { presenceLabel } from '@/lib/locationNpcs'
 import { DmOnlyHint } from '@/components/DmOnlyHint'
 import { Badge, EntityHeader } from '@/components/EntityHeader'
 import { PresentButton } from '@/components/PresentButton'
@@ -24,7 +27,7 @@ import { useSection } from '@/hooks/useSection'
 import { useTab } from '@/hooks/useTab'
 import { NPC_STATUS, type NpcStatus } from '@/lib/dnd'
 import { cn } from '@/lib/utils'
-import { useLocations } from '@/api/world'
+import { type Location, useLocations } from '@/api/world'
 import { NpcPresenceEditor } from '@/components/NpcPresenceEditor'
 import { useApp } from '@/stores/app'
 
@@ -67,6 +70,12 @@ function NpcEditor({ npc }: { npc: NPC }) {
 
   const status = NPC_STATUS[draft.status ?? 'alive']
   const faction = factions.find((f) => f.id === draft.faction_id)
+  const read = useReadMode(npcIsEmpty(npc), flush)
+  // Doppelklick in der Leseansicht: passenden Reiter öffnen und das Feld fokussieren
+  const editField = (field: string) => {
+    setSection(FIELD_SECTION[field] ?? 'rollenspiel')
+    read.edit(field)
+  }
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-8">
@@ -80,12 +89,15 @@ function NpcEditor({ npc }: { npc: NPC }) {
         onPortrait={(v) => set('portrait_media_id', v)}
         saveState={state}
         actions={
-          <PresentButton
-            body={{ mode: 'portrait', npc_id: npc.id }}
-            label="Porträt zeigen"
-            toastText="Porträt wird gezeigt – Name nur, wenn bekannt"
-            title="Spieler sehen Porträt, öffentlichen Namen (sonst „Unbekannte Gestalt“) und öffentliche Beschreibung"
-          />
+          <>
+            <ReadModeButton editing={read.editing} onEdit={() => read.edit()} onDone={read.done} />
+            <PresentButton
+              body={{ mode: 'portrait', npc_id: npc.id }}
+              label="Porträt zeigen"
+              toastText="Porträt wird gezeigt – Name nur, wenn bekannt"
+              title="Spieler sehen Porträt, öffentlichen Namen (sonst „Unbekannte Gestalt“) und öffentliche Beschreibung"
+            />
+          </>
         }
         subtitle={
           <>
@@ -120,6 +132,19 @@ function NpcEditor({ npc }: { npc: NPC }) {
         }
       />
 
+      {!read.editing && (
+        <NpcRead
+          npc={draft}
+          locations={locations}
+          onEdit={editField}
+          onEncounters={() => {
+            setSection('begegnungen')
+            read.edit()
+          }}
+        />
+      )}
+      {read.editing && (
+      <>
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <TextField label="Titel / Beruf" value={draft.title} onChange={(v) => set('title', v)} />
         <div>
@@ -265,6 +290,86 @@ function NpcEditor({ npc }: { npc: NPC }) {
           />
         </div>
       )}
+      </>
+      )}
+    </div>
+  )
+}
+
+/** Fast leer → gleich im Formular öffnen */
+function npcIsEmpty(n: NPC) {
+  return ![n.title, n.appearance, n.voice, n.motivation, n.backstory, n.dialogue, n.secrets, n.dm_notes, n.public_description].some((v) => v?.trim()) && !n.template_id && !n.hp_max
+}
+
+/** In welchem Reiter steht ein Feld (Beschriftung im Formular)? */
+const FIELD_SECTION: Record<string, Section> = {
+  Geheimnisse: 'geheim',
+  'DM-Notizen': 'geheim',
+  'Was die Gruppe über den NPC weiß': 'spieler',
+  'Name, wie die Gruppe ihn kennt': 'spieler',
+}
+
+/**
+ * Leseansicht des NPCs (Phase 3): oben, was man am Tisch braucht – Stimme, Motivation, Dialoge;
+ * daneben Geheimnisse und Werte. Doppelklick auf einen Abschnitt öffnet das Feld im Formular.
+ */
+function NpcRead({ npc, locations, onEdit, onEncounters }: { npc: NPC; locations: Location[]; onEdit: (field: string) => void; onEncounters: () => void }) {
+  const places = locations.flatMap((l) => (l.npcs ?? []).filter((e) => e.npc_id === npc.id).map((e) => ({ l, e })))
+  const home = locations.find((l) => l.id === npc.home_location_id)
+  const now = locations.find((l) => l.id === npc.current_location_id)
+  const hasStats = !!(npc.hp_max || npc.ac || npc.template_id)
+  const known = npc.known_to_players
+  const left = [npc.voice, npc.motivation, npc.dialogue, npc.appearance, npc.backstory].some((v) => v?.trim())
+  return (
+    <div className="space-y-4" data-testid="npc-read">
+      <ReadFacts
+        items={[
+          home && (
+            <>
+              wohnt in <Link className="text-fg hover:text-accent" to={`/orte/${home.id}`}>{home.name}</Link>
+            </>
+          ),
+          now && now.id !== home?.id && (
+            <>
+              gerade in <Link className="text-fg hover:text-accent" to={`/orte/${now.id}`}>{now.name}</Link>
+            </>
+          ),
+          ...places.map(({ l, e }) => (
+            <>
+              anzutreffen: <Link className="text-fg hover:text-accent" to={`/orte/${l.id}`}>{l.name}</Link>
+              {presenceLabel(e) && ` (${presenceLabel(e)})`}
+            </>
+          )),
+        ]}
+      />
+      <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,22rem)]">
+        <div className="space-y-3">
+          <ReadBlock label="Stimme & Eigenheiten" value={npc.voice} onEdit={onEdit} />
+          <ReadBlock label="Motivation" value={npc.motivation} onEdit={onEdit} />
+          <ReadBlock label="Dialoge & typische Sätze" value={npc.dialogue} tone="secret" onEdit={onEdit} />
+          <ReadBlock label="Aussehen" value={npc.appearance} onEdit={onEdit} />
+          <ReadBlock label="Hintergrundgeschichte" value={npc.backstory} onEdit={onEdit} />
+          {!left && <ReadEmptyHint onEdit={() => onEdit('Stimme & Eigenheiten')} />}
+        </div>
+        <div className="space-y-3">
+          <ReadBlock label="Geheimnisse" value={npc.secrets} tone="secret" onEdit={onEdit} />
+          <ReadBlock label="DM-Notizen" value={npc.dm_notes} tone="secret" onEdit={onEdit} />
+          {hasStats && (
+            <div className="rounded-lg border border-border bg-panel p-3">
+              <StatBlock npc={npc} />
+            </div>
+          )}
+          <ReadBlock label={known ? 'Die Gruppe kennt ihn als' : 'Für Spieler'} field="Was die Gruppe über den NPC weiß" onEdit={onEdit}>
+            <p className="text-sm">
+              {known ? <strong>{npc.public_name || npc.name}</strong> : <span className="text-muted">Den Spielern noch nicht bekannt.</span>}
+            </p>
+            <RichTextView value={npc.public_description} className="mt-1 text-sm" />
+          </ReadBlock>
+          <Button size="sm" variant="ghost" onClick={onEncounters}>
+            Begegnungen & Haltung
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

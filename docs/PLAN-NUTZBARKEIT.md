@@ -30,11 +30,11 @@ Jede Phase wird ein eigener PR mit Doku, Tests und einer Prüfung bei 1366 × 76
 | Phase | Inhalt | Status |
 |---|---|---|
 | 1 Ordnung | Seitenleiste in einklappbaren Gruppen (Am Tisch, Vorbereitung, Nachschlagen, Archiv), passt ohne Scrollen auf den Laptop; Kontextpanel nur bei einem Eintrag, auf schmalen Bildschirmen zu (Knopf mit Zahl); leere Kontextbereiche einzeilig mit Tooltip; Begriffe: Spieltisch, Spieleransicht (F9), Spielerfenster, NPC | ✅ 0.65.0 |
-| 3 Lesen statt Formular | NPC, Ort, Szene und Abenteuer öffnen als Leseansicht. Das Wichtigste steht oben, Links sind klickbar, „Bearbeiten“ (E) schaltet auf das heutige Formular. Am Spieltisch immer Leseansicht. | offen |
+| 3 Lesen statt Formular | NPC, Ort, Szene und Abenteuer öffnen als Leseansicht. Das Wichtigste steht oben, Links sind klickbar, „Bearbeiten“ (E) schaltet auf das heutige Formular. Am Spieltisch immer Leseansicht. | ✅ 0.66.0 (überall Standard; neue/fast leere Einträge im Formular; Doppelklick springt ins Feld) |
 | 4 Spieltisch aufräumen | Szene und Ort groß oben, mit „Nächste Szene →“ aus dem Abenteuer. Drei Hauptknöpfe (Kampf, Begegnung, Zeigen), der Rest unter „Mehr“. Leere Kästen ausblenden, aktive Szene als Leseansicht. | offen |
 | 2 Startseite als Cockpit | Nächste Sitzung, aktives Abenteuer mit nächsten Szenen, offene Fäden, zuletzt bearbeitet. Knöpfe „Sitzung starten“ und „Weiter vorbereiten“. Beschreibung einklappbar. | offen |
 | 5 Kampfkarte entschlacken | Werkzeuge gruppiert (Messen, Sicht/Nebel, „Karte bearbeiten ▾“), Seltenes ins Menü, Tastenkürzel-Übersicht unter „?“. | offen |
-| 6 NPC-Orte zusammenführen | „Wo zu finden“ (Liste mit Tageszeit) plus „gerade hier“ als Zustand der Sitzung. Braucht eine Datenmigration – **erst nach Freds OK**. | wartet |
+| 6 NPC-Orte zusammenführen | „Wo zu finden“ (Liste mit Tageszeit; „Ansässig in“ wird Eintrag „wohnt hier“) plus „gerade hier“ als Zustand des Spieltischs. Datenmigration, OK von Fred am 11.12. | offen |
 | dauerhaft | Ein Test öffnet jede Seite bei 1366 × 768 und meldet abgeschnittene oder seitlich überstehende Inhalte. | offen |
 
 Reihenfolge: 1 → 3 → 4 → 2 → 5 → 6.
