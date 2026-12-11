@@ -1643,6 +1643,18 @@ class MusicLibrary(BaseModel):
     moods: list[MusicMoodOut]
 
 
+class ExportPick(BaseModel):
+    id: int
+    title: str
+    linked: bool  # gehört über Szenen, Orte, Fraktionen oder Verweise ohnehin dazu
+
+
+class AdventureExportInfo(BaseModel):
+    picks: dict[str, list[ExportPick]]  # je Art: npc, location, handout, random_table
+    counts: dict[str, int]
+    image_maps: list[str]  # Bildkarten der Szenen – nicht in der Datei
+
+
 class TrashEntryOut(BaseModel):
     """Gelöschter Eintrag im Papierkorb; `restore_path` holt ihn zurück (POST)."""
 

@@ -1,4 +1,4 @@
-import { Clapperboard, FileUp, Plus, Swords, Trash2 } from 'lucide-react'
+import { Clapperboard, Download, FileUp, Plus, Swords, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
@@ -28,6 +28,7 @@ import { RichTextField, RichTextView } from '@/components/RichText'
 import { SceneFlow } from '@/components/SceneFlow'
 import { Button, Input, Label } from '@/components/ui'
 import { useEntityDraft } from '@/hooks/useEntityDraft'
+import { AdventureExportDialog } from '@/components/AdventureExportDialog'
 import { useReadMode } from '@/hooks/useReadMode'
 import { plainText } from '@/lib/richtext'
 import { ReadBlock, ReadEmptyHint, ReadModeButton } from '@/components/ReadView'
@@ -114,6 +115,7 @@ function AdventureEditor({ adventure }: { adventure: Adventure }) {
   const update = useUpdateAdventure(adventure.id)
   const { draft, set, state, flush } = useEntityDraft<Adventure>(adventure, (p) => update.mutateAsync(p as AdventurePatch))
   const [section, setSection] = useSection<Section>(SECTIONS, 'uebersicht')
+  const [exporting, setExporting] = useState(false)
   const read = useReadMode(![adventure.main_goal, adventure.summary, adventure.possible_outcomes, adventure.dm_notes].some((v) => plainText(v).trim()) && !(adventure.hooks ?? []).length, flush)
   useTab(draft.title)
   const st = ADVENTURE_STATUS[draft.status ?? 'planned']
@@ -128,7 +130,14 @@ function AdventureEditor({ adventure }: { adventure: Adventure }) {
         onName={(v) => set('title', v)}
         saveState={state}
         subtitle="Abenteuer"
-        actions={section === 'uebersicht' ? <ReadModeButton editing={read.editing} onEdit={() => read.edit()} onDone={read.done} /> : undefined}
+        actions={
+          <>
+            {section === 'uebersicht' && <ReadModeButton editing={read.editing} onEdit={() => read.edit()} onDone={read.done} />}
+            <Button size="sm" onClick={() => setExporting(true)} title="Abenteuer als Datei (Abenteuer-Format) – zum Sichern, Teilen, für eine andere Kampagne">
+              <Download className="size-4" /> Exportieren
+            </Button>
+          </>
+        }
         badges={
           <select
             aria-label="Status"
@@ -175,6 +184,7 @@ function AdventureEditor({ adventure }: { adventure: Adventure }) {
           </aside>
         </div>
       )}
+      <AdventureExportDialog adventureId={adventure.id} open={exporting} onClose={() => setExporting(false)} />
       {section === 'szenen' && <ScenesSection adventureId={adventure.id} />}
       {section === 'quests' && <AdventureQuests adventureId={adventure.id} />}
     </div>
