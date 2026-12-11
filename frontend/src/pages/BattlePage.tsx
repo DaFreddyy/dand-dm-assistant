@@ -19,7 +19,7 @@ import { QuickMapDialog } from '@/components/mapkit/QuickMapDialog'
 import { BattleMap } from '@/components/battle/BattleMap'
 import { InitiativeTracker } from '@/components/InitiativeTracker'
 import type { CoverFn } from '@/components/combat/ActionPanel'
-import { coverBetween } from '@/lib/mapkit/rules'
+import { coverBetween, coverCreatures } from '@/lib/mapkit/rules'
 import { lookAcross, playerAcrossIds } from '@/lib/mapkit/levels'
 import { Portrait } from '@/components/Portrait'
 import { Button, Kbd } from '@/components/ui'
@@ -70,7 +70,7 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
   const { data: battleLayout } = useMapLayout(combat.map_id, hasLayout)
   const floorLayouts = useFloorLayouts(hasLayout ? combat.map_id : null)
   usePlayerAcrossSync(combat, currentFloor?.level ?? 0, floorLayouts, (ids) => actions.patch.mutate({ player_across: ids }))
-  const coverFor: CoverFn | undefined = battleLayout ? (a, t) => coverOnFloors(a, t, floorLayouts, battleLayout, currentFloor?.level ?? 0) : undefined
+  const coverFor: CoverFn | undefined = battleLayout ? (a, t) => coverOnFloors(a, t, floorLayouts, battleLayout, currentFloor?.level ?? 0, combat.combatants) : undefined
 
   // „Schaden anwenden“ im Würfelfeld: Teilnehmer dieses Kampfes als Ziele
   useEffect(() => {
@@ -514,7 +514,7 @@ function LevelControl({ c, floors, exits, onChange }: { c: Combatant; floors: Fl
  * Deckung zwischen zwei Figuren auf gebauten Karten – auch über Stockwerke hinweg (Sicht durch
  * Öffnungen wie eine Galerie, siehe `lib/mapkit/levels.ts`). Ohne Layout der Ebene: kein Hinweis.
  */
-function coverOnFloors(a: Combatant, t: Combatant, floors: Map<number, Layout>, shown: Layout, shownLevel: number) {
+function coverOnFloors(a: Combatant, t: Combatant, floors: Map<number, Layout>, shown: Layout, shownLevel: number, all: Combatant[]) {
   if (a.col === null || a.row === null || t.col === null || t.row === null) return null
   const la = a.level ?? 0
   const lt = t.level ?? 0
@@ -523,7 +523,7 @@ function coverOnFloors(a: Combatant, t: Combatant, floors: Map<number, Layout>, 
   if (!layoutA || !layoutT) return null
   const ba = { col: a.col, row: a.row, size: squares(a.size) }
   const bt = { col: t.col, row: t.row, size: squares(t.size) }
-  if (la === lt) return coverBetween(layoutA, ba, ba.size, bt, bt.size).cover
+  if (la === lt) return coverBetween(layoutA, ba, ba.size, bt, bt.size, coverCreatures(all, a, t)).cover
   return lookAcross(layoutA, la, ba, layoutT, lt, bt).cover
 }
 
