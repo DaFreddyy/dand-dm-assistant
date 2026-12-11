@@ -10,6 +10,7 @@ from app.config import APP_VERSION, Settings, get_settings
 from app.db import get_session, init_engine
 from app.routers import (
     adventures,
+    assets,
     campaign_io,
     campaigns,
     characters,
@@ -73,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(timeline.router)
     app.include_router(graph.router)
     app.include_router(music.router)
+    app.include_router(assets.router)
     app.include_router(library.router)
     app.include_router(system.router)
 

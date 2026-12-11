@@ -34,12 +34,15 @@ def export_from_old_device(tmp_path: Path, **params) -> bytes:
         (settings.data_dir / "musik" / "Kampf" / "trommeln.mp3").write_bytes(b"ID3 musik")
         (settings.data_dir / "monster").mkdir(exist_ok=True)
         (settings.data_dir / "monster" / "drachen.json").write_text('{"monsters": []}')
+        (settings.data_dir / "grafiken" / "Möbel").mkdir(parents=True, exist_ok=True)
+        (settings.data_dir / "grafiken" / "Möbel" / "tisch_2x1.png").write_bytes(make_png(40, 20))
         write_app_settings(
             settings, {"check_updates_on_start": True, "backup_folder": "C:/PC/OneDrive"}
         )
         info = c.get("/api/system/export-info").json()
         assert info["campaigns"] == 1 and info["media"]["files"] >= 1
         assert info["music"]["files"] == 1 and info["monsters"]["files"] >= 1
+        assert info["assets"]["files"] == 1
         res = c.get("/api/export", params=params)
         assert res.status_code == 200
         assert "DM-Assistent-Komplett_" in res.headers["content-disposition"]
@@ -55,14 +58,17 @@ def test_export_contents(tmp_path):
     assert manifest["schema_revision"]
     assert "dm.sqlite" in names and "musik/Kampf/trommeln.mp3" in names
     assert "monster/drachen.json" in names
+    assert "grafiken/Möbel/tisch_2x1.png" in names
     assert any(n.startswith("media/") for n in names)
     # gerätebezogene Pfade bleiben zu Hause
     assert json.loads(zf.read("einstellungen.json")) == {"check_updates_on_start": True}
 
     without = zipfile.ZipFile(
-        io.BytesIO(export_from_old_device(tmp_path / "b", music=False, monsters=False))
+        io.BytesIO(
+            export_from_old_device(tmp_path / "b", music=False, monsters=False, assets=False)
+        )
     )
-    assert not any(n.startswith(("musik/", "monster/")) for n in without.namelist())
+    assert not any(n.startswith(("musik/", "monster/", "grafiken/")) for n in without.namelist())
 
 
 def test_restore_on_laptop(tmp_path):
@@ -92,6 +98,7 @@ def test_restore_on_laptop(tmp_path):
         assert c.get(f"/api/media/{npc['portrait_media_id']}/original").status_code == 200
         assert (laptop.data_dir / "musik" / "Kampf" / "trommeln.mp3").read_bytes() == b"ID3 musik"
         assert (laptop.data_dir / "monster" / "drachen.json").exists()
+        assert (laptop.data_dir / "grafiken" / "Möbel" / "tisch_2x1.png").exists()
         assert read_app_settings(laptop) == {
             "backup_folder": "D:/Laptop/Backup",
             "check_updates_on_start": True,

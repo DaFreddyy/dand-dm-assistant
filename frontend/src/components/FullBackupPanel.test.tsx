@@ -13,6 +13,7 @@ vi.mock('@/api/client', () => ({
         media: { files: 40, bytes: 30 * 1024 * 1024, path: null },
         music: { files: 12, bytes: 2 * 1024 ** 3, path: null },
         monsters: { files: 5, bytes: 512 * 1024, path: null },
+        assets: { files: 0, bytes: 0, path: null },
       },
     })),
     POST: vi.fn(),
@@ -31,10 +32,10 @@ describe('Komplett-Export', () => {
     )
     expect(await screen.findByText(/3 Kampagnen/)).toBeInTheDocument()
     const link = screen.getByRole('link', { name: /Komplett-Export herunterladen/ })
-    expect(link).toHaveAttribute('href', '/api/export?music=true&monsters=true')
+    expect(link).toHaveAttribute('href', '/api/export?music=true&monsters=true&assets=true')
     expect(link).toHaveTextContent('ca. 2,03 GB')
     fireEvent.click(screen.getByLabelText(/Musik: 12 Dateien/))
-    expect(link).toHaveAttribute('href', '/api/export?music=false&monsters=true')
+    expect(link).toHaveAttribute('href', '/api/export?music=false&monsters=true&assets=true')
     expect(link).toHaveTextContent('ca. 32,5 MB')
   })
 

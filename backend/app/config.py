@@ -68,6 +68,11 @@ class Settings(BaseSettings):
         return self.data_dir / "monster"
 
     @property
+    def asset_dir(self) -> Path:
+        """Standardordner eigener Grafiken für den Kartenbau. Abweichend wählbar in der App."""
+        return self.data_dir / "grafiken"
+
+    @property
     def backup_dir(self) -> Path:
         return self.data_dir / "backups"
 

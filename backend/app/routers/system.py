@@ -32,11 +32,13 @@ def export_all(
     background: BackgroundTasks,
     music: bool = True,
     monsters: bool = True,
+    assets: bool = True,
     settings: Settings = Depends(get_settings),
 ) -> FileResponse:
-    """Komplett-Export: alle Kampagnen, Bilder, Einstellungen, wahlweise Musik und Monster.
+    """Komplett-Export: alle Kampagnen, Bilder, Einstellungen, wahlweise Musik, Monster und
+    eigene Grafiken.
     Auf dem anderen Gerät über „Sicherung einspielen“ (`/api/system/restore/*`) zurückholen."""
-    archive = full_backup.build_full_export(settings, music, monsters)
+    archive = full_backup.build_full_export(settings, music, monsters, assets)
     background.add_task(shutil.rmtree, archive.parent, ignore_errors=True)
     return FileResponse(archive, media_type="application/zip", filename=archive.name)
 

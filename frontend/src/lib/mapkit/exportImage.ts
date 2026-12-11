@@ -9,6 +9,7 @@
  */
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { assetUrl } from './assets'
 import type { Layout } from '@/api/mapkit'
 import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
 import { TERRAIN_BY_ID } from './catalog'
@@ -74,6 +75,13 @@ export async function layoutSvg(layout: Layout, opts: { dm: boolean; grid: boole
     if (!url) continue
     const data = await toDataUrl(url)
     inner = inner.split(`href="${escapeAttr(url)}"`).join(`href="${data}"`)
+  }
+  // eigene Grafiken einbetten (ein SVG-Bild lädt keine externen Dateien)
+  for (const type of new Set((shown.data.objects ?? []).map((o) => o.type))) {
+    const url = assetUrl(type)
+    if (!url) continue
+    const data = await toDataUrl(url).catch(() => null)
+    if (data) inner = inner.split(`href="${escapeAttr(url)}"`).join(`href="${data}"`)
   }
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +

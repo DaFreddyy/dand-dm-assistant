@@ -102,6 +102,7 @@ class ExportInfoOut(BaseModel):
     media: FolderInfoOut
     music: FolderInfoOut
     monsters: FolderInfoOut
+    assets: FolderInfoOut
 
 
 class RestoreCheckOut(BaseModel):
@@ -1644,6 +1645,29 @@ class MusicLibrary(BaseModel):
 
 class MusicSettingsIn(BaseModel):
     folder: str | None = Field(default=None, max_length=1000)
+
+
+class AssetOut(BaseModel):
+    id: str
+    name: str
+    category: str
+    path: str
+    w: int
+    h: int
+
+
+class AssetLibrary(BaseModel):
+    folder: str
+    default_folder: str
+    is_default: bool
+    exists: bool
+    cell_px: int
+    assets: list[AssetOut]
+
+
+class AssetSettingsIn(BaseModel):
+    folder: str | None = Field(default=None, max_length=1000)
+    cell_px: int | None = Field(default=None, ge=10, le=2000)
 
 
 # ---------------------------------------------------------------- Stat-Vorlagen
