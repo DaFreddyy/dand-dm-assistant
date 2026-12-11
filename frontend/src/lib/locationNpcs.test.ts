@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { presenceAround, presenceLabel } from './locationNpcs'
+import { presenceAround, presenceLabel, presentAt, timesOf } from './locationNpcs'
 
 const w = (npc_id: number, role: string) => ({ npc_id, role, count: 1, when: null, player_description: null, dialogue: null })
 const locations = [
@@ -21,5 +21,36 @@ describe('NSC an Orten', () => {
     expect(presenceAround(locations, null)).toEqual([])
     expect(presenceLabel({ ...w(1, 'Torwache'), count: 2, when: 'tagsüber' })).toBe('2× Torwache · tagsüber')
     expect(presenceLabel({ ...w(1, ''), role: null })).toBe('')
+  })
+})
+
+describe('Tageszeit', () => {
+  it('erkennt Tageszeiten im freien Text', () => {
+    const keys = (w: string | null) => {
+      const t = timesOf(w)
+      return typeof t === 'string' ? t : [...t].sort().join(',')
+    }
+    expect(keys(null)).toBe('always')
+    expect(keys('immer')).toBe('always')
+    expect(keys('rund um die Uhr')).toBe('always')
+    expect(keys('tagsüber')).toBe('day')
+    expect(keys('Nachtwache')).toBe('night')
+    expect(keys('nachmittags')).toBe('day')
+    expect(keys('vormittags')).toBe('morning')
+    expect(keys('Öffnungszeiten')).toBe('day')
+    expect(keys('Schankzeit')).toBe('evening')
+    expect(keys('tagsüber und abends')).toBe('day,evening')
+    expect(keys('morgens bis abends')).toBe('day,evening,morning')
+    expect(keys('abends – morgens')).toBe('evening,morning,night')
+    expect(keys('nur bei Vollmond')).toBe('unknown')
+  })
+
+  it('filtert, Unbekanntes bleibt sichtbar', () => {
+    const e = (when: string | null) => ({ npc_id: 1, role: null, count: 1, when, player_description: null, dialogue: null })
+    expect(presentAt(e('tagsüber'), 'night')).toBe(false)
+    expect(presentAt(e('tagsüber'), 'day')).toBe(true)
+    expect(presentAt(e('tagsüber'), 'all')).toBe(true)
+    expect(presentAt(e(null), 'night')).toBe(true)
+    expect(presentAt(e('bei Vollmond'), 'morning')).toBe(true)
   })
 })

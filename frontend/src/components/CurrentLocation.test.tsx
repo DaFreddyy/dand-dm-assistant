@@ -42,6 +42,18 @@ function show(locationId: number | null, onSelect = vi.fn()) {
 }
 
 describe('Aktueller Ort im Sitzungsmodus', () => {
+  it('Tageszeit wählen', () => {
+    const onTime = vi.fn()
+    render(
+      <MemoryRouter>
+        <CurrentLocation campaignId={1} locations={locations} npcs={npcs} locationId={null} onSelect={vi.fn()} time="all" onTime={onTime} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('radio', { name: 'Alle' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Nacht' }))
+    expect(onTime).toHaveBeenCalledWith('night')
+  })
+
   it('Auswahl zeigt Pfade, ohne Ort ein Hinweis', () => {
     const onSelect = show(null)
     expect(screen.getByRole('option', { name: 'Haldenbruck › Hildes Laden › Lager' })).toBeInTheDocument()

@@ -39,7 +39,7 @@ import { useRuleTitle } from '@/hooks/useConditionOptions'
 import { PresenceList } from '@/components/LocationNpcs'
 import { CurrentLocation } from '@/components/CurrentLocation'
 import { useSessionPlace } from '@/stores/sessionPlace'
-import { presenceAround } from '@/lib/locationNpcs'
+import { presenceAround, type TimeOfDay } from '@/lib/locationNpcs'
 import { music, useMusic } from '@/lib/music'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
@@ -92,6 +92,8 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
   const locationId = useSessionPlace((s) => (cid ? (s.location[cid] ?? null) : null))
   const setPlace = useSessionPlace((s) => s.setLocation)
   const setLocationId = (id: number | null) => cid && setPlace(cid, id)
+  const time = useSessionPlace((s) => (cid ? (s.time[cid] ?? 'all') : 'all'))
+  const setTime = useSessionPlace((s) => s.setTime)
   const { data: activeScene } = useScene(activeSceneId)
   const sceneLocationId = activeScene?.location_id ?? null
   useEffect(() => {
@@ -201,8 +203,8 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
 
       <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
         <div className="space-y-4">
-          <ActiveScene sceneId={activeSceneId} onSelect={setActiveSceneId} currentLocationId={locationId} />
-          {cid && <CurrentLocation campaignId={cid} locations={allLocations} npcs={allNpcs} locationId={locationId} onSelect={setLocationId} />}
+          <ActiveScene sceneId={activeSceneId} onSelect={setActiveSceneId} currentLocationId={locationId} time={time} />
+          {cid && <CurrentLocation campaignId={cid} locations={allLocations} npcs={allNpcs} locationId={locationId} onSelect={setLocationId} time={time} onTime={(t) => cid && setTime(cid, t)} />}
         </div>
         <div className="space-y-4">
           <MusicQuickBar />
@@ -296,7 +298,7 @@ function PartyCard({ pc }: { pc: PC }) {
   )
 }
 
-function ActiveScene({ sceneId, onSelect, currentLocationId }: { sceneId: number | null; onSelect: (id: number | null) => void; currentLocationId?: number | null }) {
+function ActiveScene({ sceneId, onSelect, currentLocationId, time }: { sceneId: number | null; onSelect: (id: number | null) => void; currentLocationId?: number | null; time?: TimeOfDay | 'all' }) {
   const cid = useApp((s) => s.campaignId)!
   const { data: planned = [] } = useCampaignScenes(cid, 'planned')
   const { data: scene } = useScene(sceneId)
@@ -321,7 +323,7 @@ function ActiveScene({ sceneId, onSelect, currentLocationId }: { sceneId: number
           ))}
         </select>
       </div>
-      {scene ? <SceneDetails scene={scene} onDone={() => onSelect(null)} currentLocationId={currentLocationId} /> : (
+      {scene ? <SceneDetails scene={scene} onDone={() => onSelect(null)} currentLocationId={currentLocationId} time={time} /> : (
         <p className="text-sm text-muted">
           {planned.length ? 'Wähle die Szene, die gerade gespielt wird.' : 'Keine geplanten Szenen – lege sie unter „Abenteuer“ an.'}
         </p>
@@ -351,7 +353,7 @@ function SceneMusicButton({ mood: name }: { mood: string }) {
   )
 }
 
-function SceneDetails({ scene, onDone, currentLocationId }: { scene: Scene; onDone: () => void; currentLocationId?: number | null }) {
+function SceneDetails({ scene, onDone, currentLocationId, time }: { scene: Scene; onDone: () => void; currentLocationId?: number | null; time?: TimeOfDay | 'all' }) {
   const cid = useApp((s) => s.campaignId)!
   const { data: npcs = [] } = useNpcs(cid)
   const { data: locations = [] } = useLocations(cid)
@@ -406,7 +408,7 @@ function SceneDetails({ scene, onDone, currentLocationId }: { scene: Scene; onDo
         ))}
       </div>
       {/* steht der Ort der Szene schon unter „Aktueller Ort“, dort nicht doppelt */}
-      {scene.location_id !== currentLocationId && <PresenceList presence={presenceAround(locations, scene.location_id)} npcs={npcs} showLocation />}
+      {scene.location_id !== currentLocationId && <PresenceList presence={presenceAround(locations, scene.location_id)} npcs={npcs} showLocation time={time} />}
     </div>
   )
 }

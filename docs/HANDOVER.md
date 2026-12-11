@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-**Stand: 2026-12-11 · Version 0.57.0 · Auftrag 11.12. 10:07 (Plan Punkte 2, 3, 5) läuft: 0.57.0 Aktueller Ort ✅, als Nächstes 0.58.0 Tageszeit-Filter bei „Hier anzutreffen“, dann 0.59.0 Karte als Bild (Spieler-Version Standard, auch Bildkarten mit Raster – beides von Fred bestätigt).**
+**Stand: 2026-12-11 · Version 0.58.0 · Auftrag 11.12. 10:07 (Plan Punkte 2, 3, 5) läuft: 0.57.0 Aktueller Ort ✅, 0.58.0 Tageszeit-Filter ✅, als Nächstes 0.59.0 Karte als Bild (Spieler-Version Standard, auch Bildkarten mit Raster – beides von Fred bestätigt).**
 
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
@@ -44,6 +44,7 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 | #73 | 0.56.0 | 10.12. „komplette Export-Funktion, ich habe jetzt einen Laptop für den Assistenten und will jeden Content auf den Laptop ziehen“: Komplett-Export mit Musik/Monster/Einstellungen und „Sicherung einspielen“ | `services/full_backup.py`, `routers/system.py`, `components/FullBackupPanel.tsx` |
 | #74 | 0.56.1 | 11.12. Fehlerbericht: Update-Prüfung auf dem Laptop „Keine Verbindung zu GitHub“, Browser online – Zertifikats-Fallback (certifi), Wiederholung, 15 s, Grund in der Meldung | `services/updates.py` (`_open`, `connection_reason`) |
 | #75 | 0.57.0 | 11.12. Plan Punkt 2: Aktueller Ort im Sitzungsmodus ohne Szene | `components/CurrentLocation.tsx`, `stores/sessionPlace.ts`, `SessionModePage` |
+| #76 | 0.58.0 | 11.12. Plan Punkt 3: Tageszeit-Filter bei „Hier anzutreffen“ | `lib/locationNpcs.ts` (`timesOf`, `presentAt`), `CurrentLocation`, `PresenceList` |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.

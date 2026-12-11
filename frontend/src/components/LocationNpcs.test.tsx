@@ -53,6 +53,24 @@ describe('NSC an Orten', () => {
     expect(screen.getByText('Allgemein: „Was darf es sein?“')).toBeInTheDocument()
   })
 
+  it('Tageszeit: wer nicht da ist, steht unter „zu anderen Zeiten“', () => {
+    const night = { ...entry, npc_id: 2, role: 'Nachtwache', when: 'nachts', player_description: null, dialogue: null }
+    render(
+      <PresenceList
+        presence={[
+          { entry, location: { id: 5, name: 'Laden' } },
+          { entry: night, location: { id: 5, name: 'Laden' } },
+        ]}
+        npcs={npcs}
+        time="night"
+      />,
+    )
+    expect(screen.getByText('Hier anzutreffen · Nacht')).toBeInTheDocument()
+    expect(screen.getByTestId('presence-2')).toBeInTheDocument()
+    expect(screen.getByTestId('presence-elsewhere')).toHaveTextContent('+1 zu anderen Zeiten')
+    expect(screen.getByTestId('presence-elsewhere')).toContainElement(screen.getByTestId('presence-1'))
+  })
+
   it('ohne Einträge nichts', () => {
     const { container } = render(<PresenceList presence={[]} npcs={npcs} />)
     expect(container).toBeEmptyDOMElement()
