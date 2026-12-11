@@ -1,4 +1,5 @@
 import {
+  ImageDown,
   ArrowLeft,
   BoxSelect,
   BrickWall,
@@ -31,6 +32,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api, unwrap } from '@/api/client'
 import { type Layout, type LayoutIO, useCreateStamp, useDeleteStamp, useDuplicateMap, useMapFloors, useMapLayout, useMapStamps, useRestoreStamp } from '@/api/mapkit'
 import { type GameMap, useMap, useUpdateMap } from '@/api/world'
+import { MapImageDialog } from '@/components/mapkit/MapImageDialog'
 import { BuilderCanvas, type BuilderCanvasHandle, type BuilderTool } from '@/components/mapkit/BuilderCanvas'
 import { Button, Input, Kbd, Label, Modal } from '@/components/ui'
 import { type SaveStatus, useLayoutEditor } from '@/hooks/useLayoutEditor'
@@ -120,6 +122,7 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
   const [objectType, setObjectType] = useState<string>('crate')
   const [objectRot, setObjectRot] = useState(0)
   const [selection, setSelection] = useState<Set<string>>(new Set())
+  const [imageOpen, setImageOpen] = useState(false)
   const [resizeOpen, setResizeOpen] = useState(false)
   // Stockwerk darunter zum Abpausen
   const { data: floors = [] } = useMapFloors(map.id)
@@ -265,6 +268,10 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
           <Button size="sm" variant="ghost" onClick={() => void copyMap()} title="Karte kopieren (z. B. als Vorlage)">
             <Copy className="size-4" /> Kopieren
           </Button>
+          <Button size="sm" variant="ghost" onClick={() => setImageOpen(true)} title="Karte als PNG speichern (Spieler- oder DM-Version, Druckgröße)">
+            <ImageDown className="size-4" /> Als Bild
+          </Button>
+          <MapImageDialog map={map} open={imageOpen} onClose={() => setImageOpen(false)} />
           <Link to="/kampf" className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm hover:bg-panel-2" title="Zur Kampfkarte">
             <Swords className="size-4" /> Kampfkarte
           </Link>

@@ -1,4 +1,4 @@
-import { Copy, Dices, EyeOff, Hammer, Hand, ImagePlus, LayoutTemplate, Loader2, Map as MapIcon, MapPin as PinIcon, MonitorUp, Square, Trash2, Undo2 } from 'lucide-react'
+import { Copy, Dices, EyeOff, Hammer, Hand, ImageDown, ImagePlus, LayoutTemplate, Loader2, Map as MapIcon, MapPin as PinIcon, MonitorUp, Square, Trash2, Undo2 } from 'lucide-react'
 import { type DragEvent, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { uploadMedia, useNpcs } from '@/api/entities'
@@ -27,6 +27,7 @@ import { QuickMapDialog } from '@/components/mapkit/QuickMapDialog'
 import { EmptyState, ListLayout } from '@/components/ListLayout'
 import { type MapTool, MapViewer } from '@/components/MapViewer'
 import { RichTextField } from '@/components/RichText'
+import { MapImageDialog } from '@/components/mapkit/MapImageDialog'
 import { Button, Input, Kbd, Label, Modal } from '@/components/ui'
 import { useEntityDraft } from '@/hooks/useEntityDraft'
 import { useHotkey } from '@/hooks/useHotkey'
@@ -240,6 +241,7 @@ function MapEditor({ map }: { map: GameMap }) {
   const { data: player } = usePlayerState(3000)
   const toast = useToasts((s) => s.show)
   const { draft, set, state } = useEntityDraft<GameMap>(map, (p) => update.mutateAsync(p as MapPatch))
+  const [imageOpen, setImageOpen] = useState(false)
   const duplicate = useDuplicateMap()
   const navigate = useNavigate()
   const [tool, setTool] = useState<MapTool>('move')
@@ -315,6 +317,13 @@ function MapEditor({ map }: { map: GameMap }) {
             </Button>
           </section>
         )}
+
+        <section className="space-y-2 rounded-lg border border-border p-3">
+          <Button size="sm" className="w-full" onClick={() => setImageOpen(true)} title="Zum Ausdrucken oder Teilen (Discord, Beamer)">
+            <ImageDown className="size-4" /> Als Bild speichern (PNG)
+          </Button>
+          <MapImageDialog map={map} open={imageOpen} onClose={() => setImageOpen(false)} />
+        </section>
 
         <section className="space-y-2 rounded-lg border border-border p-3">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
