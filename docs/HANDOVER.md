@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-**Stand: 2026-12-11 · Version 0.65.0 · Auftrag 11.12. 13:41 „Nutzbarkeit“ (Plan `docs/PLAN-NUTZBARKEIT.md`): Phase 1 erledigt, weiter mit Phase 3 (Leseansicht).**
+**Stand: 2026-12-11 · Version 0.66.0 · Auftrag 11.12. 13:41 „Nutzbarkeit“ (Plan `docs/PLAN-NUTZBARKEIT.md`): Phase 1 und 3 erledigt, als Nächstes Phase 6 (NPC-Orte, OK von Fred), dann 4, 2, 5.**
 
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
@@ -53,6 +53,7 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 | #82 | 0.64.0 | Eigene Grafiken: lokaler Ordner mit PNG/WebP als Gegenstände im Kartenbau, nicht im Repo, im Komplett-Export |
 | #83 | 0.64.1 | Listen auf schmalen Bildschirmen: Spalten nach Breite, Handout-Knopf unter dem Text, Initialen ohne Satzzeichen |
 | #84 | 0.65.0 | Nutzbarkeit Phase 1: Seitenleiste gruppiert, Kontextpanel auf dem Laptop zu, Begriffe vereinheitlicht |
+| #85 | 0.66.0 | Nutzbarkeit Phase 3: Leseansicht für NPC, Ort, Szene, Abenteuer; Verweise mit Unterstrich-Typen repariert |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.
@@ -257,7 +258,7 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 
 ```bash
 cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 208 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 681 Tests (inkl. Kontrastprüfung)
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 685 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 

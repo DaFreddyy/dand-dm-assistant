@@ -34,7 +34,7 @@ from app.models import (
     TimelineEvent,
 )
 
-LINK_RE = re.compile(r"\[\[([a-z]+):([^\]|]+)(?:\|([^\]]*))?\]\]")
+LINK_RE = re.compile(r"\[\[([a-z_]+):([^\]|]+)(?:\|([^\]]*))?\]\]")
 ENTITY_TYPES = {
     "pc",
     "npc",

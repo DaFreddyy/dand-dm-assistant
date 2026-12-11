@@ -17,6 +17,14 @@ describe('richtext', () => {
     expect(fromDoc(toDoc(value))).toBe(value)
   })
 
+  it('Typen mit Unterstrich (Zufallstabellen, Vorlagen) sind Verweise', () => {
+    const value = 'Gerüchte aus der [[random_table:1|Gerüchtetabelle]], Werte von [[stat_template:4|Bandit]].'
+    expect(parseLine(value)[1]).toEqual({ link: { type: 'random_table', id: '1', label: 'Gerüchtetabelle' } })
+    expect(parseLine(value)[3]).toEqual({ link: { type: 'stat_template', id: '4', label: 'Bandit' } })
+    expect(plainText(value)).toBe('Gerüchte aus der Gerüchtetabelle, Werte von Bandit.')
+    expect(fromDoc(toDoc(value))).toBe(value)
+  })
+
   it('Regel-IDs mit Doppelpunkt bleiben heil', () => {
     const value = 'Bei Treffer [[regel:srd521:condition/prone|Liegend]].'
     expect(parseLine(value)[1]).toEqual({ link: { type: 'regel', id: 'srd521:condition/prone', label: 'Liegend' } })
