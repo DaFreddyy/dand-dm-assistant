@@ -3,9 +3,11 @@ import { useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { useApp } from '@/stores/app'
+import { useContextPanel } from './contextPanelState'
 
 export function TabBar() {
-  const { tabs, closeTab, toggleContextPanel, contextPanelOpen } = useApp()
+  const { tabs, closeTab } = useApp()
+  const context = useContextPanel()
   const { pathname } = useLocation()
   const navigate = useNavigate()
 
@@ -46,16 +48,24 @@ export function TabBar() {
           )
         })}
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="mb-1"
-        onClick={toggleContextPanel}
-        aria-pressed={contextPanelOpen}
-        title="Kontextpanel ein-/ausblenden"
-      >
-        <PanelRight className="size-4" />
-      </Button>
+      {context.entity && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative mb-1"
+          onClick={context.toggle}
+          aria-pressed={context.visible}
+          aria-label="Kontext ein-/ausblenden"
+          title={`Kontext: Tags, Erwähnungen, Haltungen, offene Fäden${context.count ? ` (${context.count} Verweise)` : ''}`}
+        >
+          <PanelRight className="size-4" />
+          {!context.visible && context.count > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold text-accent-fg" data-testid="context-count">
+              {context.count}
+            </span>
+          )}
+        </Button>
+      )}
     </div>
   )
 }

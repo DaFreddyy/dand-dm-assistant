@@ -1,7 +1,8 @@
-import { Moon, MonitorPlay, MonitorUp, Plus, Radio, Search, Sun, Swords } from 'lucide-react'
+import { ChevronDown, Moon, MonitorPlay, MonitorUp, Plus, Radio, Search, Sun, Swords } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { openPresentationWindow, usePlayerState } from '@/api/world'
 import { useState } from 'react'
-import { NavLink } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 import { useCampaigns } from '@/api/campaigns'
 import { Button, Kbd } from '@/components/ui'
 import { NewCampaignDialog } from '@/components/NewCampaignDialog'
@@ -10,6 +11,7 @@ import { DiceButton } from '@/components/DicePanel'
 import { AboutButton, UpdateDialog } from '@/components/UpdateDialog'
 import { cn } from '@/lib/utils'
 import { CURRENT_PHASE, MODULES } from '@/modules'
+import { type SidebarGroup, useLayout } from '@/stores/layout'
 import { useApp, usePlayerMode } from '@/stores/app'
 
 export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
@@ -55,80 +57,102 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
         <Kbd>Strg K</Kbd>
       </button>
 
-      <nav className="flex-1 overflow-y-auto p-2">
-        {MODULES.map((m) => (
-          <NavLink
-            key={m.path}
-            to={m.path}
-            end={m.path === '/'}
-            className={({ isActive }) =>
-              cn(
-                'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg',
-                isActive && 'bg-panel-2 font-medium text-fg',
-              )
-            }
-          >
-            <m.icon className="size-4" />
-            <span className="flex-1">{m.label}</span>
-            {m.phase > CURRENT_PHASE && !m.ready && <span className="text-[10px] text-muted/70">P{m.phase}</span>}
+      <nav className="flex-1 overflow-y-auto p-2" aria-label="Navigation">
+        <ModuleLink path="/" />
+        <Group id="table" label="Am Tisch">
+          <NavLink to="/spieltisch" className={({ isActive }) => cn(ITEM, 'font-medium text-accent hover:text-accent', isActive && 'bg-accent/15')}>
+            <Radio className="size-4" />
+            Spieltisch
           </NavLink>
+          <NavLink to="/kampf" className={({ isActive }) => cn(ITEM, isActive && 'bg-panel-2 font-medium text-fg')}>
+            <Swords className="size-4" />
+            Kampfkarte
+          </NavLink>
+          <button onClick={togglePlayer} className={ITEM} title="Spieleransicht in diesem Fenster ein-/ausschalten">
+            <MonitorPlay className="size-4" />
+            <span className="flex-1 text-left">Spieleransicht</span>
+            {player && player.mode !== 'blank' && (
+              <span className="size-2 rounded-full bg-success" title={player.map ? `Gezeigt: ${player.map.name}` : 'Spieler sehen gerade etwas'} />
+            )}
+            <Kbd>F9</Kbd>
+          </button>
+          <button onClick={openPresentationWindow} className={ITEM} title="Spieleransicht in einem eigenen Fenster (für Beamer oder zweiten Bildschirm)">
+            <MonitorUp className="size-4" />
+            Spielerfenster
+          </button>
+          <MusicButton />
+          <DiceButton />
+        </Group>
+        {GROUPS.map((g) => (
+          <Group key={g.id} id={g.id} label={g.label} paths={g.paths}>
+            {g.paths.map((p) => (
+              <ModuleLink key={p} path={p} />
+            ))}
+          </Group>
         ))}
       </nav>
 
-      <div className="space-y-1 border-t border-border p-2">
-        <button
-          onClick={togglePlayer}
-          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg"
-        >
-          <MonitorPlay className="size-4" />
-          <span className="flex-1 text-left">Spieleransicht</span>
-          {player && player.mode !== 'blank' && (
-            <span className="size-2 rounded-full bg-success" title={player.map ? `Gezeigt: ${player.map.name}` : 'Spieler sehen gerade etwas'} />
-          )}
-          <Kbd>F9</Kbd>
-        </button>
-        <button
-          onClick={openPresentationWindow}
-          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg"
-        >
-          <MonitorUp className="size-4" />
-          Präsentationsfenster
-        </button>
-        <MusicButton />
-        <DiceButton />
-        <NavLink
-          to="/spieltisch"
-          className={({ isActive }) =>
-            cn(
-              'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-accent hover:bg-panel-2',
-              isActive && 'bg-accent/15',
-            )
-          }
-        >
-          <Radio className="size-4" />
-          Sitzungsmodus
-        </NavLink>
-        <NavLink
-          to="/kampf"
-          className={({ isActive }) =>
-            cn('flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg', isActive && 'bg-panel-2 text-fg')
-          }
-        >
-          <Swords className="size-4" />
-          Kampfkarte
-        </NavLink>
-        <button
+      <div className="flex items-center gap-1 border-t border-border p-2">
+        <div className="min-w-0 flex-1">
+          <AboutButton />
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={toggleTheme}
-          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg"
+          aria-label={theme === 'dark' ? 'Pergament (hell)' : 'Taverne (dunkel)'}
+          title={theme === 'dark' ? 'Pergament (hell)' : 'Taverne (dunkel)'}
         >
           {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          {theme === 'dark' ? 'Pergament (hell)' : 'Taverne (dunkel)'}
-        </button>
-        <AboutButton />
+        </Button>
       </div>
 
       <NewCampaignDialog open={newOpen} onClose={() => setNewOpen(false)} />
       <UpdateDialog />
     </aside>
+  )
+}
+
+/** Eintrag der Seitenleiste (Links und Knöpfe gleich hoch, damit alles auf einen Laptop passt) */
+const ITEM = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1 text-sm text-muted hover:bg-panel-2 hover:text-fg'
+
+/** Gruppen der Seitenleiste: was man am Tisch braucht oben, Selteneres eingeklappt */
+const GROUPS: { id: SidebarGroup; label: string; paths: string[] }[] = [
+  { id: 'prep', label: 'Vorbereitung', paths: ['/abenteuer', '/orte', '/npcs', '/fraktionen', '/karten', '/handouts', '/quests', '/spieler'] },
+  { id: 'lookup', label: 'Nachschlagen', paths: ['/regeln', '/vorlagen', '/tabellen'] },
+  { id: 'archive', label: 'Archiv', paths: ['/sitzungen', '/gedaechtnis', '/zeitleiste', '/beziehungen', '/tags'] },
+]
+
+function Group({ id, label, paths = [], children }: { id: SidebarGroup; label: string; paths?: string[]; children: ReactNode }) {
+  const { collapsed, toggleGroup } = useLayout()
+  const { pathname } = useLocation()
+  // die Gruppe der geöffneten Seite ist immer offen
+  const active = paths.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+  const open = active || !collapsed.includes(id)
+  return (
+    <section className="mt-2" data-testid={`nav-group-${id}`}>
+      <button
+        onClick={() => toggleGroup(id)}
+        aria-expanded={open}
+        disabled={active}
+        className="flex w-full items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted/80 hover:text-fg disabled:cursor-default disabled:hover:text-muted/80"
+      >
+        <span className="flex-1 text-left">{label}</span>
+        {!active && <ChevronDown className={cn('size-3.5 transition-transform', !open && '-rotate-90')} />}
+      </button>
+      {open && <div className="mt-0.5 space-y-px">{children}</div>}
+    </section>
+  )
+}
+
+function ModuleLink({ path }: { path: string }) {
+  const m = MODULES.find((x) => x.path === path)
+  if (!m) return null
+  return (
+    <NavLink to={m.path} end={m.path === '/'} title={m.description} className={({ isActive }) => cn(ITEM, isActive && 'bg-panel-2 font-medium text-fg')}>
+      <m.icon className="size-4" />
+      <span className="flex-1">{m.label}</span>
+      {m.phase > CURRENT_PHASE && !m.ready && <span className="text-[10px] text-muted/70">P{m.phase}</span>}
+    </NavLink>
   )
 }

@@ -61,7 +61,7 @@ export function SessionModePage() {
     return (
       <div className="grid h-full place-items-center p-8 text-center">
         <div className="space-y-3">
-          <p className="text-muted">Für den Sitzungsmodus brauchst du eine Sitzung.</p>
+          <p className="text-muted">Für den Spieltisch brauchst du eine Sitzung.</p>
           <Button
             variant="primary"
             onClick={() =>
@@ -176,7 +176,7 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
             <EyeOff className="size-4" /> Schwarzbild
           </Button>
           <Button onClick={openPresentationWindow}>
-            <MonitorUp className="size-4" /> Präsentation
+            <MonitorUp className="size-4" /> Spielerfenster
           </Button>
           <Button variant="primary" onClick={() => setCloseOpen(true)}>
             <CheckCircle2 className="size-4" /> Sitzung abschließen

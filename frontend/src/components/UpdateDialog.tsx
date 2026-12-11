@@ -24,7 +24,7 @@ export function AboutButton() {
   return (
     <button
       onClick={() => setOpen(true)}
-      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg"
+      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1 text-sm text-muted hover:bg-panel-2 hover:text-fg"
     >
       <Info className="size-4" />
       Über & Updates

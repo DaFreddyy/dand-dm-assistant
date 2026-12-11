@@ -17,7 +17,7 @@ const MODES: { value: Mode; label: string }[] = [
 export function DiceButton() {
   const toggle = useDice((s) => s.toggle)
   return (
-    <button onClick={toggle} className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg">
+    <button onClick={toggle} className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1 text-sm text-muted hover:bg-panel-2 hover:text-fg">
       <Dices className="size-4" />
       Würfeln
       <Kbd>Alt W</Kbd>

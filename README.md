@@ -67,13 +67,13 @@ Migrationen werden beim Start automatisch angewendet; vorher wird ein Backup ang
 - [x] Phase 0 – Fundament (App-Shell, Kampagnen, Medien-Upload, Autosave, Backups)
 - [x] Phase 1 – Spielercharaktere, NPCs, Fraktionen mit Porträts, Stat-Blöcken, Papierkorb und ZIP-Export
 - [x] Phase 2 – Begegnungsgedächtnis: Sitzungen, Begegnungen (Alt+I), Haltungen, offene Fäden, @-Verweise, Volltextsuche
-- [x] Phase 3 – Orte als Baum mit Hinweisen (SG), Karten mit Pins und Fog of War, Spieleransicht (F9, Präsentationsfenster, Alt+B Schwarzbild)
-- [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (Regeln 2024), Quests, Belohnungen, Sitzungsmodus
-- [x] Phase 5 – Vollausbau: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC, Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste der In-Game-Daten, Beziehungsgraph, Kampagnen-Import/-Export (ZIP/JSON) und Markdown-Export, Stimmungsmusik (Alt+M), Stat-Vorlagen für NPCs/Monster (auf NPCs ziehen, Werte erben und einzeln anpassen), Abenteuer-Import aus einer JSON-Datei (Format: `docs/ABENTEUER-FORMAT.md`), NSC an Orten („Hier anzutreffen“ mit Rolle, Spielerbeschreibung und Dialogen, im Sitzungsmodus bei der Szene) und Zustände wie „Verletzt“ oder „Elite“ je Gegnergruppe in Szenen; offen nur die optionalen KI-Hilfen
+- [x] Phase 3 – Orte als Baum mit Hinweisen (SG), Karten mit Pins und Fog of War, Spieleransicht (F9, Spielerfenster, Alt+B Schwarzbild)
+- [x] Phase 4 – Abenteuer mit Aufhängern und Fraktionen, Szenen mit Verzweigungen, Encounter-Schwierigkeit (Regeln 2024), Quests, Belohnungen, Spieltisch
+- [x] Phase 5 – Vollausbau: Regelwerk (SRD 5.2.1 DE/EN inkl. Klassen, Spezies, Hintergründe, Talente) mit Suche (Alt+R), Initiative-Tracker (Alt+K) mit Spieleransicht, #-Regelverweisen, Regel-Pins am Spieltisch, Hausregeln pro Kampagne, Kreaturen als NPC, Spieleransicht v2 (Porträts, Vorlesetexte, Handouts, Quests), Tags, Zeitleiste der In-Game-Daten, Beziehungsgraph, Kampagnen-Import/-Export (ZIP/JSON) und Markdown-Export, Stimmungsmusik (Alt+M), Stat-Vorlagen für NPCs/Monster (auf NPCs ziehen, Werte erben und einzeln anpassen), Abenteuer-Import aus einer JSON-Datei (Format: `docs/ABENTEUER-FORMAT.md`), NPCs an Orten („Hier anzutreffen“ mit Rolle, Spielerbeschreibung und Dialogen, im Spieltisch bei der Szene) und Zustände wie „Verletzt“ oder „Elite“ je Gegnergruppe in Szenen; offen nur die optionalen KI-Hilfen
 - [x] Updates ohne Neu-Download: automatische Releases nach dem Merge, „Über & Updates“ in der App (Aktualisieren per Knopf mit Prüfsumme und Backup)
 - [x] Backup zusätzlich in einen eigenen Ordner (OneDrive, USB)
 - [x] Zufallstabellen mit Gewichten, Würfeln per Klick und Schnellnotiz
-- [x] Rast-Knöpfe im Sitzungsmodus; einheitliche Spielernamen für NPCs (öffentlicher Name überall)
+- [x] Rast-Knöpfe im Spieltisch; einheitliche Spielernamen für NPCs (öffentlicher Name überall)
 - [x] Kampfregeln im Tracker: Konzentration, Todesrettungswürfe, legendäre Aktionen, Reaktion
 - [x] Würfelfeld (Alt+W) und Würfeln aus dem Stat-Block mit Krit und „Schaden anwenden“
 - [x] Kampfkarte mit Battlemap: Figuren platzieren und ziehen, Raster, Lineal, Spieleransicht der Karte, Wirkungsbereiche und Nebel aufdecken
@@ -94,7 +94,7 @@ Am Spieltisch eine Szene mit Battlemap aktivieren und mit **Alt+K** den Kampf be
 - Die ausgewählte Figur zeigt den Abstand zum Mauszeiger (von Kante zu Kante).
 - Rechts der Initiative-Tracker; ein Klick auf den Namen wählt die Figur auf der Karte. Am Zug ist, wer den farbigen Ring trägt.
 - Der Ring um eine Figur zeigt die TP (nur für dich); blau = Spielercharakter, rot = NPC, gestrichelt = verborgen.
-- **„Spielern zeigen“** schickt die Kampfkarte in die Spieleransicht (F9 / Präsentationsfenster), Bewegungen kommen live an. Die Spieler sehen keine TP-Zahlen und keine verborgenen Figuren; bei Gegnern steht höchstens „schwer verletzt“ (ab der Hälfte der TP). Unbekannte NPCs erscheinen als „Unbekannte Gestalt“ ohne Porträt.
+- **„Spielern zeigen“** schickt die Kampfkarte in die Spieleransicht (F9 / Spielerfenster), Bewegungen kommen live an. Die Spieler sehen keine TP-Zahlen und keine verborgenen Figuren; bei Gegnern steht höchstens „schwer verletzt“ (ab der Hälfte der TP). Unbekannte NPCs erscheinen als „Unbekannte Gestalt“ ohne Porträt.
 - **Nebel** (Knopf in der Werkzeugleiste): an = Spieler sehen nur aufgedeckte Bereiche und die Gegner darin, ihre eigenen Charaktere immer. **Aufdecken** (N): Rechteck über die Felder ziehen; für dich ist der verdeckte Teil abgedunkelt. „Alles verdecken“ setzt den Nebel zurück.
 - **Wirkungsbereiche** (B): Form wählen (Kegel, Kugel, Linie, Würfel, Zylinder), Größe in Metern, Farbe, optional Name und „nur für mich“. Klicken setzt den Ursprung (rastet auf Feldecken und -mitten), Ziehen dreht (15°-Schritte). Betroffene Figuren leuchten gelb, die Anzeige nennt ihre Zahl – betroffen ist, wer mit dem Mittelpunkt eines seiner Felder im Bereich steht. Bereiche bleiben liegen, bis du sie anklickst und mit Entf entfernst (mit Rückgängig). Spieler sehen sie mit, außer „nur für mich“.
 
@@ -135,7 +135,7 @@ Die Texturen und Gegenstandsgrafiken sind eigene Werke: Texturen erzeugt `tools/
 Seitenleiste „Zufallstabellen“: eigene Tabellen pro Kampagne (Begegnungen, Namen, Beute, Wetter, Gerüchte, Sonstiges). Eine Zeile pro Eintrag, Gewicht vorne mit „3×“, „3x“ oder „3:“ (ohne Gewicht zählt ein Eintrag einfach), `#` am Zeilenanfang = Kommentar; Verweise wie `[[npc:…]]` funktionieren. Würfeln per Klick direkt in der Liste oder in der Tabelle; daneben stehen die Chancen in Prozent. „Als Schnellnotiz“ hängt das Ergebnis mit Uhrzeit an die Notizen der neuesten Sitzung. Tabellen sind durchsuchbar und reisen beim Kampagnen-Export mit.
 
 ## Rast
-Im Sitzungsmodus oben: **Kurze Rast** setzt auf den Charakterbögen der Anwesenden Paktmagie und Ressourcen „kurze Rast“ zurück; Trefferwürfel geben die Spieler aus und du hakst sie am Bogen ab. **Lange Rast** (mit Rückfrage) füllt die TP aller anwesenden Charaktere auf, entfernt temporäre TP und setzt auf den Bögen Zauberplätze, Ressourcen und Trefferwürfel zurück; Erschöpfung sinkt um 1.
+Im Spieltisch oben: **Kurze Rast** setzt auf den Charakterbögen der Anwesenden Paktmagie und Ressourcen „kurze Rast“ zurück; Trefferwürfel geben die Spieler aus und du hakst sie am Bogen ab. **Lange Rast** (mit Rückfrage) füllt die TP aller anwesenden Charaktere auf, entfernt temporäre TP und setzt auf den Bögen Zauberplätze, Ressourcen und Trefferwürfel zurück; Erschöpfung sinkt um 1.
 
 ## Bereiche an Wänden
 Auf gebauten Karten enden Wirkungsbereiche an Wänden, geschlossenen Türen, Fenstern und Fels – Figuren dahinter sind nicht betroffen, die Zeichnung spart die Felder aus.
@@ -178,7 +178,7 @@ Hintergrundmusik nach Stimmung (Kampf, Taverne, Dungeon, Wildnis …) – komple
 
 Musik liegt woanders (z. B. `D:\Musik\DnD`)? → **Ordner ändern…** und den Pfad eintragen (leer = wieder Standardordner). Auch dort gilt: Unterordner = Stimmungen.
 
-**Bedienen:** Stimmung anklicken → die Musik blendet weich über (Dauer einstellbar, 0–10 s), Titel einer Stimmung laufen gemischt hintereinander. In einer Szene lässt sich unter **Stimmungsmusik** eine Stimmung hinterlegen; wird die Szene im Sitzungsmodus aktiv, wechselt die Musik automatisch (abschaltbar: „Szenen wechseln die Musik“). Der Sitzungsmodus hat zusätzlich eine kompakte Musikleiste.
+**Bedienen:** Stimmung anklicken → die Musik blendet weich über (Dauer einstellbar, 0–10 s), Titel einer Stimmung laufen gemischt hintereinander. In einer Szene lässt sich unter **Stimmungsmusik** eine Stimmung hinterlegen; wird die Szene im Spieltisch aktiv, wechselt die Musik automatisch (abschaltbar: „Szenen wechseln die Musik“). Der Spieltisch hat zusätzlich eine kompakte Musikleiste.
 
 | Kürzel | Wirkung |
 |---|---|
@@ -188,7 +188,7 @@ Musik liegt woanders (z. B. `D:\Musik\DnD`)? → **Ordner ändern…** und den P
 | `Alt+.` | nächster Titel |
 | `Alt+↑` / `Alt+↓` | lauter / leiser |
 
-Die Kürzel wirken überall, auch in der Spieleransicht (F9). Das Präsentationsfenster spielt keine Musik – sie kommt aus dem DM-Fenster.
+Die Kürzel wirken überall, auch in der Spieleransicht (F9). Das Spielerfenster spielt keine Musik – sie kommt aus dem DM-Fenster.
 
 **Lizenzen:** Verwende nur Musik, die du nutzen darfst – z. B. CC0/gemeinfreie Stücke (auf OpenGameArt.org oder Freesound.org nach Lizenz „CC0“ filtern) oder Musik, die du gekauft hast. Lege die Lizenz am besten als Textdatei neben die Tracks; CC-BY-Stücke nur mit Namensnennung verwenden. Mitgeliefert wird bewusst nichts, damit Lizenzlage und exe-Größe sauber bleiben.
 

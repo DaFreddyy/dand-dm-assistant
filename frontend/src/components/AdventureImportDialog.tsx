@@ -101,7 +101,7 @@ export function AdventureImportDialog({ open, onClose, campaignId }: { open: boo
     <Modal open={open} onClose={onClose} title="Abenteuer importieren" className="max-w-2xl">
       <div className="space-y-4 p-4 text-sm">
         <p className="text-muted">
-          Eine Datei im Abenteuer-Format (JSON) legt in dieser Kampagne ein ganzes Abenteuer an: Orte und Räume mit Vorlesetexten, NSC mit Dialogen und Werten, Karten aus Vorlagen,
+          Eine Datei im Abenteuer-Format (JSON) legt in dieser Kampagne ein ganzes Abenteuer an: Orte und Räume mit Vorlesetexten, NPCs mit Dialogen und Werten, Karten aus Vorlagen,
           Szenen mit Gegnern und Verzweigungen, Quests, Handouts und Zufallstabellen. Vorher siehst du, was entsteht.
         </p>
         <div className="flex flex-wrap gap-2">

@@ -139,7 +139,7 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
             label="Spielern zeigen"
             shownLabel="Wird gezeigt – ausblenden"
             toastText="Kampfkarte wird den Spielern gezeigt"
-            title="Kampfkarte in der Spieleransicht zeigen (F9 / Präsentation) – ohne TP und ohne verborgene Figuren"
+            title="Kampfkarte in der Spieleransicht zeigen (F9 / Spielerfenster) – ohne TP und ohne verborgene Figuren"
           />
           <Link to="/spieltisch" className="ml-auto text-sm text-muted hover:text-fg" title="Zurück zum Spieltisch (Alt+K)">
             Spieltisch <Kbd>Alt K</Kbd>
