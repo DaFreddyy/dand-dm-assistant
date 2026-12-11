@@ -987,6 +987,8 @@ class PlayerToken(BaseModel):
     badly_hurt: bool
     conditions: list[str]
     has_portrait: bool
+    # steht auf einem anderen Stockwerk und ist durch eine Öffnung zu sehen („↓ EG“)
+    level_label: str | None = None
 
 
 class PlayerArea(BaseModel):
@@ -1485,6 +1487,8 @@ class CombatPatch(BaseModel):
     current_id: int | None = None
     shown_to_players: bool | None = None
     map_id: int | None = None  # Battlemap; null = keine Karte
+    # Teilnehmer der Nachbarebene, die ein SC durch eine Öffnung sieht (vom DM-Frontend)
+    player_across: list[int] | None = Field(default=None, max_length=500)
 
 
 class CombatOut(BaseModel):
@@ -1499,6 +1503,7 @@ class CombatOut(BaseModel):
     shown_to_players: bool
     combatants: list[CombatantOut]  # in Zugreihenfolge
     areas: list[CombatAreaOut] = []  # Wirkungsbereiche auf der Battlemap
+    player_across: list[int] = []
 
 
 class PlayerCombatant(BaseModel):

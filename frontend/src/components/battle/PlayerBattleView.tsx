@@ -63,8 +63,8 @@ function Token({ t, size, x, y }: { t: PlayerToken; size: number; x: number; y: 
   const initials = t.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?'
   const font = Math.max(10, size * 0.26)
   return (
-    <g data-testid={`player-token-${t.id}`} opacity={t.defeated ? 0.45 : 1}>
-      <title>{t.name}</title>
+    <g data-testid={`player-token-${t.id}`} opacity={t.defeated ? 0.45 : t.level_label ? 0.6 : 1} strokeDasharray={t.level_label ? `${ring * 1.5} ${ring}` : undefined}>
+      <title>{t.level_label ? `${t.name} (${t.level_label})` : t.name}</title>
       {t.current && <circle cx={cx} cy={cy} r={s / 2} fill="none" stroke="rgb(251,191,36)" strokeWidth={ring * 1.3} />}
       <clipPath id={clip}>
         <circle cx={cx} cy={cy} r={r} />
@@ -87,6 +87,11 @@ function Token({ t, size, x, y }: { t: PlayerToken; size: number; x: number; y: 
       <text x={cx} y={y + s + font * 0.9} textAnchor="middle" fill="white" stroke="black" strokeWidth={font * 0.18} paintOrder="stroke" fontSize={font} fontWeight={600}>
         {t.name}
       </text>
+      {t.level_label && (
+        <text data-testid={`player-token-level-${t.id}`} x={cx} y={y - font * 0.3} textAnchor="middle" fill="rgb(186,230,253)" stroke="black" strokeWidth={font * 0.16} paintOrder="stroke" fontSize={font * 0.8} fontWeight={700} strokeDasharray="none">
+          {t.level_label}
+        </text>
+      )}
       {t.defeated && t.is_pc && (
         <text x={cx} y={y + s + font * 1.9} textAnchor="middle" fill="rgb(252,165,165)" stroke="black" strokeWidth={font * 0.16} paintOrder="stroke" fontSize={font * 0.8} fontWeight={600}>
           bewusstlos

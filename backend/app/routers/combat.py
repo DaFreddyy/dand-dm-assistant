@@ -177,6 +177,12 @@ def update_combat(
         del values["round"]
     if "shown_to_players" in values and values["shown_to_players"] is None:
         del values["shown_to_players"]
+    if "player_across" in values:
+        if values["player_across"] is None:
+            del values["player_across"]
+        else:  # nur eigene Teilnehmer, ohne Doppelte
+            mine = {c.id for c in combat.combatants}
+            values["player_across"] = sorted({i for i in values["player_across"] if i in mine})
     if values.get("map_id") is not None:
         _same_campaign(session.get(GameMap, values["map_id"]), combat.campaign_id, "Karte")
     crud.apply(combat, values)

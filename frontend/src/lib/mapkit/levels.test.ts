@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addWall, emptyLayout, paintCells } from './edit'
-import { hasOpenings, levelDistance, lookAcross, visibleAcross } from './levels'
+import { hasOpenings, levelDistance, lookAcross, playerAcrossIds, visibleAcross } from './levels'
 import { coverBetween } from './rules'
 
 const idx = (cols: number, c: number, r: number) => r * cols + c
@@ -68,5 +68,31 @@ describe('Sicht zwischen Stockwerken', () => {
     expect(levelDistance({ col: 0, row: 0 }, 1, 1, { col: 0, row: 0 }, 1, 0)).toBe(2)
     expect(levelDistance({ col: 0, row: 0 }, 1, 1, { col: 6, row: 0 }, 1, 0)).toBe(6)
     expect(levelDistance({ col: 0, row: 0 }, 1, 0, { col: 1, row: 0 }, 1, 0)).toBe(1)
+  })
+})
+
+describe('Spieleransicht über Stockwerke', () => {
+  const who = (id: number, kind: string, col: number, row: number, level: number, hidden = false) => ({ id, kind, col, row, level, size: null, hidden })
+
+  it('nur was ein SC der gezeigten Ebene sieht', () => {
+    const { lower, upper } = hall()
+    const floors = new Map([
+      [0, lower],
+      [1, upper],
+    ])
+    const combat = {
+      combatants: [
+        who(1, 'pc', 3, 2, 1), // SC an der Galeriekante
+        who(2, 'monster', 8, 2, 0), // in der Halle: sichtbar
+        who(3, 'monster', 1, 2, 0), // unter der Galerie: nicht sichtbar
+        who(4, 'monster', 9, 3, 0, true), // verborgen
+        who(5, 'monster', 2, 2, 1), // gleiche Ebene: zeigt der Server ohnehin
+      ],
+    }
+    expect(playerAcrossIds(combat, 1, floors)).toEqual([2])
+    // nur Monster oben: niemand schaut
+    expect(playerAcrossIds({ combatants: combat.combatants.filter((c) => c.kind !== 'pc') }, 1, floors)).toEqual([])
+    // gezeigt wird die Halle: der SC oben ist kein Betrachter dort
+    expect(playerAcrossIds(combat, 0, floors)).toEqual([])
   })
 })

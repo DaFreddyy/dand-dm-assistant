@@ -12,7 +12,7 @@
  * Nur benachbarte Ebenen; Licht und Dunkelsicht zählen hier nicht (Hinweis für den DM).
  */
 import type { Layout } from '@/api/mapkit'
-import { type Cell, tokenDistance } from '@/lib/battle'
+import { type Cell, type Size, squares, tokenDistance } from '@/lib/battle'
 import { TERRAIN_BY_ID } from './catalog'
 import type { CoverResult } from './rules'
 import { opaqueCells, type Seg, SIGHT_WALLS, touches } from './vision'
@@ -179,3 +179,25 @@ export function lookAcross(from: Layout, fromLevel: number, viewer: Body, to: La
 export function levelDistance(a: Cell, sizeA: number, levelA: number, b: Cell, sizeB: number, levelB: number): number {
   return Math.max(tokenDistance(a, sizeA, b, sizeB), Math.abs(levelA - levelB) * STOREY)
 }
+
+/** Felder eines Teilnehmers, die für die Sicht über Stockwerke zählen */
+export type AcrossCombatant = { id: number; kind: string; col: number | null; row: number | null; level?: number | null; size?: Size | null; hidden?: boolean | null }
+
+/** Wen sehen die SC der gezeigten Ebene durch Öffnungen auf der Nachbarebene? (Ids, sortiert) */
+export function playerAcrossIds(combat: { combatants: AcrossCombatant[] }, level: number, floors: Map<number, Layout>): number[] {
+  const here = floors.get(level)
+  if (!here) return []
+  const body = (c: AcrossCombatant) => ({ col: c.col!, row: c.row!, size: squares(c.size) })
+  const placed = (c: AcrossCombatant) => c.col !== null && c.row !== null && !c.hidden
+  const pcs = combat.combatants.filter((c) => placed(c) && c.kind === 'pc' && (c.level ?? 0) === level)
+  if (!pcs.length) return []
+  const ids: number[] = []
+  for (const other of [level + 1, level - 1]) {
+    const there = floors.get(other)
+    if (!there) continue
+    for (const c of combat.combatants)
+      if (placed(c) && (c.level ?? 0) === other && pcs.some((v) => lookAcross(here, level, body(v), there, other, body(c)).cover !== 'total')) ids.push(c.id)
+  }
+  return ids.sort((a, b) => a - b)
+}
+

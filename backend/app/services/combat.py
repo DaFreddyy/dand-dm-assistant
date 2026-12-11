@@ -108,6 +108,7 @@ def to_out(combat: Combat) -> CombatOut:
         shown_to_players=combat.shown_to_players,
         combatants=combatants,
         areas=[CombatAreaOut.model_validate(a, from_attributes=True) for a in alive_areas(combat)],
+        player_across=list(combat.player_across or []),
     )
 
 
@@ -284,10 +285,27 @@ def token_visible(c: Combatant, game_map: GameMap) -> bool:
     return is_visible(game_map, x, y)
 
 
+def level_label(level: int) -> str:
+    """Wie `levelLabel` im Frontend: EG, OG 1, UG 1."""
+    return "EG" if level == 0 else f"OG {level}" if level > 0 else f"UG {-level}"
+
+
+def _across(c: Combatant, combat: Combat, game_map: GameMap) -> str | None:
+    """Schild „↓ EG“, wenn ein SC den Teilnehmer auf der Nachbarebene durch eine Öffnung sieht."""
+    here = game_map.level or 0
+    there = c.level or 0
+    if c.id not in (combat.player_across or []) or abs(there - here) != 1:
+        return None
+    if c.deleted_at is not None or c.hidden or c.col is None or c.row is None:
+        return None
+    return f"{'↑' if there > here else '↓'} {level_label(there)}"
+
+
 def to_player_tokens(combat: Combat, game_map: GameMap) -> list[PlayerToken]:
     out = []
     for c in order(combat):
-        if not token_visible(c, game_map):
+        across = _across(c, combat, game_map)
+        if across is None and not token_visible(c, game_map):
             continue
         current, maximum, _ = hp(c)
         down = bool(maximum) and current is not None and current <= 0
@@ -311,6 +329,7 @@ def to_player_tokens(combat: Combat, game_map: GameMap) -> list[PlayerToken]:
                 badly_hurt=hurt,
                 conditions=list(c.conditions or []),
                 has_portrait=token_portrait(c) is not None,
+                level_label=across,
             )
         )
     return out

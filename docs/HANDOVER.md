@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-**Stand: 2026-12-11 · Version 0.60.0 · Auftrag 11.12. 11:46 (3, 4, 5 aus der Liste: NSC-Seite Orte, Spieleransicht über Stockwerke, Phase D Rest) läuft – Stand siehe Tabelle.**
+**Stand: 2026-12-11 · Version 0.61.0 · Auftrag 11.12. 11:46 (3, 4, 5 aus der Liste: NSC-Seite Orte, Spieleransicht über Stockwerke, Phase D Rest) läuft – Stand siehe Tabelle.**
 
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
@@ -47,6 +47,7 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 | #76 | 0.58.0 | 11.12. Plan Punkt 3: Tageszeit-Filter bei „Hier anzutreffen“ | `lib/locationNpcs.ts` (`timesOf`, `presentAt`), `CurrentLocation`, `PresenceList` |
 | #77 | 0.59.0 | 11.12. Plan Punkt 5: Karte als Bild (PNG) – Spieler/DM, Raster, Bildschirm/Druck, Stockwerke; Bildkarten mit Raster | `lib/mapkit/exportImage.ts`, `components/mapkit/MapImageDialog.tsx` |
 | #78 | 0.60.0 | 11.12. NSC-Seite: „Anzutreffen“ – Orte direkt zuordnen/entfernen | `components/NpcPresenceEditor.tsx` |
+| #79 | 0.61.0 | Spieleransicht über Stockwerke: SC sehen Figuren der Nachbarebene durch Galerie/Luftraum (`player_across`) |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.
@@ -250,8 +251,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 205 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 672 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 206 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 675 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 
