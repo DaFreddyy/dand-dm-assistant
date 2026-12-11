@@ -21,6 +21,7 @@ from app.models.base import utcnow
 from app.models.world import BUILT_CELL_PX
 from app.routers.campaigns import get_campaign_or_404
 from app.schemas import (
+    LAYOUT_MAX,
     BuiltMapCreate,
     FloorCreate,
     FloorRef,
@@ -296,6 +297,32 @@ def create_floor(
     return floor
 
 
+@router.post("/api/maps/{map_id}/layout", response_model=LayoutIO, status_code=201)
+def create_overlay(map_id: int, session: Session = Depends(get_session)) -> LayoutIO:
+    """Layout über eine Bildkarte legen: leer (durchsichtig), so groß wie das Raster des Bilds.
+    Danach liegt das Raster der Karte fest (wie bei gebauten Karten)."""
+    game_map = crud.get_or_404(session, GameMap, map_id)
+    if game_map.layout is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Die Karte hat schon ein Layout")
+    if game_map.media is None:
+        raise HTTPException(UNPROCESSABLE, "Nur für hochgeladene Bildkarten")
+    if not game_map.grid_size_px:
+        raise HTTPException(UNPROCESSABLE, "Erst das Raster der Karte einstellen")
+    cols, rows = map_layout.overlay_size(game_map)
+    if cols < 1 or rows < 1:
+        raise HTTPException(UNPROCESSABLE, "Das Raster passt nicht aufs Bild")
+    if cols > LAYOUT_MAX or rows > LAYOUT_MAX:
+        raise HTTPException(
+            UNPROCESSABLE, f"Zu viele Felder ({cols} × {rows}, höchstens {LAYOUT_MAX} je Seite)"
+        )
+    data = LayoutData(terrain=[-1] * (cols * rows))
+    game_map.layout = MapLayout(cols=cols, rows=rows, data=map_layout.dump(data))
+    game_map.show_grid = True
+    game_map.updated_at = utcnow()
+    session.commit()
+    return map_layout.to_io(game_map.layout)
+
+
 def _layout_or_404(game_map: GameMap) -> MapLayout:
     if game_map.layout is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Karte ist keine gebaute Karte")
@@ -506,13 +533,14 @@ def reveal_cells(
         for c, r in body.cells
         if 0 <= c < cols
         and 0 <= r < rows
-        and not is_visible(game_map, (c + 0.5) / cols, (r + 0.5) / rows)
+        and not is_visible(game_map, *map_layout.frac(game_map, cols, rows, c + 0.5, r + 0.5))
     }
     created: list[MapReveal] = []
     for c0, r0, c1, r1 in fog_svc.merge_cells(todo):
-        reveal = MapReveal(
-            map_id=map_id, x1=c0 / cols, y1=r0 / rows, x2=(c1 + 1) / cols, y2=(r1 + 1) / rows
-        )
+        x1, y1 = map_layout.frac(game_map, cols, rows, c0, r0)
+        x2, y2 = map_layout.frac(game_map, cols, rows, c1 + 1, r1 + 1)
+        x1, y1, x2, y2 = max(0.0, x1), max(0.0, y1), min(1.0, x2), min(1.0, y2)
+        reveal = MapReveal(map_id=map_id, x1=x1, y1=y1, x2=x2, y2=y2)
         session.add(reveal)
         created.append(reveal)
     session.commit()

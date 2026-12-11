@@ -2,7 +2,7 @@ import { Copy, Dices, EyeOff, Hammer, Hand, ImageDown, ImagePlus, LayoutTemplate
 import { type DragEvent, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { uploadMedia, useNpcs } from '@/api/entities'
-import { useDuplicateMap } from '@/api/mapkit'
+import { useCreateOverlay, useDuplicateMap } from '@/api/mapkit'
 import {
   type GameMap,
   type MapPatch,
@@ -243,6 +243,7 @@ function MapEditor({ map }: { map: GameMap }) {
   const { draft, set, state } = useEntityDraft<GameMap>(map, (p) => update.mutateAsync(p as MapPatch))
   const [imageOpen, setImageOpen] = useState(false)
   const duplicate = useDuplicateMap()
+  const createOverlay = useCreateOverlay()
   const navigate = useNavigate()
   const [tool, setTool] = useState<MapTool>('move')
   const [selectedPin, setSelectedPin] = useState<number | null>(null)
@@ -300,10 +301,36 @@ function MapEditor({ map }: { map: GameMap }) {
       <aside className="w-80 shrink-0 space-y-5 overflow-y-auto border-l border-border bg-panel p-4">
         <EntityHeaderCompact map={map} name={draft.name} onName={(v) => set('name', v)} saveState={state} />
 
+        {!map.has_layout && map.media_id && map.kind === 'battlemap' && (
+          <section className="space-y-2 rounded-lg border border-border p-3" data-testid="overlay-section">
+            <h3 className="flex items-center gap-2 text-sm font-semibold">
+              <Hammer className="size-4" /> Wände & Gegenstände darüberlegen
+            </h3>
+            <p className="text-xs text-muted">
+              Legt ein durchsichtiges Layout über das Bild – im Kartenbau zeichnest du Wände, Türen, Gegenstände und Licht darauf. Sicht, Licht, Deckung und Wege gelten dann auch hier. Das Raster liegt danach fest, stell es also vorher passend ein.
+            </p>
+            <Button
+              size="sm"
+              className="w-full"
+              disabled={!map.grid_size_px || createOverlay.isPending}
+              title={map.grid_size_px ? undefined : 'Erst unten „Raster anzeigen“ einschalten und die Feldgröße einstellen'}
+              onClick={() =>
+                createOverlay.mutate(map.id, {
+                  onSuccess: () => navigate(`/karten/${map.id}/bauen`),
+                  onError: (e) => toast(e instanceof Error ? e.message : 'Layout konnte nicht angelegt werden'),
+                })
+              }
+            >
+              Layout anlegen und Kartenbau öffnen
+            </Button>
+            {!map.grid_size_px && <p className="text-xs text-muted">Erst das Raster einstellen (unten).</p>}
+          </section>
+        )}
+
         {map.has_layout && (
           <section className="space-y-2 rounded-lg border border-border p-3">
             <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <Hammer className="size-4" /> Gebaute Karte
+              <Hammer className="size-4" /> {map.media_id ? 'Bildkarte mit Layout' : 'Gebaute Karte'}
             </h3>
             <Link to={`/karten/${map.id}/bauen`} className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg hover:opacity-90">
               Im Kartenbau bearbeiten
@@ -405,6 +432,7 @@ function MapEditor({ map }: { map: GameMap }) {
             <LocationSelect id="ml" value={draft.location_id} onChange={(v) => set('location_id', v)} />
           </div>
           <Toggle label="Raster anzeigen" checked={draft.show_grid ?? false} onChange={(v) => set('show_grid', v)} />
+          {map.has_layout && map.media_id && <p className="text-xs text-muted">Das Raster liegt fest, weil ein Layout über dem Bild liegt.</p>}
           {draft.show_grid && !map.has_layout && (
             <div className="grid grid-cols-3 gap-2">
               <NumberField label="Feld (px)" value={draft.grid_size_px} onChange={(v) => set('grid_size_px', v)} min={4} max={1000} />
@@ -441,7 +469,7 @@ function EntityHeaderCompact({
         name={name}
         onName={onName}
         saveState={saveState}
-        subtitle={map.has_layout && map.grid_size_px ? `${Math.round((map.width ?? 0) / map.grid_size_px)} × ${Math.round((map.height ?? 0) / map.grid_size_px)} Felder` : `${map.width} × ${map.height} px`}
+        subtitle={map.has_layout && !map.media_id && map.grid_size_px ? `${Math.round((map.width ?? 0) / map.grid_size_px)} × ${Math.round((map.height ?? 0) / map.grid_size_px)} Felder` : `${map.width} × ${map.height} px`}
       />
     </div>
   )

@@ -657,7 +657,12 @@ export interface paths {
          *     sonst 409 – dann hat ein anderes Fenster inzwischen gespeichert.
          */
         put: operations["save_layout_api_maps__map_id__layout_put"];
-        post?: never;
+        /**
+         * Create Overlay
+         * @description Layout über eine Bildkarte legen: leer (durchsichtig), so groß wie das Raster des Bilds.
+         *     Danach liegt das Raster der Karte fest (wie bei gebauten Karten).
+         */
+        post: operations["create_overlay_api_maps__map_id__layout_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9293,6 +9298,37 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutIO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_overlay_api_maps__map_id__layout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                map_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

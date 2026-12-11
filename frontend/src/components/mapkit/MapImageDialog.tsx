@@ -38,7 +38,7 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
  * Bildschirm- oder Druckgröße, ein oder alle Stockwerke; Bildkarten mit eingezeichnetem Raster.
  */
 export function MapImageDialog({ map, open, onClose }: { map: GameMap; open: boolean; onClose: () => void }) {
-  const built = !!map.has_layout
+  const built = !!map.has_layout && !map.media_id
   const { data: floors = [] } = useMapFloors(built ? map.id : null)
   const [version, setVersion] = useState<Version>('player')
   const [grid, setGrid] = useState(true)

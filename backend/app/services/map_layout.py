@@ -33,8 +33,30 @@ def initial_data(cols: int, rows: int, fill: str | None) -> LayoutData:
     return LayoutData(palette=[fill], terrain=[0] * (cols * rows))
 
 
+def frac(game_map: GameMap, cols: int, rows: int, col: float, row: float) -> tuple[float, float]:
+    """Feldkoordinate (auch Bruchteile, z. B. Feldmitte) → Anteil an Kartenbreite/-höhe (0–1).
+
+    Gebaute Karten füllen das ganze Bild (Feld = 1/cols). Liegt das Layout über einer Bildkarte,
+    zählen Raster-Versatz und Feldgröße des Bilds – so passen Nebel und Aufgedecktes zum Bild.
+    """
+    g, w, h = game_map.grid_size_px, game_map.width, game_map.height
+    if game_map.media is not None and g and w and h:
+        return (game_map.grid_offset_x + col * g) / w, (game_map.grid_offset_y + row * g) / h
+    return col / cols, row / rows
+
+
 def _cell_visible(game_map: GameMap, cols: int, rows: int, col: float, row: float) -> bool:
-    return is_visible(game_map, (col + 0.5) / cols, (row + 0.5) / rows)
+    return is_visible(game_map, *frac(game_map, cols, rows, col + 0.5, row + 0.5))
+
+
+def overlay_size(game_map: GameMap) -> tuple[int, int]:
+    """Ganze Felder, die auf das Bild einer Bildkarte passen (Raster der Karte)."""
+    g = game_map.grid_size_px or 0
+    if game_map.media is None or g <= 0:
+        return 0, 0
+    cols = ((game_map.width or 0) - game_map.grid_offset_x) // g
+    rows = ((game_map.height or 0) - game_map.grid_offset_y) // g
+    return max(0, cols), max(0, rows)
 
 
 def _unit_walls(wall: LayoutWall) -> list[tuple[int, int, int, int]]:
