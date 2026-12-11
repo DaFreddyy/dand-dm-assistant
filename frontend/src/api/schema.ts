@@ -61,6 +61,26 @@ export interface paths {
         patch: operations["update_campaign_api_campaigns__campaign_id__patch"];
         trace?: never;
     };
+    "/api/campaigns/{campaign_id}/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Trash
+         * @description Papierkorb der Kampagne: alle gelöschten Einträge, zuletzt gelöschte zuerst.
+         */
+        get: operations["list_trash_api_campaigns__campaign_id__trash_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{campaign_id}/export": {
         parameters: {
             query?: never;
@@ -7266,6 +7286,27 @@ export interface components {
             /** Session Id */
             session_id?: number | null;
         };
+        /**
+         * TrashEntryOut
+         * @description Gelöschter Eintrag im Papierkorb; `restore_path` holt ihn zurück (POST).
+         */
+        TrashEntryOut: {
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /**
+             * Deleted At
+             * Format: date-time
+             */
+            deleted_at: string;
+            /** Restore Path */
+            restore_path: string;
+        };
         /** UpdateInfo */
         UpdateInfo: {
             /** Current */
@@ -7496,6 +7537,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_trash_api_campaigns__campaign_id__trash_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashEntryOut"][];
                 };
             };
             /** @description Validation Error */

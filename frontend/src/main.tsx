@@ -25,6 +25,7 @@ import { ScenePage } from '@/pages/adventures/ScenePage'
 import { GraphPage } from '@/pages/GraphPage'
 import { RulesPage } from '@/pages/RulesPage'
 import { BattlePage } from '@/pages/BattlePage'
+import { TrashPage } from '@/pages/TrashPage'
 import { SessionModePage } from '@/pages/SessionModePage'
 import { TagsPage } from '@/pages/TagsPage'
 import { TimelinePage } from '@/pages/TimelinePage'
@@ -79,6 +80,7 @@ const router = createBrowserRouter([
       { path: 'zeitleiste', element: <TimelinePage /> },
       { path: 'spieltisch', element: <SessionModePage /> },
       { path: 'kampf', element: <BattlePage /> },
+      { path: 'papierkorb', element: <TrashPage /> },
       { path: '*', element: <PlaceholderPage /> },
     ],
   },
