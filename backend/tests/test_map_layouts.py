@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 from tests.test_combat import start, table  # noqa: F401 (Fixture)
@@ -405,3 +406,40 @@ def test_player_view_sees_across_floors(client, table):
     # zwei Ebenen weg zählt nicht
     client.patch(f"/api/combatants/{goblins[0]['id']}", json={"level": -1})
     assert shown() == {}
+
+
+def test_overlay_layout_on_image_map(client, campaign):
+    """Layout über einer Bildkarte: leer, so groß wie das Raster; Nebel folgt dem Bildraster."""
+    from tests.test_battlemap import upload_map
+
+    cid = campaign["id"]
+    built = build(client, cid)
+    assert client.post(f"/api/maps/{built['id']}/layout").status_code == 409
+    no_grid = upload_map(client, cid, grid=None)
+    assert client.post(f"/api/maps/{no_grid['id']}/layout").status_code == 422
+
+    m = upload_map(client, cid, grid=50)
+    client.patch(f"/api/maps/{m['id']}", json={"grid_offset_x": 20})
+    w, h = m["width"], m["height"]
+    r = client.post(f"/api/maps/{m['id']}/layout")
+    assert r.status_code == 201, r.text
+    lay = r.json()
+    assert (lay["cols"], lay["rows"]) == ((w - 20) // 50, h // 50)
+    assert set(lay["data"]["terrain"]) == {-1}
+    out = client.get(f"/api/maps/{m['id']}").json()
+    assert out["has_layout"] is True and out["media_id"] == m["media_id"]
+    assert (out["width"], out["height"]) == (w, h)  # Bildgröße bleibt maßgeblich
+    # Raster liegt jetzt fest
+    client.patch(f"/api/maps/{m['id']}", json={"grid_size_px": 60, "grid_offset_x": 0})
+    out = client.get(f"/api/maps/{m['id']}").json()
+    assert (out["grid_size_px"], out["grid_offset_x"]) == (50, 20)
+    assert client.post(f"/api/maps/{m['id']}/layout").status_code == 409
+
+    # Felder aufdecken: Rechteck in Bildkoordinaten (Versatz + Feldgröße)
+    cols, rows = lay["cols"], lay["rows"]
+    rev = client.post(
+        f"/api/maps/{m['id']}/reveals/cells", json={"cols": cols, "rows": rows, "cells": [[0, 0]]}
+    ).json()
+    assert len(rev) == 1
+    assert rev[0]["x1"] == pytest.approx(20 / w) and rev[0]["x2"] == pytest.approx(70 / w)
+    assert rev[0]["y1"] == 0 and rev[0]["y2"] == pytest.approx(50 / h)

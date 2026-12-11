@@ -125,8 +125,8 @@ export function MapViewer({
   )
   const gridUrl = useMemo(
     () =>
-      map.show_grid && map.grid_size_px && !map.has_layout ? gridOverlay(w, h, map.grid_size_px, map.grid_offset_x ?? 0, map.grid_offset_y ?? 0) : '',
-    [map.show_grid, map.grid_size_px, map.grid_offset_x, map.grid_offset_y, map.has_layout, w, h],
+      map.show_grid && map.grid_size_px && (!map.has_layout || map.media_id) ? gridOverlay(w, h, map.grid_size_px, map.grid_offset_x ?? 0, map.grid_offset_y ?? 0) : '',
+    [map.show_grid, map.grid_size_px, map.grid_offset_x, map.grid_offset_y, map.has_layout, map.media_id, w, h],
   )
 
   return (
@@ -143,7 +143,14 @@ export function MapViewer({
     >
       <FitOnLoad bounds={bounds} />
       {map.media_id ? (
-        <ImageOverlay url={mediaUrl(map.media_id, 'original')} bounds={bounds} />
+        <>
+          <ImageOverlay url={mediaUrl(map.media_id, 'original')} bounds={bounds} />
+          {layout && (
+            <SVGOverlay bounds={bounds} attributes={{ viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none' }}>
+              <LayoutLayer layout={layout} cell={map.grid_size_px ?? 70} offsetX={map.grid_offset_x ?? 0} offsetY={map.grid_offset_y ?? 0} dm />
+            </SVGOverlay>
+          )}
+        </>
       ) : (
         layout && (
           <SVGOverlay bounds={bounds} attributes={{ viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none' }}>

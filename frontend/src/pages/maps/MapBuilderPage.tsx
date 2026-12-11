@@ -29,7 +29,7 @@ import {
 } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { api, unwrap } from '@/api/client'
+import { api, mediaUrl, unwrap } from '@/api/client'
 import { type Layout, type LayoutIO, useCreateStamp, useDeleteStamp, useDuplicateMap, useMapFloors, useMapLayout, useMapStamps, useRestoreStamp } from '@/api/mapkit'
 import { type GameMap, useMap, useUpdateMap } from '@/api/world'
 import { MapImageDialog } from '@/components/mapkit/MapImageDialog'
@@ -101,7 +101,8 @@ export function MapBuilderPage() {
   const { data: map, isError } = useMap(id)
   const { data: layout, isError: layoutError } = useMapLayout(id, !!map?.has_layout)
   if (isError) return <div className="p-8 text-muted">Karte nicht gefunden.</div>
-  if (map && !map.has_layout) return <div className="p-8 text-muted">Diese Karte ist ein hochgeladenes Bild und kann nicht im Kartenbau bearbeitet werden.</div>
+  if (map && !map.has_layout)
+    return <div className="p-8 text-muted">Diese Karte ist ein hochgeladenes Bild. Um Wände und Gegenstände darüberzulegen, öffne die Karte und wähle „Layout anlegen und Kartenbau öffnen“.</div>
   if (layoutError) return <div className="p-8 text-muted">Karte konnte nicht geladen werden.</div>
   if (!map || !layout) return null
   return <Builder key={map.id} map={map} initial={layout} />
@@ -338,6 +339,7 @@ function Builder({ map, initial }: { map: GameMap; initial: LayoutIO }) {
             onRegion={setRegion}
             stamp={stamp?.layout ?? null}
             underlay={underlayOn && underlay ? underlay : null}
+            backdrop={backdropOf(map, CELL)}
           />
           <div className="pointer-events-none absolute bottom-2 left-1/2 max-w-[70%] -translate-x-1/2 rounded bg-black/70 px-3 py-1 text-center text-xs text-white" data-testid="tool-hint">
             <b>{activeTool.label}</b> · {activeTool.hint}
@@ -826,4 +828,11 @@ function LazyGroup({ label, children }: { label: string; children: () => ReactNo
       {open && children()}
     </details>
   )
+}
+
+/** Bildkarte mit Layout: das Bild so skalieren und verschieben, dass sein Raster auf den Feldern liegt */
+function backdropOf(map: GameMap, cell: number) {
+  if (!map.media_id || !map.grid_size_px || !map.width || !map.height) return null
+  const k = cell / map.grid_size_px
+  return { href: mediaUrl(map.media_id, 'original'), x: -(map.grid_offset_x ?? 0) * k, y: -(map.grid_offset_y ?? 0) * k, width: map.width * k, height: map.height * k }
 }

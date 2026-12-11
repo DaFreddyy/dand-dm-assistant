@@ -112,10 +112,18 @@ export function visibleCells(layout: Layout, viewers: Viewer[], range = Infinity
   return seen
 }
 
+/** Raster einer Bildkarte mit Layout (Feldgröße und Versatz in Bildpixeln, Bildgröße) */
+export type ImageFrame = { size: number; offsetX: number; offsetY: number; width: number; height: number }
+
+/** Feldkoordinate → Anteil an der Karte (0–1); wie `map_layout.frac` im Backend */
+export function cellFrac(cols: number, rows: number, c: number, r: number, frame?: ImageFrame | null): { x: number; y: number } {
+  if (frame) return { x: (frame.offsetX + c * frame.size) / frame.width, y: (frame.offsetY + r * frame.size) / frame.height }
+  return { x: c / cols, y: r / rows }
+}
+
 /** Ist ein Feld schon aufgedeckt (aufgedeckte Rechtecke der Karte, normiert 0–1)? */
-export function cellRevealed(reveals: { x1: number; y1: number; x2: number; y2: number }[], cols: number, rows: number, c: number, r: number): boolean {
-  const x = (c + 0.5) / cols
-  const y = (r + 0.5) / rows
+export function cellRevealed(reveals: { x1: number; y1: number; x2: number; y2: number }[], cols: number, rows: number, c: number, r: number, frame?: ImageFrame | null): boolean {
+  const { x, y } = cellFrac(cols, rows, c + 0.5, r + 0.5, frame)
   return reveals.some((v) => v.x1 <= x && x <= v.x2 && v.y1 <= y && y <= v.y2)
 }
 

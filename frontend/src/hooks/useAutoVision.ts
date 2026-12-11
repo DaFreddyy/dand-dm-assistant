@@ -5,7 +5,7 @@ import { type GameMap, useMapEditing } from '@/api/world'
 import { squares } from '@/lib/battle'
 import { useCombatEntities } from '@/components/combat/useCombatEntities'
 import { speciesDarkvision } from '@/lib/mapkit/darkvision'
-import { cellRevealed, lightLevels, lightSources, visibleCells } from '@/lib/mapkit/vision'
+import { cellRevealed, type ImageFrame, lightLevels, lightSources, visibleCells } from '@/lib/mapkit/vision'
 
 /**
  * Sichtlinien (Kartenbau Phase D): Ist „Sicht der SC“ an, deckt die App auf gebauten Karten mit
@@ -52,7 +52,7 @@ export function useAutoVision(map: GameMap | undefined, layout: Layout | undefin
       for (const i of seen) {
         const c = i % layout!.cols
         const r = Math.floor(i / layout!.cols)
-        if (!cellRevealed(map!.reveals ?? [], layout!.cols, layout!.rows, c, r)) cells.push([c, r])
+        if (!cellRevealed(map!.reveals ?? [], layout!.cols, layout!.rows, c, r, imageFrame(map!))) cells.push([c, r])
       }
       if (!cells.length) return
       pending.current = true
@@ -60,4 +60,10 @@ export function useAutoVision(map: GameMap | undefined, layout: Layout | undefin
     }, 250)
     return () => window.clearTimeout(timer)
   }, [active, layout, viewerKey, revealCount]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** Bildkarte mit Layout: Raster des Bilds (sonst füllt das Layout die ganze Karte) */
+export function imageFrame(map: GameMap): ImageFrame | null {
+  if (!map.media_id || !map.grid_size_px || !map.width || !map.height) return null
+  return { size: map.grid_size_px, offsetX: map.grid_offset_x ?? 0, offsetY: map.grid_offset_y ?? 0, width: map.width, height: map.height }
 }

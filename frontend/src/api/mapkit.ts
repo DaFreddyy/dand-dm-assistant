@@ -43,6 +43,16 @@ export function useCreateBuiltMap(cid: number) {
   })
 }
 
+/** Layout (Wände, Türen, Gegenstände) über eine Bildkarte legen – danach liegt ihr Raster fest */
+export function useCreateOverlay() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (mapId: number) => unwrap(await api.POST('/api/maps/{map_id}/layout', { params: { path: { map_id: mapId } } })),
+    onSuccess: (_, mapId) =>
+      Promise.all([qc.invalidateQueries({ queryKey: ['maps'] }), qc.invalidateQueries({ queryKey: ['map', mapId] }), qc.invalidateQueries({ queryKey: ['map-layout', mapId] })]),
+  })
+}
+
 export function useDuplicateMap() {
   const qc = useQueryClient()
   return useMutation({

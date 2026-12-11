@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addObject, addRoom, emptyLayout, paintCells, setDoor, unitKey } from './edit'
-import { cellRevealed, lightLevels, lightSources, visibleCells } from './vision'
+import { cellFrac, cellRevealed, lightLevels, lightSources, visibleCells } from './vision'
 
 const idx = (cols: number, c: number, r: number) => r * cols + c
 
@@ -128,5 +128,23 @@ describe('Licht und Dunkelsicht', () => {
     const dwarf = visibleCells(l, [{ col: 0, row: 1, size: 1, darkvision: 24 }], Infinity, dark)
     expect(dwarf.has(idx(30, 24, 1))).toBe(true)
     expect(dwarf.has(idx(30, 25, 1))).toBe(false)
+  })
+})
+
+describe('Layout über einer Bildkarte', () => {
+  // Bild 420×200 px, Feld 50 px, Raster 20 px nach rechts versetzt → 8×4 Felder
+  const frame = { size: 50, offsetX: 20, offsetY: 0, width: 420, height: 200 }
+
+  it('Felder liegen im Bildraster, nicht über das ganze Bild verteilt', () => {
+    expect(cellFrac(8, 4, 0, 0, frame)).toEqual({ x: 20 / 420, y: 0 })
+    expect(cellFrac(8, 4, 8, 4, frame)).toEqual({ x: 420 / 420, y: 1 })
+    expect(cellFrac(8, 4, 4, 2)).toEqual({ x: 0.5, y: 0.5 })
+  })
+
+  it('Aufgedecktes prüft die Feldmitte im Bild', () => {
+    const left = [{ x1: 0, y1: 0, x2: 0.2, y2: 1 }] // 0–84 px
+    expect(cellRevealed(left, 8, 4, 0, 0, frame)).toBe(true) // Mitte bei 45 px
+    expect(cellRevealed(left, 8, 4, 1, 0, frame)).toBe(false) // Mitte bei 95 px
+    expect(cellRevealed(left, 8, 4, 1, 0)).toBe(true) // ohne Bildraster: 1,5/8 der Breite
   })
 })
