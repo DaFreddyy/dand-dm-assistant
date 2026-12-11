@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.66.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.66.1 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -66,6 +66,8 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 | **Tags** | Schlagwörter für alles | vergeben im Kontextpanel |
 
 **NPCs an Orten (0.54.0):** Am Ort unter „Hier anzutreffen“ trägst du ein, wen man dort trifft – über das Suchfeld (Kampagne, Vorlagen, Bibliothek, Regelwerk; fehlende NPCs legt die App an). Je Eintrag: Rolle („Torwache“, „Ladenbesitzerin“), Zeit („tagsüber“, „nachts“), Anzahl, **„Was die Spieler sehen“** und **„Dialog-Optionen hier“** (nur für dich). Ein Gegnertyp wie „Stadtwache“ kann an vielen Orten stehen. Auf der NPC-Seite steht oben „Anzutreffen: …“ mit allen Orten. Am Spieltisch erscheinen die Einträge bei jeder Szene an diesem Ort (siehe §6).
+
+**Wo ein NPC zu finden ist (0.66.1):** Statt drei Feldern („Ansässig in“, „Hält sich gerade auf in“, „Anzutreffen“) gibt es auf der NPC-Seite einen Block **„Wo zu finden“**. Er enthält die Orte mit Rolle und Tageszeit (wie „Hier anzutreffen“ am Ort) und darunter **„Gerade (vorübergehend) in“**, z. B. gefangen oder auf Reisen. Dort erscheint der NPC als „gerade hier“: am Ort, am Spieltisch und in der Szene. Der bisherige Wohnort wurde beim Update automatisch ein Eintrag **„wohnt hier“**; gab es für Ort und NPC schon einen Eintrag, blieb der unverändert. Die Liste „Ansässig“ am Ort entfällt, alle stehen jetzt unter „Hier anzutreffen“.
 
 **Hervorhebungen in Texten:** `**fett**`, `_kursiv_` und Zeilen mit `- ` (Liste) werden in der Anzeige formatiert, z. B. in Dialogen: `**Begrüßung**` und darunter `- „Ihr seid nicht von hier.“`. Spieler sehen die Texte ohne Sternchen.
 
@@ -204,7 +206,7 @@ Seitenleiste → **Spieltisch**. Alles für den laufenden Abend auf einer Seite:
 - **Sitzung** oben wählen. Die anwesenden SC stehen mit RK, passiver Wahrnehmung, Initiative und TP darunter. TP ändern: Zahl tippen, **Enter = Schaden**, **Umschalt+Enter = Heilung**.
 - **Aktive Szene** wählen → Vorlesetext, Beteiligte, Taktik und Stat-Blöcke sind da. „Vorlesetext zeigen“ / „Porträt zeigen“ schickt es an die Spieler.
 - **Aktueller Ort (0.57.0):** Unter der Szene wählst du, wo die Gruppe gerade ist – auch ganz ohne Szene, wenn sie spontan in einen Laden geht. Angezeigt werden Vorlesetext (mit „Vorlesetext zeigen“), „Auf den zweiten Blick“, die Geheimnisse mit Fertigkeit und SG zum Abhaken, DM-Notizen, wer hier anzutreffen ist und die Karten des Orts (öffnen oder den Spielern zeigen). Mit „Hinein:“ gehst du in Räume darunter, mit den Brotkrümeln oder „nach oben“ zurück (z. B. auf die Straße). Wählst du eine Szene, springt der Ort auf ihren Ort. Der Ort bleibt je Kampagne gespeichert, auch nach dem Neuladen.
-- **NPCs an Orten von der NPC-Seite (0.60.0):** Auf der NPC-Seite oben „Anzutreffen:“ – „+ Ort“ ordnet den NPC einem Ort zu (Ort, Rolle – vorbelegt mit dem Titel –, wann), das × entfernt ihn dort wieder. Beschreibung für die Spieler und Dialog-Optionen für diesen Ort pflegst du am Ort.
+- **NPCs an Orten von der NPC-Seite (0.60.0):** Auf der NPC-Seite (Bearbeiten) unter „Wo zu finden:“ – „+ Ort“ ordnet den NPC einem Ort zu (Ort, Rolle – vorbelegt mit dem Titel –, wann), das × entfernt ihn dort wieder. Beschreibung für die Spieler und Dialog-Optionen für diesen Ort pflegst du am Ort.
 - **Tageszeit (0.58.0):** Über dem aktuellen Ort wählst du „Alle · Morgen · Tag · Abend · Nacht“. „Hier anzutreffen“ (bei der Szene und beim Ort) zeigt dann nur, wer zu dieser Zeit da ist – die App liest das Feld „wann“: „tagsüber“, „mittags“, „Öffnungszeiten“ = Tag; „abends“, „Schankzeit“ = Abend; „nachts“, „Nachtwache“ = Nacht; „morgens“, „früh“ = Morgen; „morgens bis abends“ oder „abends – morgens“ zählt alles dazwischen. „immer“ oder leer = immer da; Unbekanntes („bei Vollmond“) wird sicherheitshalber immer gezeigt. Wer gerade nicht da ist, steht zugeklappt unter „+N zu anderen Zeiten“. Am Ort schlägt das Feld „wann“ passende Werte vor.
 - **Hier anzutreffen:** Unter der Szene stehen alle NPCs, die am Ort der Szene anzutreffen sind – auch aus den Räumen darunter und aus dem Gebäude, in dem ein Raum liegt. Aufklappen zeigt „Was die Spieler sehen“, die Dialoge für diesen Ort und die allgemeinen Dialoge des NPCs. **„Den Spielern zeigen“** schickt Porträt, öffentlichen Namen und die Beschreibung für die Spieler in die Spieleransicht.
 - **Offene Fäden** und **Begegnungen dieser Sitzung** im Blick; neue Begegnung mit **Alt+I**.

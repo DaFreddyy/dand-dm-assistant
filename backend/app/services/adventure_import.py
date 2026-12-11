@@ -36,6 +36,7 @@ from app.models.characters import NPCAction
 from app.models.world import BUILT_CELL_PX, LocationNPC, LocationSecret, MapLayout
 from app.schemas import LayoutIO
 from app.services import map_layout
+from app.services.npc_places import ensure_home_presence
 
 # Verweise in Texten: [[typ:schlüssel|Anzeige]] – Schlüssel aus der Datei werden zu IDs
 LINK_RE = re.compile(r"\[\[([a-z_]+):([^\]|]+)(\|[^\]]*)?\]\]")
@@ -247,6 +248,12 @@ class _Importer:
                 )
                 obj.npcs.append(entry)
                 self.presences.append((entry, obj))
+                self._count("location_npcs")
+
+        # früherer Wohnort → Eintrag „wohnt hier“ (wenn die Datei ihn nicht schon unter npcs hat)
+        self.s.flush()
+        for npc in self.keys["npc"].values():
+            if ensure_home_presence(self.s, npc):
                 self._count("location_npcs")
 
         for m in d.maps:

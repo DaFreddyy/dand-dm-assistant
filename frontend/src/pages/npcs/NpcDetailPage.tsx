@@ -178,14 +178,6 @@ function NpcEditor({ npc }: { npc: NPC }) {
             ))}
           </select>
         </div>
-        <div>
-          <Label htmlFor="npc-home">Ansässig in</Label>
-          <LocationSelect id="npc-home" value={draft.home_location_id} onChange={(v) => set('home_location_id', v)} />
-        </div>
-        <div>
-          <Label htmlFor="npc-current">Hält sich gerade auf in</Label>
-          <LocationSelect id="npc-current" value={draft.current_location_id} onChange={(v) => set('current_location_id', v)} emptyLabel="– unbekannt –" />
-        </div>
         <div className="flex items-end pb-2">
           <Toggle
             label="Gegnertyp"
@@ -194,7 +186,18 @@ function NpcEditor({ npc }: { npc: NPC }) {
             onChange={(v) => set('is_generic', v)}
           />
         </div>
+      </section>
+      <section className="rounded-lg border border-border p-3" aria-label="Wo zu finden">
         <NpcPresenceEditor npc={npc} locations={locations} />
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <label htmlFor="npc-current" className="text-muted">
+            Gerade (vorübergehend) in
+          </label>
+          <div className="w-64">
+            <LocationSelect id="npc-current" value={draft.current_location_id} onChange={(v) => set('current_location_id', v)} emptyLabel="– nirgends Besonderes –" />
+          </div>
+          <span className="text-xs text-muted">z. B. gefangen, auf Reisen – erscheint dort als „gerade hier“</span>
+        </div>
       </section>
 
       <SectionTabs<Section>
@@ -315,7 +318,6 @@ const FIELD_SECTION: Record<string, Section> = {
  */
 function NpcRead({ npc, locations, onEdit, onEncounters }: { npc: NPC; locations: Location[]; onEdit: (field: string) => void; onEncounters: () => void }) {
   const places = locations.flatMap((l) => (l.npcs ?? []).filter((e) => e.npc_id === npc.id).map((e) => ({ l, e })))
-  const home = locations.find((l) => l.id === npc.home_location_id)
   const now = locations.find((l) => l.id === npc.current_location_id)
   const hasStats = !!(npc.hp_max || npc.ac || npc.template_id)
   const known = npc.known_to_players
@@ -324,19 +326,14 @@ function NpcRead({ npc, locations, onEdit, onEncounters }: { npc: NPC; locations
     <div className="space-y-4" data-testid="npc-read">
       <ReadFacts
         items={[
-          home && (
-            <>
-              wohnt in <Link className="text-fg hover:text-accent" to={`/orte/${home.id}`}>{home.name}</Link>
-            </>
-          ),
-          now && now.id !== home?.id && (
+          now && (
             <>
               gerade in <Link className="text-fg hover:text-accent" to={`/orte/${now.id}`}>{now.name}</Link>
             </>
           ),
           ...places.map(({ l, e }) => (
             <>
-              anzutreffen: <Link className="text-fg hover:text-accent" to={`/orte/${l.id}`}>{l.name}</Link>
+              zu finden: <Link className="text-fg hover:text-accent" to={`/orte/${l.id}`}>{l.name}</Link>
               {presenceLabel(e) && ` (${presenceLabel(e)})`}
             </>
           )),

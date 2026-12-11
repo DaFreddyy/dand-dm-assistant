@@ -104,3 +104,20 @@ export function presentAt(entry: LocationNpc, time: TimeOfDay | 'all'): boolean 
   const t = timesOf(entry.when)
   return t === 'always' || t === 'unknown' || t.has(time)
 }
+
+/**
+ * NPCs, die sich gerade (vorübergehend) an diesem Ort aufhalten („Gerade in“ auf der NPC-Seite),
+ * zusätzlich zu den Einträgen „Hier anzutreffen“ – als Eintrag „gerade hier“.
+ */
+export function withVisitors(
+  presence: Presence[],
+  npcs: { id: number; current_location_id?: number | null }[],
+  location: { id: number; name: string } | null | undefined,
+): Presence[] {
+  if (!location) return presence
+  const listed = new Set(presence.map((p) => p.entry.npc_id))
+  const visitors = npcs
+    .filter((n) => n.current_location_id === location.id && !listed.has(n.id))
+    .map((n) => ({ entry: { npc_id: n.id, role: 'gerade hier', count: 1, when: null, player_description: null, dialogue: null }, location }))
+  return [...presence, ...visitors]
+}

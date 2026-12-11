@@ -96,3 +96,30 @@ def test_portrait_with_location_description(client, campaign):
     state = client.get("/api/player/state").json()
     assert state["portrait"]["description"] == "Hinter der Theke zählt sie Münzen."
     assert "GEHEIM" not in json.dumps(state)
+
+
+def test_home_location_becomes_presence_entry(client, campaign):
+    """Wohnort setzen (API, ältere Dateien) → Eintrag „wohnt hier“, ohne Doppelte."""
+    cid = campaign["id"]
+    tav = client.post(f"/api/campaigns/{cid}/locations", json={"name": "Taverne"}).json()
+    markt = client.post(f"/api/campaigns/{cid}/locations", json={"name": "Markt"}).json()
+    greta = client.post(
+        f"/api/campaigns/{cid}/npcs", json={"name": "Greta", "home_location_id": tav["id"]}
+    ).json()
+
+    def entries(loc):
+        return [
+            (e["npc_id"], e["role"])
+            for e in client.get(f"/api/locations/{loc['id']}").json()["npcs"]
+        ]
+
+    assert entries(tav) == [(greta["id"], "wohnt hier")]
+    client.patch(f"/api/npcs/{greta['id']}", json={"home_location_id": tav["id"], "voice": "rau"})
+    assert entries(tav) == [(greta["id"], "wohnt hier")]  # kein zweiter Eintrag
+    # schon als Händlerin am Markt eingetragen → bleibt so
+    client.patch(
+        f"/api/locations/{markt['id']}",
+        json={"npcs": [{"npc_id": greta["id"], "role": "Händlerin"}]},
+    )
+    client.patch(f"/api/npcs/{greta['id']}", json={"home_location_id": markt["id"]})
+    assert entries(markt) == [(greta["id"], "Händlerin")]

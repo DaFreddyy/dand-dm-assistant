@@ -7,7 +7,7 @@ import { PresentButton } from '@/components/PresentButton'
 import { RichTextView } from '@/components/RichText'
 import { Button } from '@/components/ui'
 import { SKILLS } from '@/lib/dnd'
-import { presenceAround, type TimeOfDay, TIMES } from '@/lib/locationNpcs'
+import { presenceAround, type TimeOfDay, TIMES, withVisitors } from '@/lib/locationNpcs'
 import { cn } from '@/lib/utils'
 import { useToasts } from '@/stores/toast'
 
@@ -186,7 +186,7 @@ function LocationDetails({
           <RichTextView value={location.dm_notes} />
         </details>
       )}
-      <PresenceList presence={presenceAround(locations, location.id)} npcs={npcs} showLocation hereId={location.id} time={time} />
+      <PresenceList presence={withVisitors(presenceAround(locations, location.id), npcs, location)} npcs={npcs} showLocation hereId={location.id} time={time} />
       {children.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5" aria-label="Räume und Orte darin">
           <span className="text-xs text-muted">Hinein:</span>

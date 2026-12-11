@@ -21,7 +21,7 @@ import { EntityHeader } from '@/components/EntityHeader'
 import { LocationNpcsEditor, PresenceList } from '@/components/LocationNpcs'
 import { ReadBlock, ReadEmptyHint, ReadModeButton } from '@/components/ReadView'
 import { useReadMode } from '@/hooks/useReadMode'
-import { presenceAround } from '@/lib/locationNpcs'
+import { presenceAround, withVisitors } from '@/lib/locationNpcs'
 import { PresentButton } from '@/components/PresentButton'
 import { Toggle } from '@/components/fields'
 import { LocationSelect } from '@/components/LocationSelect'
@@ -150,8 +150,7 @@ function LocationEditor({ location }: { location: Location }) {
 
   const path = locationPath(all, location.id).slice(0, -1)
   const children = all.filter((l) => l.parent_id === location.id)
-  const residents = npcs.filter((n) => n.home_location_id === location.id)
-  const present = npcs.filter((n) => n.current_location_id === location.id && n.home_location_id !== location.id)
+  const present = npcs.filter((n) => n.current_location_id === location.id)
 
   async function addChild() {
     const child = await create.mutateAsync({
@@ -283,8 +282,7 @@ function LocationEditor({ location }: { location: Location }) {
             )}
           </section>
 
-          <NpcList title="Ansässig" npcs={residents} />
-          <NpcList title="Gerade hier" npcs={present} />
+          {present.length > 0 && <NpcList title="Gerade hier (vorübergehend)" npcs={present} />}
 
           <section>
             <div className="mb-1.5 flex items-center justify-between">
@@ -319,7 +317,7 @@ function NpcList({ title, npcs }: { title: string; npcs: { id: number; name: str
     <section>
       <Label>{title}</Label>
       {npcs.length === 0 ? (
-        <p className="text-xs text-muted">Niemand – Aufenthaltsorte stellst du auf der NPC-Seite ein.</p>
+        <p className="text-xs text-muted">Niemand.</p>
       ) : (
         <ul className="space-y-0.5">
           {npcs.map((n) => (
@@ -418,7 +416,7 @@ function LocationRead({
   onSecrets: (s: LocationSecret[]) => void
 }) {
   const secrets = location.secrets ?? []
-  const presence = presenceAround(all, location.id)
+  const presence = withVisitors(presenceAround(all, location.id), npcs, location)
   const empty = locationIsEmpty(location)
   return (
     <div className="space-y-3" data-testid="location-read">
