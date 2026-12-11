@@ -24,6 +24,13 @@ export function RulePins({ sceneId }: { sceneId: number | null }) {
   const ids = [...new Set([...fromScene, ...pins])]
   const sceneSet = new Set(fromScene)
 
+  // nichts angeheftet: eine Zeile statt eines leeren Kastens
+  if (ids.length === 0)
+    return (
+      <p className="flex items-center gap-2 text-xs text-muted" title="Verweise in der Szene („#“ im Text) erscheinen hier automatisch; weitere Regeln in der Regelsuche anheften">
+        <Pin className="size-3.5" /> Keine Regeln angeheftet · <Kbd>Alt+R</Kbd> sucht
+      </p>
+    )
   return (
     <section className="space-y-2">
       <h2 className="flex items-center gap-2 text-sm font-semibold">
@@ -32,11 +39,6 @@ export function RulePins({ sceneId }: { sceneId: number | null }) {
           <Kbd>Alt+R</Kbd> suchen, <Kbd>Enter</Kbd> heftet an
         </span>
       </h2>
-      {ids.length === 0 && (
-        <p className="text-xs text-muted">
-          Verweise in der Szene („#“ im Text) erscheinen hier automatisch. Weitere Regeln in der Regelsuche anheften.
-        </p>
-      )}
       <ul className="space-y-1.5">
         {ids.map((id) => {
           const rule = books[lang].rules.get(id) ?? books[otherLang(lang)].rules.get(id)

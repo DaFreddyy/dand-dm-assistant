@@ -1,6 +1,6 @@
 [project]
 name = "dm-assistant"
-version = "0.66.1"
+version = "0.67.0"
 description = "Lokaler DM-Assistent (5E-kompatibel) – Backend"
 requires-python = ">=3.12"
 dependencies = [

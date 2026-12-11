@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.66.1 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.67.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -203,6 +203,13 @@ Woher Werte kommen:
 
 Seitenleiste → **Spieltisch**. Alles für den laufenden Abend auf einer Seite:
 
+- **Aufgeräumt (0.67.0):**
+  - Oben stehen nur noch drei Hauptknöpfe: **Kampf** (Alt+K), **Begegnung** (Alt+I) und **Zeigen ▾** mit Quests zeigen, Schwarzbild (Alt+B) und Spielerfenster öffnen.
+  - Unter **Mehr ▾** findest du: Kurze Rast, Lange Rast (zweiter Klick bestätigt), Neue Sitzung und Sitzung abschließen.
+  - **Szene** und **Ort** stehen groß darunter.
+  - Am Ende der Szene stehen Knöpfe **„→ nächste Szene“**: die Verzweigungen der Szene (mit Bedingung) oder sonst die nächste geplante Szene des Abenteuers. Ein Klick markiert die aktuelle Szene als gespielt und macht die nächste aktiv.
+  - Leere Kästen verschwinden: Regeln stehen als eine Zeile da, solange nichts angeheftet ist, und „Offene Fäden“ erscheinen nur, wenn es welche gibt. „Begegnungen dieser Sitzung“ ist zum Aufklappen.
+
 - **Sitzung** oben wählen. Die anwesenden SC stehen mit RK, passiver Wahrnehmung, Initiative und TP darunter. TP ändern: Zahl tippen, **Enter = Schaden**, **Umschalt+Enter = Heilung**.
 - **Aktive Szene** wählen → Vorlesetext, Beteiligte, Taktik und Stat-Blöcke sind da. „Vorlesetext zeigen“ / „Porträt zeigen“ schickt es an die Spieler.
 - **Aktueller Ort (0.57.0):** Unter der Szene wählst du, wo die Gruppe gerade ist – auch ganz ohne Szene, wenn sie spontan in einen Laden geht. Angezeigt werden Vorlesetext (mit „Vorlesetext zeigen“), „Auf den zweiten Blick“, die Geheimnisse mit Fertigkeit und SG zum Abhaken, DM-Notizen, wer hier anzutreffen ist und die Karten des Orts (öffnen oder den Spielern zeigen). Mit „Hinein:“ gehst du in Räume darunter, mit den Brotkrümeln oder „nach oben“ zurück (z. B. auf die Straße). Wählst du eine Szene, springt der Ort auf ihren Ort. Der Ort bleibt je Kampagne gespeichert, auch nach dem Neuladen.
@@ -211,7 +218,7 @@ Seitenleiste → **Spieltisch**. Alles für den laufenden Abend auf einer Seite:
 - **Hier anzutreffen:** Unter der Szene stehen alle NPCs, die am Ort der Szene anzutreffen sind – auch aus den Räumen darunter und aus dem Gebäude, in dem ein Raum liegt. Aufklappen zeigt „Was die Spieler sehen“, die Dialoge für diesen Ort und die allgemeinen Dialoge des NPCs. **„Den Spielern zeigen“** schickt Porträt, öffentlichen Namen und die Beschreibung für die Spieler in die Spieleransicht.
 - **Offene Fäden** und **Begegnungen dieser Sitzung** im Blick; neue Begegnung mit **Alt+I**.
 - **Schnellnotiz:** kurz tippen, landet mit Uhrzeit in der Sitzung.
-- **Rast:** „Kurze Rast“ setzt Paktmagie und Ressourcen „kurze Rast“ der Anwesenden zurück (Trefferwürfel hakst du am Bogen ab); „Lange Rast“ füllt TP, Zauberplätze, Ressourcen und Trefferwürfel auf und senkt Erschöpfung um 1.
+- **Rast (unter „Mehr“):** „Kurze Rast“ setzt Paktmagie und Ressourcen „kurze Rast“ der Anwesenden zurück (Trefferwürfel hakst du am Bogen ab); „Lange Rast“ füllt TP, Zauberplätze, Ressourcen und Trefferwürfel auf und senkt Erschöpfung um 1.
 - **Ungeplanter Kampf:** einfach **Alt+K** – der Tracker startet mit den anwesenden SC; Gegner über das Suchfeld dazu (auch ganz ohne Werte als freier Name).
 
 ## 7. Kampf

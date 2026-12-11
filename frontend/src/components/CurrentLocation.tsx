@@ -43,14 +43,14 @@ export function CurrentLocation({
   return (
     <section className="space-y-3 rounded-lg border border-border bg-panel p-4" aria-label="Aktueller Ort">
       <div className="flex items-center gap-2">
-        <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-          <MapPin className="size-4" /> Aktueller Ort
+        <h2 className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
+          <MapPin className="size-3.5" /> Ort
         </h2>
         <select
           aria-label="Aktueller Ort"
           value={locationId ?? ''}
           onChange={(e) => onSelect(e.target.value ? Number(e.target.value) : null)}
-          className="h-8 min-w-0 flex-1 rounded-md border border-border bg-panel px-2 text-sm"
+          className="h-10 min-w-0 flex-1 rounded-md border border-border bg-panel-2 px-2 font-display text-lg font-semibold"
         >
           <option value="">– Ort wählen –</option>
           {options.map((o) => (
@@ -60,7 +60,7 @@ export function CurrentLocation({
           ))}
         </select>
       </div>
-      {onTime && (
+      {onTime && location && (
         <div role="radiogroup" aria-label="Tageszeit" className="flex flex-wrap items-center gap-1 text-xs" title="Filtert „Hier anzutreffen“ nach dem Feld „wann“ (Szene und Ort)">
           <span className="text-muted">Tageszeit:</span>
           {[{ key: 'all' as const, label: 'Alle' }, ...TIMES].map((t) => (
@@ -79,9 +79,7 @@ export function CurrentLocation({
       {location ? (
         <LocationDetails key={location.id} campaignId={campaignId} location={location} locations={locations} npcs={npcs} onSelect={onSelect} time={time} />
       ) : (
-        <p className="text-sm text-muted">
-          {locations.length ? 'Wähle, wo die Gruppe gerade ist – auch ohne Szene. Eine gewählte Szene setzt ihren Ort automatisch.' : 'Noch keine Orte – lege sie unter „Orte“ an.'}
-        </p>
+        !locations.length && <p className="text-xs text-muted">Orte legst du unter „Orte“ an.</p>
       )}
     </section>
   )

@@ -42,11 +42,17 @@ function show(locationId: number | null, onSelect = vi.fn()) {
 }
 
 describe('Aktueller Ort im Sitzungsmodus', () => {
-  it('Tageszeit wählen', () => {
+  it('Tageszeit wählen (erst mit Ort)', () => {
     const onTime = vi.fn()
-    render(
+    const { rerender } = render(
       <MemoryRouter>
         <CurrentLocation campaignId={1} locations={locations} npcs={npcs} locationId={null} onSelect={vi.fn()} time="all" onTime={onTime} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByRole('radio', { name: 'Alle' })).toBeNull()
+    rerender(
+      <MemoryRouter>
+        <CurrentLocation campaignId={1} locations={locations} npcs={npcs} locationId={2} onSelect={vi.fn()} time="all" onTime={onTime} />
       </MemoryRouter>,
     )
     expect(screen.getByRole('radio', { name: 'Alle' })).toHaveAttribute('aria-checked', 'true')
