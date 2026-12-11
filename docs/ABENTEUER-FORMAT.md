@@ -21,6 +21,10 @@ Tipps:
 - Zu lange Dateien teilt man besser in mehrere Abenteuer.
 - Nur eigene Inhalte verwenden – keine Texte aus Büchern abschreiben.
 
+## 1b. Export aus der App
+
+Jedes Abenteuer lässt sich in der App über „Exportieren“ in genau diesem Format speichern (seit 0.71.0). Das eignet sich als Vorlage für neue Dateien und zum Übertragen in andere Kampagnen. Schlüssel werden dabei aus den Namen gebildet (`greta`, `burg-in-den-grenzlanden`, bei Gleichstand `-2`), Werte stehen direkt in der Datei statt über `creature`, und gebaute Karten kommen mit `cols`/`rows`/`data` statt `template`. Bilder sind nicht enthalten.
+
 ## 2. Grundregeln
 
 - **Schlüssel (`key`):** Jeder Eintrag, auf den etwas verweist, hat einen eigenen Schlüssel: Kleinbuchstaben, Ziffern, `-` und `_`, beginnt mit Buchstabe/Ziffer, höchstens 60 Zeichen (z. B. `schwester-ilka`). Je Art eindeutig.

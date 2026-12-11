@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-**Stand: 2026-12-11 · Version 0.70.0 · Auftrag 11.12. 15:46 „mach weiter“: Papierkorb erledigt, Abenteuer-Export läuft.**
+**Stand: 2026-12-11 · Version 0.71.0 · Auftrag 11.12. 15:46 „mach weiter“: Papierkorb und Abenteuer-Export erledigt.**
 
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
@@ -60,13 +60,14 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 | #88 | 0.68.0 | Nutzbarkeit Phase 2: Startseite als Cockpit |
 | #89 | 0.69.0 | Nutzbarkeit Phase 5 + Laptop-Prüfung: Kampfkarte entschlackt, tools/laptop-check.mjs, Seitenleiste als Akkordeon |
 | #90 | 0.70.0 | Papierkorb: gelöschte Einträge der Kampagne ansehen und wiederherstellen |
+| #91 | 0.71.0 | Abenteuer-Export im Import-Format (Rundreise) mit Dialog zum Dazuwählen |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.
 - **Format ändern:** Modell anpassen → `cd backend && uv run python -m app.adventure_format > ../docs/abenteuer-format.schema.json` (Test `test_schema_file_is_current` prüft das) → Blueprint-Tabellen nachziehen → Beispiel ggf. erweitern (wird in `tests/test_adventure_import.py` komplett importiert). Neue Kartenvorlagen müssen in die Tabelle §5 des Blueprints (Frontend-Test vergleicht sie mit `MAP_TEMPLATES`). Abwärtskompatibel bleiben oder `version` erhöhen.
 - Import-Ablauf: Frontend `lib/adventureImport.ts` löst Kartenvorlagen und `creature` (SRD) auf → `POST /api/campaigns/{id}/adventure-import?dry_run=true` (Probelauf: anlegen, zählen, Rollback) → ohne `dry_run` speichern. Dienst `services/adventure_import.py`: eine Transaktion, Verweise über `key`, sonst gleichnamiger Eintrag der Kampagne, `[[typ:schlüssel|…]]` in Texten → IDs, unbekannte Felder als Hinweis.
 - Blueprint und Beispiel sind per `?raw` ins Frontend gebündelt (Download im Dialog); dafür `server.fs.allow: ['..']` in `vite.config.ts`.
-- Offen/Ideen: Export eines Abenteuers in dasselbe Format (Rundreise, zum Teilen), Porträts per Datei, Bildkarten.
+- Export eines Abenteuers in dasselbe Format: erledigt (0.71.0). Offen/Ideen: Porträts und Bildkarten per Datei.
 - `locations[].npcs` (seit 0.54.0) ordnet NSC Orten zu – gleiche Felder wie „Hier anzutreffen“.
 
 **NSC an Orten – Kurzüberblick:** Tabelle `location_npcs` wird als Liste `npcs` am Ort gespeichert (PATCH ersetzt die Liste wie bei den Geheimnissen). Der Sitzungsmodus zeigt bei einer Szene alle Einträge vom Ort, allen Unterorten und darüber liegenden Gebäuden/Dungeons. „Den Spielern zeigen“ = `POST /api/presentation` mit `mode: portrait`, `npc_id` und `text` (ersetzt die öffentliche Beschreibung).
@@ -180,14 +181,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 - (keine – Papierkorb-Ansicht seit 0.70.0)
 
 ### Als Nächstes geplant
-- **Als Nächstes:** mit Fred klären. Vorschläge:
-  1. Erstes eigenes Abenteuer per Datei importieren (mit Claude entworfen) und Lücken im Format sammeln.
-  2. Abenteuer **exportieren** im selben Format (zum Teilen/Sichern einzelner Abenteuer).
-  3. Sicht zwischen Stockwerken auch in der **Spieleransicht** und im automatischen Nebel („Sicht der SC“ deckt die Nachbarebene auf); Licht/Dunkelsicht über die Ebenen.
-  4. **Papierkorb-Ansicht** (bekannte Lücke).
-  5. Kartenbau Phase D Rest: Layout über Bildkarten, eigener Asset-Ordner, Deckung durch Figuren (PNG-Export ist seit 0.59.0 da).
-- Rückmeldung von Fred am Tisch zu Vorlagen, Stockwerken, E2/E3, Abenteuer-Import und NSC an Orten steht noch aus.
-- Weitere kleine Ideen: NSC-Einträge am Ort direkt von der NSC-Seite anlegen; Papierkorb-Ansicht; einzelnes Abenteuer exportieren; Sicht zwischen Stockwerken in der Spieleransicht. (Ort ohne Szene, Tageszeit-Filter und PNG-Export sind erledigt: 0.57.0–0.59.0.)
+- **Als Nächstes:** mit Fred klären. Stand 11.12.: Nutzbarkeits-Plan, Papierkorb und Abenteuer-Export sind erledigt; Freds Abenteuer „Helden der Grenzlande – Die Hand im Schatten“ (Kampagne „Schatten über der Schwertküste“) ist vollständig importiert (geprüft gegen seine Datei).
+- Vorschläge: Rückmeldung vom Spieltisch abwarten; Stockwerke Rest („Sicht der SC“ deckt Nebel durch Galerien auf, Licht/Dunkelsicht über Ebenen); Auswahllisten im hellen Thema; Laptop-Prüfung in die CI (Playwright-Job), falls gewünscht.
 
 ### Ideen für später (nur auf Freds Wunsch)
 - Monster-Bibliothek in der Regelsuche (Alt+R) anzeigen; „Aus Bibliothek aktualisieren“ für schon kopierte Vorlagen.
@@ -263,8 +258,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 211 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 694 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 213 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 695 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 

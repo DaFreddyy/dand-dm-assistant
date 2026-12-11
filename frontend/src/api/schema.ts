@@ -1219,6 +1219,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/adventures/{adventure_id}/export-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Adventure Export Info
+         * @description Was der Export enthält; Handouts und Tabellen zum Dazuwählen.
+         */
+        get: operations["adventure_export_info_api_adventures__adventure_id__export_info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adventures/{adventure_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Adventure File
+         * @description Abenteuer als Datei im Abenteuer-Format (Gegenstück zum Import, ohne Bilder).
+         *     `npcs`, `locations`, `handouts`, `tables`: zusätzliche IDs, kommagetrennt.
+         */
+        get: operations["export_adventure_file_api_adventures__adventure_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/presentation": {
         parameters: {
             query?: never;
@@ -2599,6 +2640,19 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** AdventureExportInfo */
+        AdventureExportInfo: {
+            /** Picks */
+            picks: {
+                [key: string]: components["schemas"]["ExportPick"][];
+            };
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Image Maps */
+            image_maps: string[];
+        };
         /** AdventureFactionIO */
         AdventureFactionIO: {
             /** Faction Id */
@@ -3593,6 +3647,15 @@ export interface components {
             music: components["schemas"]["FolderInfoOut"];
             monsters: components["schemas"]["FolderInfoOut"];
             assets: components["schemas"]["FolderInfoOut"];
+        };
+        /** ExportPick */
+        ExportPick: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Linked */
+            linked: boolean;
         };
         /** FactionCreate */
         FactionCreate: {
@@ -10925,6 +10988,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdventureImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adventure_export_info_api_adventures__adventure_id__export_info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                adventure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdventureExportInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_adventure_file_api_adventures__adventure_id__export_get: {
+        parameters: {
+            query?: {
+                npcs?: string;
+                locations?: string;
+                handouts?: string;
+                tables?: string;
+            };
+            header?: never;
+            path: {
+                adventure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

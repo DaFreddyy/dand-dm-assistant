@@ -1,8 +1,9 @@
 """Phase 4: Abenteuer, Szenen, Quests, Belohnungen und „Sitzung abschließen“."""
 
+import json
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -30,6 +31,7 @@ from app.models import (
 from app.routers.campaigns import get_campaign_or_404
 from app.schemas import (
     AdventureCreate,
+    AdventureExportInfo,
     AdventureOut,
     AdventureStatus,
     AdventureUpdate,
@@ -54,7 +56,7 @@ from app.schemas import (
 from app.schemas import (
     QuestUpdate as QuestPatch,
 )
-from app.services import adventure_import, crud, sheet_rest
+from app.services import adventure_export, adventure_import, crud, sheet_rest
 from app.services.backup import backup_database
 
 router = APIRouter(tags=["adventures"])
@@ -523,3 +525,43 @@ def import_adventure_file(
     except (adventure_import.AdventureImportError, ValidationError) as exc:
         session.rollback()
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+
+
+@router.get("/api/adventures/{adventure_id}/export-info", response_model=AdventureExportInfo)
+def adventure_export_info(
+    adventure_id: int, session: Session = Depends(get_session)
+) -> AdventureExportInfo:
+    """Was der Export enthält; Handouts und Tabellen zum Dazuwählen."""
+    adventure = crud.get_or_404(session, Adventure, adventure_id)
+    return AdventureExportInfo.model_validate(adventure_export.export_info(session, adventure))
+
+
+@router.get("/api/adventures/{adventure_id}/export")
+def export_adventure_file(
+    adventure_id: int,
+    npcs: str = "",
+    locations: str = "",
+    handouts: str = "",
+    tables: str = "",
+    session: Session = Depends(get_session),
+) -> Response:
+    """Abenteuer als Datei im Abenteuer-Format (Gegenstück zum Import, ohne Bilder).
+    `npcs`, `locations`, `handouts`, `tables`: zusätzliche IDs, kommagetrennt."""
+    adventure = crud.get_or_404(session, Adventure, adventure_id)
+
+    def ids(value: str) -> list[int]:
+        return [int(x) for x in value.split(",") if x.strip().isdigit()]
+
+    extra = {
+        "npc": ids(npcs),
+        "location": ids(locations),
+        "handout": ids(handouts),
+        "random_table": ids(tables),
+    }
+    data = adventure_export.export_adventure(session, adventure, extra)
+    name = adventure_export.file_name(adventure)
+    return Response(
+        content=json.dumps(data, ensure_ascii=False, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )

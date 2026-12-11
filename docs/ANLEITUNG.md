@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.70.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.71.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -202,6 +202,11 @@ Woher Werte kommen:
 - **Musik verknüpfen:** Unter „Stimmungsmusik“ eine Stimmung wählen – sie startet, wenn die Szene am Spieltisch aktiv wird.
 
 **Abenteuer importieren (0.53.0):** In der Abenteuerliste „Importieren“ → „Datei wählen…“. Eine JSON-Datei im Abenteuer-Format legt in der aktiven Kampagne ein ganzes Abenteuer an: Fraktionen, Orte und Räume mit Vorlesetexten und Geheimnissen, NPCs mit Dialogen und Werten (auch aus Kreaturen des Regelwerks), Karten aus den Kartenvorlagen samt Stockwerken, Szenen mit Gegnern (auch einzeln eingestellt), Verzweigungen und Belohnungen, Quests, Handouts und Zufallstabellen. Zuerst zeigt ein Probelauf, was entsteht, und listet Hinweise (z. B. unbekannte Felder oder Verweise, die es nicht gibt); erst „Importieren“ speichert – alles oder nichts. „Format-Blueprint“ und „Beispiel-Abenteuer“ laden die Beschreibung (`docs/ABENTEUER-FORMAT.md`) und ein Beispiel herunter – beides kannst du Claude geben, um ein Abenteuer in genau diesem Format entwerfen zu lassen (Vorlage für die Anfrage im Blueprint, §1). Verweise auf Einträge, die es in der Kampagne schon gibt, gehen über den Namen.
+
+**Abenteuer exportieren (0.71.0):** Im Abenteuer oben **„Exportieren“** erzeugt eine JSON-Datei im selben Format, zum Sichern, Teilen oder für eine andere Kampagne. Dort importierst du sie in der Abenteuerliste mit „Importieren“.
+- **Was mitkommt:** Szenen und Quests des Abenteuers, ihre Orte samt Gebäuden und Räumen darin, wer dort anzutreffen ist, Beteiligte und Gegner mit Werten (auch aus Vorlagen), Fraktionen samt Mitgliedern, gebaute Karten mit Stockwerken und alles, worauf Texte verweisen.
+- **Zum Dazuwählen:** Einträge ohne jeden Bezug, z. B. ein Handout, auf das kein Text verweist, hakst du im Dialog unter „Zusätzlich mitnehmen?“ an.
+- **Was nicht mitkommt:** Bilder, also Porträts, Bildkarten und Handout-Bilder. Die Szenen verweisen nach dem Import dann auf keine Karte.
 
 **Dialoge bei NPCs:** Im NPC unter „Rollenspiel“ steht das Feld „Dialoge & typische Sätze“ (nur für dich). Im Spieltisch erscheint es bei NPCs, die nicht Gegner sind, unter Stimme und Motivation.
 
