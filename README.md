@@ -123,7 +123,7 @@ Karten → **„Karte bauen“**: Name, Größe (Klein 15×12, Mittel 25×20, Gr
 
 **Auf der Kampfkarte** (gebaute Karten):
 - **Weg und Bewegung:** Beim Ziehen zeigt die Karte den günstigsten Weg und die echten Kosten – schwieriges Gelände (Geröll, Schlamm, Eis, flaches Wasser, hohes Gras, Büsche, Tische …) und Schwimmen kosten je Feld 1,5 m extra. Rot = mehr als die Bewegungsrate, „kein Weg (Wand)“ oder „nicht betretbar“. Ablegen ist trotzdem immer möglich (nur Warnung).
-- **Deckung:** Figur auswählen und mit der Maus über ein Ziel fahren – angezeigt werden Abstand und Deckung (halbe +2, Dreiviertel +5, volle) durch Wände und Gegenstände (Ecken-Methode).
+- **Deckung:** Figur auswählen und mit der Maus über ein Ziel fahren – angezeigt werden Abstand und Deckung (halbe +2, Dreiviertel +5, volle) durch Wände, Gegenstände und andere Kreaturen (Ecken-Methode; Kreaturen geben halbe Deckung).
 - **Türen:** Mit der Maus auf eine Tür zeigen und klicken = öffnen/schließen; verschlossene Türen und Geheimtüren gehen auf. Strg+Z nimmt es zurück.
 - **Gelände (G):** Hindernis setzen (Fels, Schutt, Kiste, Säule, Spinnennetz, Falle …), Untergrund malen (Geröll, Schlamm, Eis, Wasser, Abgrund, Lava …), Wand ziehen (z. B. für einen Steinwall-Zauber) oder entfernen. Wird sofort gespeichert und erscheint bei den Spielern.
 

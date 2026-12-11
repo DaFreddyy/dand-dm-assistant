@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Layout } from '@/api/mapkit'
 import { addObject, addRoom, addWall, emptyLayout, paintCells, rectCells, setDoor, unitKey } from './edit'
-import { coverBetween, crossesWall, findPath, footprintCost, moveRules } from './rules'
+import { coverBetween, coverCreatures, crossesWall, findPath, footprintCost, moveRules } from './rules'
 
 describe('Bewegung', () => {
   it('freie Fläche: diagonal kostet wie gerade (1,5 m je Feld)', () => {
@@ -76,6 +76,25 @@ describe('Deckung', () => {
   function arena(): Layout {
     return emptyLayout(10, 10, 'stone_floor')
   }
+
+  it('Kreatur dazwischen gibt halbe Deckung (Regeln 2024), seitlich daneben nicht', () => {
+    const goblin = { col: 3, row: 4, size: 1, name: 'Goblin 2' }
+    expect(coverBetween(arena(), { col: 0, row: 4 }, 1, { col: 6, row: 4 }, 1, [goblin])).toEqual({ cover: 'half', source: 'Goblin 2' })
+    expect(coverBetween(arena(), { col: 0, row: 4 }, 1, { col: 6, row: 4 }, 1, [{ ...goblin, row: 6 }]).cover).toBe('none')
+    // Wand bleibt stärker als die Kreatur
+    const full = addWall(arena(), { x: 2, y: 0 }, { x: 2, y: 10 })
+    expect(coverBetween(full, { col: 0, row: 4 }, 1, { col: 6, row: 4 }, 1, [goblin]).cover).toBe('total')
+    // direkt daneben streift die Linie nur die Ecke – zählt nicht
+    expect(coverBetween(arena(), { col: 0, row: 0 }, 1, { col: 2, row: 2 }, 1, [{ ...goblin, col: 1, row: 0 }]).cover).toBe('none')
+  })
+
+  it('wer als Deckung zählt: andere, platziert, gleiche Ebene, nicht bei 0 TP', () => {
+    const c = (id: number, extra: object = {}) => ({ id, name: `K${id}`, col: id, row: 0, level: 0, size: null, hp_max: 10, hp_current: 10, ...extra })
+    const a = c(1)
+    const t = c(2)
+    const all = [a, t, c(3), c(4, { col: null }), c(5, { level: 1 }), c(6, { hp_current: 0 }), c(7, { hp_max: null, hp_current: null })]
+    expect(coverCreatures(all, a, t).map((k) => k.name)).toEqual(['K3', 'K7'])
+  })
 
   it('freie Sicht = keine Deckung', () => {
     expect(coverBetween(arena(), { col: 0, row: 0 }, 1, { col: 5, row: 3 }, 1).cover).toBe('none')

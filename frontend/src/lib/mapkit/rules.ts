@@ -8,7 +8,7 @@
  * Die Prüfungen sind Hinweise für den DM – die App verhindert nichts.
  */
 import type { Layout } from '@/api/mapkit'
-import type { Cell } from '@/lib/battle'
+import { type Cell, type Size, squares } from '@/lib/battle'
 import { type Cover, OBJECT_BY_ID, TERRAIN_BY_ID, WALL_KINDS } from './catalog'
 import { unitKey, units } from './edit'
 
@@ -229,11 +229,32 @@ export const COVER_LABEL: Record<Cover | 'none', string> = {
   total: 'volle Deckung (nicht direkt angreifbar)',
 }
 
+/** Eine andere Kreatur zwischen Angreifer und Ziel – gibt nach den Regeln 2024 halbe Deckung */
+export type CoverCreature = { col: number; row: number; size: number; name: string }
+
+/** Rand, um den eine Kreatur für die Deckung schmaler gilt – Linien, die nur ihre Ecke streifen, zählen nicht */
+const CREATURE_INSET = 0.15
+
+/**
+ * Andere Figuren als Deckung: platziert, auf derselben Ebene, nicht kampfunfähig (0 TP),
+ * weder Angreifer noch Ziel.
+ */
+export function coverCreatures<
+  T extends { id: number; name: string; col: number | null; row: number | null; level?: number | null; size?: Size | null; hp_max?: number | null; hp_current?: number | null },
+>(all: T[], attacker: T, target: T): CoverCreature[] {
+  const level = attacker.level ?? 0
+  return all
+    .filter((c) => c.id !== attacker.id && c.id !== target.id && c.col !== null && c.row !== null && (c.level ?? 0) === level)
+    .filter((c) => !((c.hp_max ?? 0) > 0 && (c.hp_current ?? c.hp_max ?? 0) <= 0))
+    .map((c) => ({ col: c.col!, row: c.row!, size: squares(c.size), name: c.name }))
+}
+
 /**
  * Deckung eines Ziels (n×n ab `target`) gegenüber einem Angreifer (m×m ab `attacker`).
  * Für große Ziele zählt das günstigste Zielfeld (der Angreifer sucht sich die beste Linie).
+ * `creatures`: andere Figuren dazwischen geben halbe Deckung (Regeln 2024).
  */
-export function coverBetween(layout: Layout, attacker: Cell, attackerSize: number, target: Cell, targetSize: number): CoverResult {
+export function coverBetween(layout: Layout, attacker: Cell, attackerSize: number, target: Cell, targetSize: number, creatures: CoverCreature[] = []): CoverResult {
   const walls: Seg[] = (layout.data.walls ?? []).filter((w) => SIGHT_WALLS.has(w.kind ?? 'wall'))
   const railings: Seg[] = (layout.data.walls ?? []).filter((w) => w.kind === 'railing')
   const objects = (layout.data.objects ?? [])
@@ -255,6 +276,7 @@ export function coverBetween(layout: Layout, attacker: Cell, attackerSize: numbe
       const overlaps = (o: { col: number; row: number; w?: number; h?: number }, c: number, r: number, s: number) =>
         o.col < c + s && o.col + (o.w ?? 1) > c && o.row < r + s && o.row + (o.h ?? 1) > r
       const blockers = objects.filter(({ o }) => !overlaps(o, attacker.col, attacker.row, attackerSize) && !overlaps(o, tc, tr, 1))
+      const between = creatures.filter((k) => !overlaps({ ...k, w: k.size, h: k.size }, attacker.col, attacker.row, attackerSize) && !overlaps({ ...k, w: k.size, h: k.size }, tc, tr, 1))
       for (const a of from) {
         let blocked = 0
         let objectCover: CoverResult = { cover: 'none', source: null }
@@ -267,6 +289,10 @@ export function coverBetween(layout: Layout, attacker: Cell, attackerSize: numbe
           if (COVER_RANK.half > COVER_RANK[objectCover.cover] && railings.some((w) => segmentsIntersect(line, w))) objectCover = { cover: 'half', source: 'Geländer' }
           for (const { o, def } of blockers) {
             if (segmentHitsRect(line, o.col, o.row, o.w ?? 1, o.h ?? 1) && COVER_RANK[def.cover!] > COVER_RANK[objectCover.cover]) objectCover = { cover: def.cover!, source: def.label }
+          }
+          if (objectCover.cover === 'none') {
+            const k = between.find((k) => segmentHitsRect(line, k.col + CREATURE_INSET, k.row + CREATURE_INSET, k.size - 2 * CREATURE_INSET, k.size - 2 * CREATURE_INSET))
+            if (k) objectCover = { cover: 'half', source: k.name }
           }
         }
         const byWalls: Cover | 'none' = blocked >= 4 ? 'total' : blocked === 3 ? 'three_quarters' : blocked >= 1 ? 'half' : 'none'

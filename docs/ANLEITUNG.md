@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.61.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.62.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -211,7 +211,7 @@ Seitenleiste → **Spieltisch** (Sitzungsmodus). Alles für den laufenden Abend 
 - **M** Lineal, **B** Wirkungsbereich (Kegel, Kugel, Linie …, zeigt Betroffene), **N** Nebel aufdecken, **Strg+Z** Bewegung zurück.
 - „Spielern zeigen“ – Spieler sehen die Karte live, aber keine TP und keine verborgenen Figuren.
 - Schadenswürfe aus dem Würfelfeld lassen sich direkt auf eine Figur anwenden.
-- **Gebaute Karten** rechnen mit: Beim Ziehen siehst du den Weg und die Kosten inkl. schwierigem Gelände (rot = zu weit, „kein Weg (Wand)“, „nicht betretbar“ – ablegen darfst du trotzdem). Figur wählen und auf ein Ziel zeigen → Abstand und **Deckung**. **Türen** per Klick öffnen/schließen (auch verschlossene und Geheimtüren). **G** = Gelände ändern: Hindernis, Untergrund, Wand, Entfernen. Alles mit **Strg+Z** zurück.
+- **Gebaute Karten** rechnen mit: Beim Ziehen siehst du den Weg und die Kosten inkl. schwierigem Gelände (rot = zu weit, „kein Weg (Wand)“, „nicht betretbar“ – ablegen darfst du trotzdem). Figur wählen und auf ein Ziel zeigen → Abstand und **Deckung**. Seit 0.62.0 gibt auch eine andere Kreatur zwischen Angreifer und Ziel halbe Deckung (Regeln 2024), angezeigt mit ihrem Namen, z. B. „halbe Deckung (Goblin 1)“. Das gilt im Aktionsfeld genauso (+2 RK). Figuren bei 0 TP und Figuren auf anderen Stockwerken zählen nicht; Wände und Gegenstände mit stärkerer Deckung haben Vorrang. **Türen** per Klick öffnen/schließen (auch verschlossene und Geheimtüren). **G** = Gelände ändern: Hindernis, Untergrund, Wand, Entfernen. Alles mit **Strg+Z** zurück.
 - „Bearbeiten“ führt in den Kartenbau für größere Umbauten.
 
 ## 8. Spieleransicht

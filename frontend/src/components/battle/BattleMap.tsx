@@ -7,7 +7,7 @@ import type { GameMap } from '@/api/world'
 import { LayoutLayer } from '@/components/mapkit/LayoutLayer'
 import { addObject, addWall, edgeAt, eraseAt, paintCells, setWallKind, snapLine, wallMap } from '@/lib/mapkit/edit'
 import { DEFAULT_TERRAIN_DRAFT, DOOR_TOAST, type TerrainDraft, toggledDoor } from '@/lib/mapkit/quick'
-import { COVER_LABEL, coverBetween, findPath, footprintCost, moveRules } from '@/lib/mapkit/rules'
+import { COVER_LABEL, coverBetween, coverCreatures, findPath, footprintCost, moveRules } from '@/lib/mapkit/rules'
 import { levelLabel } from '@/lib/mapkit/floors'
 import { effectReach, lightLevels, lightSources } from '@/lib/mapkit/vision'
 import { OBJECT_BY_ID } from '@/lib/mapkit/catalog'
@@ -656,7 +656,7 @@ export function BattleMap({
       const p = toScreen(o.x + grid.size / 2, o.y)
       let text = formatMeters(meters(d))
       if (target && layout) {
-        const cov = coverBetween(layout, { col: selected.col, row: selected.row }, squares(selected.size), { col: target.col!, row: target.row! }, squares(target.size))
+        const cov = coverBetween(layout, { col: selected.col, row: selected.row }, squares(selected.size), { col: target.col!, row: target.row! }, squares(target.size), coverCreatures(tokens, selected, target))
         if (cov.cover !== 'none') text += ` · ${COVER_LABEL[cov.cover]}${cov.source && cov.source !== 'Wand' ? ` (${cov.source})` : ''}`
       }
       hud = { ...p, text }
