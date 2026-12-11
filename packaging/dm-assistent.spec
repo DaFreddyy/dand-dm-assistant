@@ -29,6 +29,7 @@ a = Analysis(
         *collect_submodules("uvicorn"),
         "sqlalchemy.dialects.sqlite",
         "logging.config",
+        "certifi",  # Ausweich-Zertifikate für die Update-Prüfung
     ],
     excludes=["tkinter", "pytest"],
 )

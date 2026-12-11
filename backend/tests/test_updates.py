@@ -3,6 +3,8 @@
 import hashlib
 import io
 import json
+import socket
+import ssl
 import urllib.error
 from pathlib import Path
 
@@ -66,7 +68,7 @@ def _reset():
 def mock_urlopen(monkeypatch, routes: dict[str, bytes | Exception]) -> list[str]:
     calls: list[str] = []
 
-    def fake(req, timeout=None):
+    def fake(req, timeout=None, context=None):
         url = req.full_url if hasattr(req, "full_url") else req
         calls.append(url)
         assert timeout is not None, "ohne Timeout würde die App hängen"
@@ -111,6 +113,52 @@ def test_same_or_older_version(client: TestClient, monkeypatch, delta: int):
     info = client.get("/api/system/update").json()
     assert info["newer"] is False
     assert info["can_install"] is False
+
+
+def test_certificate_fallback_and_retry(client: TestClient, monkeypatch):
+    """Frisches Windows: Python kennt die Stammzertifikate noch nicht → zweiter Versuch mit
+    certifi. Eine Zeitüberschreitung wird einmal wiederholt."""
+    import ssl
+
+    contexts = []
+    answers = [
+        urllib.error.URLError(ssl.SSLCertVerificationError("CERTIFICATE_VERIFY_FAILED")),
+        FakeResponse(release_json(APP_VERSION)),
+    ]
+
+    def fake(req, timeout=None, context=None):
+        contexts.append(context)
+        result = answers.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(updates.urllib.request, "urlopen", fake)
+    assert client.get("/api/system/update").json()["error"] is None
+    assert contexts[0] is None and contexts[1] is not None  # zweiter mit certifi
+
+    answers[:] = [TimeoutError(), FakeResponse(release_json(APP_VERSION))]
+    contexts.clear()
+    assert client.get("/api/system/update").json()["error"] is None
+    assert contexts == [None, None]
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (urllib.error.URLError(TimeoutError("timed out")), "Zeitüberschreitung"),
+        (urllib.error.URLError(socket.gaierror(11001, "getaddrinfo failed")), "DNS"),
+        (urllib.error.URLError(ConnectionResetError(10054, "reset")), "Firewall"),
+        (
+            urllib.error.URLError(ssl.SSLCertVerificationError("CERTIFICATE_VERIFY_FAILED")),
+            "Zertifikat",
+        ),
+    ],
+)
+def test_offline_message_names_reason(client: TestClient, monkeypatch, error, reason):
+    mock_urlopen(monkeypatch, {updates.LATEST_API_URL: error})
+    info = client.get("/api/system/update").json()
+    assert "offline" in info["error"] and reason in info["error"]
 
 
 @pytest.mark.parametrize(
