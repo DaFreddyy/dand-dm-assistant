@@ -255,9 +255,14 @@ function MapArea({
       tools={
         <>
           <FogToggle mapId={map.id} enabled={map.fog_enabled ?? true} revealed={map.reveals.length > 0} built={!!map.has_layout} vision={!!map.vision_auto} />
+        </>
+      }
+      mapMenu={
+        <>
+          {map.fog_enabled && map.reveals.length > 0 && <FogReset mapId={map.id} />}
           {map.has_layout && (
-            <Link to={`/karten/${map.id}/bauen`} className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm hover:bg-panel-2" title="Karte im Kartenbau bearbeiten">
-              <Hammer className="size-4" /> Bearbeiten
+            <Link to={`/karten/${map.id}/bauen`} className="inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm hover:bg-panel-2" title="Karte im Kartenbau bearbeiten">
+              <Hammer className="size-4" /> Im Kartenbau bearbeiten
             </Link>
           )}
         </>
@@ -276,8 +281,6 @@ function MapArea({
 /** Nebel des Krieges: an = Spieler sehen nur aufgedeckte Bereiche (Gegner darin) und alle SC. */
 function FogToggle({ mapId, enabled, revealed, built, vision }: { mapId: number; enabled: boolean; revealed: boolean; built: boolean; vision: boolean }) {
   const update = useUpdateMap(mapId)
-  const editing = useMapEditing(mapId)
-  const [confirmReset, setConfirmReset] = useState(false)
   return (
     <>
       <Button
@@ -285,9 +288,9 @@ function FogToggle({ mapId, enabled, revealed, built, vision }: { mapId: number;
         variant={enabled ? 'primary' : 'secondary'}
         aria-pressed={enabled}
         onClick={() => update.mutate({ fog_enabled: !enabled })}
-        title="Nebel des Krieges für die Spieler: nur aufgedeckte Bereiche und Gegner darin sind zu sehen"
+        title={`Nebel des Krieges für die Spieler: nur aufgedeckte Bereiche und Gegner darin sind zu sehen${enabled && !revealed && !vision ? ' – noch nichts aufgedeckt (N)' : ''}`}
       >
-        <CloudFog className="size-4" /> Nebel
+        <CloudFog className="size-4" /> Nebel{enabled && !revealed && !vision && <span className="text-xs opacity-80">· nichts aufgedeckt</span>}
       </Button>
       {enabled && built && (
         <Button
@@ -300,26 +303,31 @@ function FogToggle({ mapId, enabled, revealed, built, vision }: { mapId: number;
           <Eye className="size-4" /> Sicht der SC
         </Button>
       )}
-      {enabled && !revealed && !vision && <span className="text-xs text-muted">Noch nichts aufgedeckt – Spieler sehen nur ihre Charaktere (Aufdecken: N).</span>}
-      {enabled && revealed && (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            if (!confirmReset) {
-              setConfirmReset(true)
-              return
-            }
-            setConfirmReset(false)
-            editing.clearReveals.mutate()
-          }}
-          onBlur={() => setConfirmReset(false)}
-          title="Alle aufgedeckten Bereiche wieder verdecken"
-        >
-          {confirmReset ? 'Wirklich alles verdecken?' : 'Alles verdecken'}
-        </Button>
-      )}
     </>
+  )
+}
+
+/** Alle aufgedeckten Bereiche wieder verdecken (zweiter Klick bestätigt) */
+function FogReset({ mapId }: { mapId: number }) {
+  const editing = useMapEditing(mapId)
+  const [confirm, setConfirm] = useState(false)
+  return (
+    <Button
+      variant={confirm ? 'primary' : 'ghost'}
+      data-keep-open={confirm ? undefined : true}
+      onClick={() => {
+        if (!confirm) {
+          setConfirm(true)
+          return
+        }
+        setConfirm(false)
+        editing.clearReveals.mutate()
+      }}
+      onBlur={() => setConfirm(false)}
+      title="Alle aufgedeckten Bereiche wieder verdecken"
+    >
+      <CloudFog className="size-4" /> {confirm ? 'Wirklich alles verdecken?' : 'Alles verdecken'}
+    </Button>
   )
 }
 

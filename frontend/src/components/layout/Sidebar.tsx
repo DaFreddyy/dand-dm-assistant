@@ -1,7 +1,6 @@
 import { ChevronDown, Moon, MonitorPlay, MonitorUp, Plus, Radio, Search, Sun, Swords } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { openPresentationWindow, usePlayerState } from '@/api/world'
-import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useCampaigns } from '@/api/campaigns'
 import { Button, Kbd } from '@/components/ui'
@@ -20,6 +19,13 @@ export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const [newOpen, setNewOpen] = useState(false)
   const togglePlayer = usePlayerMode((s) => s.toggle)
   const { data: player } = usePlayerState(5000)
+  const { pathname } = useLocation()
+  const activeGroup = GROUPS.find((g) => g.paths.some((p) => pathname === p || pathname.startsWith(`${p}/`)))?.id
+  const focusGroup = useLayout((s) => s.focusGroup)
+  // Seite aus einer Gruppe geöffnet → nur diese Gruppe offen (sonst scrollt die Leiste am Laptop)
+  useEffect(() => {
+    if (activeGroup) focusGroup(activeGroup)
+  }, [activeGroup, focusGroup])
 
   return (
     <aside className="wood flex w-60 shrink-0 flex-col border-r-2 border-border shadow-[inset_-1px_0_0_rgb(255_255_255/0.06)]">
