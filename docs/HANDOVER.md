@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-**Stand: 2026-12-11 · Version 0.64.1 · Auftrag 11.12. 11:46 erledigt: NSC-Seite „Anzutreffen an“ (#78), Spieleransicht über Stockwerke (#79), Deckung durch Figuren (#80), Layout über Bildkarten (#81), eigene Grafiken (#82).**
+**Stand: 2026-12-11 · Version 0.65.0 · Auftrag 11.12. 13:41 „Nutzbarkeit“ (Plan `docs/PLAN-NUTZBARKEIT.md`): Phase 1 erledigt, weiter mit Phase 3 (Leseansicht).**
 
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
@@ -52,6 +52,7 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 | #81 | 0.63.0 | Layout über Bildkarten: Wände, Türen, Gegenstände auf hochgeladener Battlemap, Sicht/Licht/Deckung/Nebel im Bildraster |
 | #82 | 0.64.0 | Eigene Grafiken: lokaler Ordner mit PNG/WebP als Gegenstände im Kartenbau, nicht im Repo, im Komplett-Export |
 | #83 | 0.64.1 | Listen auf schmalen Bildschirmen: Spalten nach Breite, Handout-Knopf unter dem Text, Initialen ohne Satzzeichen |
+| #84 | 0.65.0 | Nutzbarkeit Phase 1: Seitenleiste gruppiert, Kontextpanel auf dem Laptop zu, Begriffe vereinheitlicht |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.
@@ -250,7 +251,7 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 - Kartenbau/Stockwerke: `src/lib/mapkit/{catalog,edit,rules,vision,floors,levels}.ts`, `src/lib/mapkit/templates/*` (Vorlagen), `src/components/mapkit/*`, `src/pages/maps/MapBuilderPage.tsx`.
 - Aktionen im Kampf: `src/lib/{actions,conditions,areas}.ts`, `src/components/combat/*`.
 - Abenteuer-Import: `backend/app/adventure_format.py`, `backend/app/services/adventure_import.py`, `src/lib/adventureImport.ts`, `src/components/AdventureImportDialog.tsx`.
-- Doku: `docs/ARCHITEKTUR.md` (§0 Leitprinzipien, §2 Schema, §5 Roadmap/Umsetzung), `docs/ANLEITUNG.md` (Bedienung für Fred), `docs/ABENTEUER-FORMAT.md` (Datei-Format), `docs/PLAN-KARTENVORLAGEN.md`, README, diese Datei.
+- Doku: `docs/ARCHITEKTUR.md` (§0 Leitprinzipien, §2 Schema, §5 Roadmap/Umsetzung), `docs/ANLEITUNG.md` (Bedienung für Fred), `docs/ABENTEUER-FORMAT.md` (Datei-Format), `docs/PLAN-KARTENVORLAGEN.md`, `docs/PLAN-NUTZBARKEIT.md` (Phasen und Status), README, diese Datei.
 
 ## 7. Prüfen und Ausliefern
 

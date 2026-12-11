@@ -165,7 +165,7 @@ export function MusicPanel() {
             onChange={(e) => useMusic.setState({ sceneControl: e.target.checked })}
             className="accent-[var(--accent)]"
           />
-          Szenen wechseln die Musik (Sitzungsmodus)
+          Szenen wechseln die Musik (Spieltisch)
         </label>
       </div>
 

@@ -6,10 +6,8 @@ interface AppState {
   campaignId: number | null
   theme: 'dark' | 'light'
   tabs: Tab[]
-  contextPanelOpen: boolean
   setCampaign: (id: number | null) => void
   toggleTheme: () => void
-  toggleContextPanel: () => void
   openTab: (tab: Tab) => void
   closeTab: (path: string, activePath: string) => string | null
 }
@@ -21,13 +19,11 @@ export const useApp = create<AppState>()(
       campaignId: null,
       theme: 'dark',
       tabs: [],
-      contextPanelOpen: true,
       setCampaign: (campaignId) => {
         if (campaignId === get().campaignId) return
         set({ campaignId, tabs: [] })
       },
       toggleTheme: () => set({ theme: get().theme === 'dark' ? 'light' : 'dark' }),
-      toggleContextPanel: () => set({ contextPanelOpen: !get().contextPanelOpen }),
       openTab: (tab) => set({ tabs: openTab(get().tabs, tab) }),
       closeTab: (path, activePath) => {
         const result = closeTab(get().tabs, path, activePath)

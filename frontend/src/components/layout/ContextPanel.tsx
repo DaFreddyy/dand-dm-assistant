@@ -9,42 +9,21 @@ import { ENTITY_ICON } from '@/lib/entityIcons'
 import { RichTextView } from '@/components/RichText'
 import { entityPath } from '@/lib/richtext'
 import { useApp } from '@/stores/app'
+import { currentEntity } from './contextPanelState'
 
-const ROUTES: [RegExp, SearchHit['type']][] = [
-  [/^\/spieler\/(\d+)/, 'pc'],
-  [/^\/npcs\/(\d+)/, 'npc'],
-  [/^\/fraktionen\/(\d+)/, 'faction'],
-  [/^\/sitzungen\/(\d+)/, 'session'],
-  [/^\/orte\/(\d+)/, 'location'],
-  [/^\/karten\/(\d+)/, 'map'],
-  [/^\/abenteuer\/(\d+)/, 'adventure'],
-  [/^\/szenen\/(\d+)/, 'scene'],
-  [/^\/quests\/(\d+)/, 'quest'],
-  [/^\/handouts\/(\d+)/, 'handout'],
-  [/^\/vorlagen\/(\d+)/, 'stat_template'],
-  [/^\/tabellen\/(\d+)/, 'random_table'],
-]
-
-function currentEntity(pathname: string): { type: SearchHit['type']; id: number } | null {
-  for (const [re, type] of ROUTES) {
-    const m = pathname.match(re)
-    if (m) return { type, id: Number(m[1]) }
-  }
-  return null
-}
-
-/** Rechtes Kontextpanel: Backlinks, Haltungen und offene Fäden zum geöffneten Eintrag. */
+/**
+ * Rechtes Kontextpanel: Tags, Backlinks, Haltungen und offene Fäden zum geöffneten Eintrag.
+ * Erscheint nur bei einem Eintrag; leere Bereiche stehen als eine Zeile da (Hinweis im Tooltip).
+ */
 export function ContextPanel() {
   const { pathname } = useLocation()
   const cid = useApp((s) => s.campaignId)
   const entity = currentEntity(pathname)
 
   return (
-    <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-border bg-panel p-4 lg:block">
+    <aside className="w-72 shrink-0 overflow-y-auto border-l border-border bg-panel p-4" data-testid="context-panel">
       <h2 className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">Kontext</h2>
-      {!entity ? (
-        <p className="text-xs text-muted">Öffne einen Charakter, NPC, eine Fraktion oder Sitzung, um hier Tags, Verweise, Haltungen und offene Fäden zu sehen.</p>
-      ) : (
+      {entity && (
         <div className="space-y-5">
           {cid !== null && (
             <Section icon={Tags} title="Tags">
@@ -63,7 +42,15 @@ export function ContextPanel() {
   )
 }
 
-function Section({ icon: Icon, title, children }: { icon: typeof Link2; title: string; children: ReactNode }) {
+function Section({ icon: Icon, title, hint, children }: { icon: typeof Link2; title: string; hint?: string; children?: ReactNode }) {
+  // leer: nur eine gedämpfte Zeile, der Hinweis steht im Tooltip
+  if (hint !== undefined)
+    return (
+      <section className="flex items-center gap-2 text-sm text-muted" title={hint}>
+        <Icon className="size-4" />
+        {title}
+      </section>
+    )
   return (
     <section>
       <div className="mb-1.5 flex items-center gap-2 text-sm font-medium">
@@ -78,10 +65,8 @@ function Section({ icon: Icon, title, children }: { icon: typeof Link2; title: s
 function RuleRefs({ cid, entity }: { cid: number | null; entity: { type: SearchHit['type']; id: number } }) {
   const { data = [] } = useRuleRefs(cid, entity)
   return (
-    <Section icon={Scale} title={`Regeln (${data.length})`}>
-      {data.length === 0 ? (
-        <p className="text-xs text-muted">Tippe in einem Textfeld „#“ und einen Begriff, um eine Regel zu verlinken. Alt+R öffnet die Regelsuche.</p>
-      ) : (
+    <Section icon={Scale} title={`Regeln (${data.length})`} hint={data.length ? undefined : 'In einem Textfeld „#“ und einen Begriff tippen, um eine Regel zu verlinken (Alt+R: Regelsuche)'}>
+      {data.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {data.map((r) => (
             <RuleChip key={r.ref} refId={r.ref} label={r.label} className="text-xs" />
@@ -95,10 +80,8 @@ function RuleRefs({ cid, entity }: { cid: number | null; entity: { type: SearchH
 function Backlinks({ cid, entity }: { cid: number | null; entity: { type: SearchHit['type']; id: number } }) {
   const { data = [] } = useBacklinks(cid, entity)
   return (
-    <Section icon={Link2} title={`Erwähnt in (${data.length})`}>
-      {data.length === 0 ? (
-        <p className="text-xs text-muted">Noch nirgends erwähnt. Tippe in einem Textfeld „@“ und den Namen.</p>
-      ) : (
+    <Section icon={Link2} title={`Erwähnt in (${data.length})`} hint={data.length ? undefined : 'Noch nirgends erwähnt – in einem Textfeld „@“ und den Namen tippen'}>
+      {data.length > 0 && (
         <ul className="space-y-0.5">
           {data.map((b) => {
             const Icon = ENTITY_ICON[b.type]
@@ -126,10 +109,8 @@ function NpcAttitudes({ cid, npcId }: { cid: number | null; npcId: number }) {
   const { data: pcs = [] } = usePcs(cid)
   const pcName = new Map(pcs.map((p) => [p.id, p.name]))
   return (
-    <Section icon={NotebookPen} title="Haltung">
-      {data.length === 0 ? (
-        <p className="text-xs text-muted">Noch keine Haltung erfasst.</p>
-      ) : (
+    <Section icon={NotebookPen} title={data.length ? 'Haltung' : 'Haltung (–)'} hint={data.length ? undefined : 'Noch keine Haltung erfasst – beim Erfassen einer Begegnung (Alt+I)'}>
+      {data.length > 0 && (
         <ul className="space-y-1 text-sm">
           {data.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-2">
@@ -148,10 +129,8 @@ function NpcAttitudes({ cid, npcId }: { cid: number | null; npcId: number }) {
 function OpenThreads({ cid, filter }: { cid: number | null; filter: { npc_id?: number; pc_id?: number } }) {
   const { data = [] } = useThreads(cid, { ...filter, thread_status: 'open' })
   return (
-    <Section icon={ScrollText} title={`Offene Fäden (${data.length})`}>
-      {data.length === 0 ? (
-        <p className="text-xs text-muted">Keine offenen Versprechen, Schulden oder Gerüchte.</p>
-      ) : (
+    <Section icon={ScrollText} title={`Offene Fäden (${data.length})`} hint={data.length ? undefined : 'Keine offenen Versprechen, Schulden oder Gerüchte'}>
+      {data.length > 0 && (
         <ul className="space-y-2 text-sm">
           {data.map((t) => (
             <li key={t.id} className="rounded border border-border p-2">

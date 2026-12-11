@@ -40,7 +40,7 @@ export function LocationNpcsEditor({
       </datalist>
       <EnemyPicker
         campaignId={campaignId}
-        placeholder="NSC hinzufügen: Kampagne, Vorlagen, Bibliothek, Regelwerk …"
+        placeholder="NPC hinzufügen: Kampagne, Vorlagen, Bibliothek, Regelwerk …"
         onPick={(npc, count) => onChange([...entries, { npc_id: npc.id, role: npc.title ?? null, count, when: null, player_description: null, dialogue: null }])}
       />
     </section>

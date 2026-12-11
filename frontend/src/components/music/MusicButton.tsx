@@ -39,7 +39,7 @@ export function MusicButton() {
           setOpen(!open)
         }}
         className={cn(
-          'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-fg',
+          'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1 text-sm text-muted hover:bg-panel-2 hover:text-fg',
           open && 'bg-panel-2 text-fg',
         )}
       >

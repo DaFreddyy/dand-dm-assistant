@@ -150,7 +150,7 @@ function SceneEditor({ scene }: { scene: Scene }) {
             className={selectClass}
             value={draft.music_mood ?? ''}
             onChange={(e) => set('music_mood', e.target.value || null)}
-            title="Im Sitzungsmodus startet beim Wählen der Szene diese Musik (Unterordner des Musikordners)"
+            title="Am Spieltisch startet beim Wählen der Szene diese Musik (Unterordner des Musikordners)"
           >
             <option value="">– keine –</option>
             {draft.music_mood && !moodNames.includes(draft.music_mood) && (

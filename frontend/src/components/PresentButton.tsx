@@ -48,7 +48,7 @@ export function PresentButton({
       onClick={onClick}
       disabled={disabled || present.isPending}
       aria-pressed={shown}
-      title={title ?? (shown ? 'Spieleransicht ausblenden (Schwarzbild)' : 'In der Spieleransicht zeigen (F9 / Präsentation)')}
+      title={title ?? (shown ? 'Spieleransicht ausblenden (Schwarzbild)' : 'In der Spieleransicht zeigen (F9 / Spielerfenster)')}
     >
       {shown ? <MonitorX className="size-4" /> : <MonitorUp className="size-4" />}
       {shown ? shownLabel : label}

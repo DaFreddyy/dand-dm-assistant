@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Outlet, useLocation } from 'react-router'
+import { Outlet } from 'react-router'
 import { useCampaigns } from '@/api/campaigns'
 import { MentionMenu } from '@/components/MentionMenu'
 import { QuickCapture } from '@/components/QuickCapture'
@@ -22,17 +22,16 @@ import { useRules } from '@/stores/rules'
 import { useToasts } from '@/stores/toast'
 import { CommandPalette } from './CommandPalette'
 import { ContextPanel } from './ContextPanel'
+import { useContextPanel } from './contextPanelState'
 import { Sidebar } from './Sidebar'
 import { TabBar } from './TabBar'
 
 export function AppShell() {
-  const { theme, campaignId, setCampaign, contextPanelOpen } = useApp()
+  const { theme, campaignId, setCampaign } = useApp()
+  const contextPanel = useContextPanel()
   const campaigns = useCampaigns()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const playerMode = usePlayerMode()
-  const { pathname } = useLocation()
-  // Spieltisch und Kartenansicht brauchen die volle Breite
-  const hideContext = pathname === '/spieltisch' || pathname === '/kampf' || /^\/karten\/\d+/.test(pathname)
   const present = usePresent()
   const toast = useToasts((s) => s.show)
   const openRule = useRules((s) => s.openRule)
@@ -94,7 +93,7 @@ export function AppShell() {
           <main className="min-w-0 flex-1 overflow-y-auto">
             <Outlet />
           </main>
-          {contextPanelOpen && !hideContext && <ContextPanel />}
+          {contextPanel.visible && <ContextPanel />}
           <DicePanel />
         </div>
       </div>

@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.64.1 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.65.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -30,9 +30,10 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 
 ## 2. Grundbedienung
 
-- **Seitenleiste links:** alle Bereiche der Kampagne (Sitzungen, Spielercharaktere, NPCs, Vorlagen, Fraktionen, Beziehungen, Begegnungen, Zeitleiste, Orte, Karten, Abenteuer, Regeln, Quests, Handouts, Zufallstabellen, Tags). Unten: Kampagne wechseln, Thema „Taverne“ (dunkel) / „Pergament“ (hell), Spieltisch, Kampfkarte, Würfeln, Musik, Präsentationsfenster, Über & Updates.
+- **Seitenleiste links (0.65.0 neu geordnet):** oben Kampagne und Suche, dann **Übersicht** und vier Gruppen: **Am Tisch** (Spieltisch, Kampfkarte, Spieleransicht F9, Spielerfenster, Musik, Würfeln), **Vorbereitung** (Abenteuer, Orte, NPCs, Fraktionen, Karten, Handouts, Quests, Spielercharaktere), **Nachschlagen** (Regeln, Vorlagen, Zufallstabellen) und **Archiv** (Sitzungen, Begegnungen, Zeitleiste, Beziehungen, Tags). Ein Klick auf die Überschrift klappt eine Gruppe ein oder aus (merkt sich die App); Nachschlagen und Archiv sind anfangs eingeklappt, die Gruppe der geöffneten Seite ist immer offen. Ganz unten: Über & Updates und der Knopf für Taverne (dunkel) / Pergament (hell).
 - **Tabs oben:** geöffnete Einträge bleiben als Tabs offen, wie im Browser.
-- **Kontextpanel rechts:** zu jedem Eintrag Verknüpfungen, Rückverweise („Wird erwähnt in“) und Tags.
+- **Kontextpanel rechts:** zu einem geöffneten Eintrag Tags, Rückverweise („Erwähnt in“), Regelverweise, Haltungen und offene Fäden. Auf breiten Bildschirmen ist es offen, auf dem Laptop (unter 1500 px Breite) zu – der Knopf oben rechts in der Tab-Leiste öffnet und schließt es, eine Zahl daran zeigt, wie viele Verweise drinstehen. Leere Bereiche stehen nur als eine Zeile da, der Hinweis dazu erscheint beim Darüberfahren.
+- **Begriffe:** *Spieltisch* = die Seite für den laufenden Abend; *Spieleransicht* = was die Spieler sehen, in diesem Fenster per F9; *Spielerfenster* = dieselbe Ansicht in einem eigenen Fenster für Beamer oder zweiten Bildschirm; *NPC* = Nichtspielercharakter.
 - **Alles speichert sich selbst** (Autosave). Es gibt keinen Speichern-Knopf.
 - **Neu anlegen:** in jeder Liste **Alt+N**.
 - **Suchen:** **Strg+K** durchsucht alles – NPCs, Orte, Szenen, Notizen, Regeln, Monster-Bibliothek – und springt direkt hin.
@@ -55,7 +56,7 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
 | **Beziehungen** | Graph aus Haltungen, Fraktionen, Erwähnungen | rein zum Anschauen, pflegt sich selbst |
 | **Tags** | Schlagwörter für alles | vergeben im Kontextpanel |
 
-**NSC an Orten (0.54.0):** Am Ort unter „Hier anzutreffen“ trägst du ein, wen man dort trifft – über das Suchfeld (Kampagne, Vorlagen, Bibliothek, Regelwerk; fehlende NSC legt die App an). Je Eintrag: Rolle („Torwache“, „Ladenbesitzerin“), Zeit („tagsüber“, „nachts“), Anzahl, **„Was die Spieler sehen“** und **„Dialog-Optionen hier“** (nur für dich). Ein Gegnertyp wie „Stadtwache“ kann an vielen Orten stehen. Auf der NSC-Seite steht oben „Anzutreffen: …“ mit allen Orten. Am Spieltisch erscheinen die Einträge bei jeder Szene an diesem Ort (siehe §6).
+**NPCs an Orten (0.54.0):** Am Ort unter „Hier anzutreffen“ trägst du ein, wen man dort trifft – über das Suchfeld (Kampagne, Vorlagen, Bibliothek, Regelwerk; fehlende NPCs legt die App an). Je Eintrag: Rolle („Torwache“, „Ladenbesitzerin“), Zeit („tagsüber“, „nachts“), Anzahl, **„Was die Spieler sehen“** und **„Dialog-Optionen hier“** (nur für dich). Ein Gegnertyp wie „Stadtwache“ kann an vielen Orten stehen. Auf der NPC-Seite steht oben „Anzutreffen: …“ mit allen Orten. Am Spieltisch erscheinen die Einträge bei jeder Szene an diesem Ort (siehe §6).
 
 **Hervorhebungen in Texten:** `**fett**`, `_kursiv_` und Zeilen mit `- ` (Liste) werden in der Anzeige formatiert, z. B. in Dialogen: `**Begrüßung**` und darunter `- „Ihr seid nicht von hier.“`. Spieler sehen die Texte ohne Sternchen.
 
@@ -171,7 +172,7 @@ Woher Werte kommen:
 
 **Stärker oder schwächer machen:** In der Szene je Gegnergruppe einen Zustand wählen – Angeschlagen (¾ TP), Verletzt (½), Schwer verletzt (¼), Gestärkt (+25 %), Elite (+50 %).
 
-**Gegner einzeln (0.51.0):** „Einzeln“ neben der Gruppe klappt eine Zeile je Gegner auf (Bandit 1, Bandit 2 …): Jeder bekommt seinen eigenen TP-Zustand und, über „+ Zustand“, Zustände zu Kampfbeginn (z. B. Bandit 2 verletzt und bewusstlos, Bandit 1 als Elite-Anführer). Änderst du die Anzahl, wächst bzw. schrumpft die Liste mit. Beim Kampfstart übernimmt der Tracker genau diese Werte; im Sitzungsmodus steht die Kurzfassung („Elite, 2× Verletzt“), die TP-Summe im Encounter-Panel rechnet je Gegner. Noch einmal „Einzeln“ → wieder alle wie die Gruppe.
+**Gegner einzeln (0.51.0):** „Einzeln“ neben der Gruppe klappt eine Zeile je Gegner auf (Bandit 1, Bandit 2 …): Jeder bekommt seinen eigenen TP-Zustand und, über „+ Zustand“, Zustände zu Kampfbeginn (z. B. Bandit 2 verletzt und bewusstlos, Bandit 1 als Elite-Anführer). Änderst du die Anzahl, wächst bzw. schrumpft die Liste mit. Beim Kampfstart übernimmt der Tracker genau diese Werte; im Spieltisch steht die Kurzfassung („Elite, 2× Verletzt“), die TP-Summe im Encounter-Panel rechnet je Gegner. Noch einmal „Einzeln“ → wieder alle wie die Gruppe.
 
 **Zustände mit Größenbedingung (0.52.0):** Verhängt eine Aktion einen Zustand nur bis zu einer Größe („Wenn das Ziel eine Kreatur von höchstens großer Größe ist, wird es gepackt“, „Medium or smaller“, „höchstens eine Größe größer als du“), prüft das Aktionsfeld die Größe jedes Ziels: Bei zu großen Zielen ist der Zustand nicht vorausgewählt, der Chip zeigt „(zu groß)“ und daneben steht „Ziel zu groß – nur höchstens Groß“. Du kannst ihn trotzdem per Klick setzen. Das gilt auch für Zustände aus dem Rettungswurf nach einem Treffer und im Mehrfachangriff. Die Größe kommt vom Teilnehmer im Tracker (unbekannt = mittelgroß).
 
@@ -183,20 +184,20 @@ Woher Werte kommen:
 - **Battlemap verknüpfen:** In der Szene eine Karte mit Raster wählen – dann startet der Kampf direkt auf dieser Karte.
 - **Musik verknüpfen:** Unter „Stimmungsmusik“ eine Stimmung wählen – sie startet, wenn die Szene am Spieltisch aktiv wird.
 
-**Abenteuer importieren (0.53.0):** In der Abenteuerliste „Importieren“ → „Datei wählen…“. Eine JSON-Datei im Abenteuer-Format legt in der aktiven Kampagne ein ganzes Abenteuer an: Fraktionen, Orte und Räume mit Vorlesetexten und Geheimnissen, NSC mit Dialogen und Werten (auch aus Kreaturen des Regelwerks), Karten aus den Kartenvorlagen samt Stockwerken, Szenen mit Gegnern (auch einzeln eingestellt), Verzweigungen und Belohnungen, Quests, Handouts und Zufallstabellen. Zuerst zeigt ein Probelauf, was entsteht, und listet Hinweise (z. B. unbekannte Felder oder Verweise, die es nicht gibt); erst „Importieren“ speichert – alles oder nichts. „Format-Blueprint“ und „Beispiel-Abenteuer“ laden die Beschreibung (`docs/ABENTEUER-FORMAT.md`) und ein Beispiel herunter – beides kannst du Claude geben, um ein Abenteuer in genau diesem Format entwerfen zu lassen (Vorlage für die Anfrage im Blueprint, §1). Verweise auf Einträge, die es in der Kampagne schon gibt, gehen über den Namen.
+**Abenteuer importieren (0.53.0):** In der Abenteuerliste „Importieren“ → „Datei wählen…“. Eine JSON-Datei im Abenteuer-Format legt in der aktiven Kampagne ein ganzes Abenteuer an: Fraktionen, Orte und Räume mit Vorlesetexten und Geheimnissen, NPCs mit Dialogen und Werten (auch aus Kreaturen des Regelwerks), Karten aus den Kartenvorlagen samt Stockwerken, Szenen mit Gegnern (auch einzeln eingestellt), Verzweigungen und Belohnungen, Quests, Handouts und Zufallstabellen. Zuerst zeigt ein Probelauf, was entsteht, und listet Hinweise (z. B. unbekannte Felder oder Verweise, die es nicht gibt); erst „Importieren“ speichert – alles oder nichts. „Format-Blueprint“ und „Beispiel-Abenteuer“ laden die Beschreibung (`docs/ABENTEUER-FORMAT.md`) und ein Beispiel herunter – beides kannst du Claude geben, um ein Abenteuer in genau diesem Format entwerfen zu lassen (Vorlage für die Anfrage im Blueprint, §1). Verweise auf Einträge, die es in der Kampagne schon gibt, gehen über den Namen.
 
-**Dialoge bei NSC:** Im NSC unter „Rollenspiel“ steht das Feld „Dialoge & typische Sätze“ (nur für dich). Im Sitzungsmodus erscheint es bei NSC, die nicht Gegner sind, unter Stimme und Motivation.
+**Dialoge bei NPCs:** Im NPC unter „Rollenspiel“ steht das Feld „Dialoge & typische Sätze“ (nur für dich). Im Spieltisch erscheint es bei NPCs, die nicht Gegner sind, unter Stimme und Motivation.
 
 ## 6. Am Spieltisch
 
-Seitenleiste → **Spieltisch** (Sitzungsmodus). Alles für den laufenden Abend auf einer Seite:
+Seitenleiste → **Spieltisch**. Alles für den laufenden Abend auf einer Seite:
 
 - **Sitzung** oben wählen. Die anwesenden SC stehen mit RK, passiver Wahrnehmung, Initiative und TP darunter. TP ändern: Zahl tippen, **Enter = Schaden**, **Umschalt+Enter = Heilung**.
 - **Aktive Szene** wählen → Vorlesetext, Beteiligte, Taktik und Stat-Blöcke sind da. „Vorlesetext zeigen“ / „Porträt zeigen“ schickt es an die Spieler.
 - **Aktueller Ort (0.57.0):** Unter der Szene wählst du, wo die Gruppe gerade ist – auch ganz ohne Szene, wenn sie spontan in einen Laden geht. Angezeigt werden Vorlesetext (mit „Vorlesetext zeigen“), „Auf den zweiten Blick“, die Geheimnisse mit Fertigkeit und SG zum Abhaken, DM-Notizen, wer hier anzutreffen ist und die Karten des Orts (öffnen oder den Spielern zeigen). Mit „Hinein:“ gehst du in Räume darunter, mit den Brotkrümeln oder „nach oben“ zurück (z. B. auf die Straße). Wählst du eine Szene, springt der Ort auf ihren Ort. Der Ort bleibt je Kampagne gespeichert, auch nach dem Neuladen.
-- **NSC an Orten von der NSC-Seite (0.60.0):** Auf der NSC-Seite oben „Anzutreffen:“ – „+ Ort“ ordnet den NSC einem Ort zu (Ort, Rolle – vorbelegt mit dem Titel –, wann), das × entfernt ihn dort wieder. Beschreibung für die Spieler und Dialog-Optionen für diesen Ort pflegst du am Ort.
+- **NPCs an Orten von der NPC-Seite (0.60.0):** Auf der NPC-Seite oben „Anzutreffen:“ – „+ Ort“ ordnet den NPC einem Ort zu (Ort, Rolle – vorbelegt mit dem Titel –, wann), das × entfernt ihn dort wieder. Beschreibung für die Spieler und Dialog-Optionen für diesen Ort pflegst du am Ort.
 - **Tageszeit (0.58.0):** Über dem aktuellen Ort wählst du „Alle · Morgen · Tag · Abend · Nacht“. „Hier anzutreffen“ (bei der Szene und beim Ort) zeigt dann nur, wer zu dieser Zeit da ist – die App liest das Feld „wann“: „tagsüber“, „mittags“, „Öffnungszeiten“ = Tag; „abends“, „Schankzeit“ = Abend; „nachts“, „Nachtwache“ = Nacht; „morgens“, „früh“ = Morgen; „morgens bis abends“ oder „abends – morgens“ zählt alles dazwischen. „immer“ oder leer = immer da; Unbekanntes („bei Vollmond“) wird sicherheitshalber immer gezeigt. Wer gerade nicht da ist, steht zugeklappt unter „+N zu anderen Zeiten“. Am Ort schlägt das Feld „wann“ passende Werte vor.
-- **Hier anzutreffen:** Unter der Szene stehen alle NSC, die am Ort der Szene anzutreffen sind – auch aus den Räumen darunter und aus dem Gebäude, in dem ein Raum liegt. Aufklappen zeigt „Was die Spieler sehen“, die Dialoge für diesen Ort und die allgemeinen Dialoge des NSC. **„Den Spielern zeigen“** schickt Porträt, öffentlichen Namen und die Beschreibung für die Spieler in die Spieleransicht.
+- **Hier anzutreffen:** Unter der Szene stehen alle NPCs, die am Ort der Szene anzutreffen sind – auch aus den Räumen darunter und aus dem Gebäude, in dem ein Raum liegt. Aufklappen zeigt „Was die Spieler sehen“, die Dialoge für diesen Ort und die allgemeinen Dialoge des NPCs. **„Den Spielern zeigen“** schickt Porträt, öffentlichen Namen und die Beschreibung für die Spieler in die Spieleransicht.
 - **Offene Fäden** und **Begegnungen dieser Sitzung** im Blick; neue Begegnung mit **Alt+I**.
 - **Schnellnotiz:** kurz tippen, landet mit Uhrzeit in der Sitzung.
 - **Rast:** „Kurze Rast“ setzt Paktmagie und Ressourcen „kurze Rast“ der Anwesenden zurück (Trefferwürfel hakst du am Bogen ab); „Lange Rast“ füllt TP, Zauberplätze, Ressourcen und Trefferwürfel auf und senkt Erschöpfung um 1.
@@ -223,7 +224,7 @@ Seitenleiste → **Spieltisch** (Sitzungsmodus). Alles für den laufenden Abend 
 Zwei Wege, den Spielern etwas zu zeigen:
 
 - **F9** schaltet das eigene Fenster zwischen DM- und Spieleransicht um (z. B. zweiter Bildschirm gespiegelt).
-- **Präsentationsfenster** (Seitenleiste) öffnet ein zweites Fenster nur für die Spieler – das ziehst du auf den Fernseher/Beamer und arbeitest im ersten weiter.
+- **Spielerfenster** (Seitenleiste) öffnet ein zweites Fenster nur für die Spieler – das ziehst du auf den Fernseher/Beamer und arbeitest im ersten weiter.
 
 Gezeigt wird, was du freigibst: Vorlesetext, Porträt, Handout, Karte mit Nebel, Kampfkarte, Initiative, Quests. **Alt+B** = Schwarzbild. DM-Daten (Geheimnisse, Notizen, Stat-Blöcke, TP der Gegner) kommen dort technisch nie an.
 
