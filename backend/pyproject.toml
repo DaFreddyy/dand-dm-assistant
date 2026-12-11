@@ -1,6 +1,6 @@
 [project]
 name = "dm-assistant"
-version = "0.56.0"
+version = "0.56.1"
 description = "Lokaler DM-Assistent (5E-kompatibel) – Backend"
 requires-python = ">=3.12"
 dependencies = [
@@ -11,6 +11,8 @@ dependencies = [
   "pydantic-settings>=2.6",
   "python-multipart>=0.0.12",
   "pillow>=11.0",
+  # Zertifikate für die Update-Prüfung, falls Windows sie (frisch installiert) noch nicht hat
+  "certifi>=2024.2",
 ]
 
 [project.optional-dependencies]

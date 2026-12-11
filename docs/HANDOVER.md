@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-**Stand: 2026-12-10 · Version 0.56.0 · alles auf `main`, keine offenen PRs, keine angefangene Arbeit.**
+**Stand: 2026-12-11 · Version 0.56.1 · alles auf `main`, keine offenen PRs, keine angefangene Arbeit.**
 
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
@@ -42,6 +42,7 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 | – | 0.54.1 | 05.12. Fehlerbericht: Neustart nach Update scheitert mit „Failed to load Python DLL … _MEI…“ | `services/updates.py` (`fresh_environment`, `helper_script`) |
 | – | 0.55.0 | 05.12. „Vorlagen sollten zentral liegen, aus allen Kampagnen nutzbar; der Button darf nicht ausgegraut sein“ + Größen-Fix (SRD-Humanoide wurden „Klein“) | Migration `6b268c2c7747`, `routers/stat_templates.py`, `campaign_io` (`_central_template`), `components/TemplateDnD.tsx` (`TemplatePalette`), `hooks/useEnemySearch.ts` (`useTemplateSearch`, `useResolveTemplate`), `rules/creatureToNpc.ts` (`sizeFromType`) |
 | #73 | 0.56.0 | 10.12. „komplette Export-Funktion, ich habe jetzt einen Laptop für den Assistenten und will jeden Content auf den Laptop ziehen“: Komplett-Export mit Musik/Monster/Einstellungen und „Sicherung einspielen“ | `services/full_backup.py`, `routers/system.py`, `components/FullBackupPanel.tsx` |
+| #74 | 0.56.1 | 11.12. Fehlerbericht: Update-Prüfung auf dem Laptop „Keine Verbindung zu GitHub“, Browser online – Zertifikats-Fallback (certifi), Wiederholung, 15 s, Grund in der Meldung | `services/updates.py` (`_open`, `connection_reason`) |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.

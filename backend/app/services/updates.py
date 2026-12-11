@@ -17,6 +17,8 @@ import json
 import logging
 import os
 import re
+import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -39,7 +41,7 @@ LATEST_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases/latest"
 ASSET_NAME = "DM-Assistent.exe"
 CHECKSUM_NAME = f"{ASSET_NAME}.sha256"
-TIMEOUT_S = 5
+TIMEOUT_S = 15  # neue Laptops brauchen für DNS/IPv6 beim ersten Mal manchmal länger
 DOWNLOAD_TIMEOUT_S = 30
 CHUNK = 256 * 1024
 IS_WINDOWS = sys.platform == "win32"
@@ -86,12 +88,65 @@ def _request(url: str, accept: str) -> urllib.request.Request:
     )
 
 
+def _contexts() -> list[ssl.SSLContext | None]:
+    """Zuerst die Zertifikate von Windows; scheitert die Prüfung (frisches Windows lädt
+    Stammzertifikate erst bei Bedarf nach, Python sieht sie dann nicht), mit dem
+    mitgelieferten Zertifikatsbündel (certifi) erneut versuchen."""
+    contexts: list[ssl.SSLContext | None] = [None]
+    with contextlib.suppress(Exception):
+        import certifi
+
+        contexts.append(ssl.create_default_context(cafile=certifi.where()))
+    return contexts
+
+
+def _is_cert_error(exc: BaseException) -> bool:
+    reason = getattr(exc, "reason", exc)
+    return isinstance(reason, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(
+        reason
+    )
+
+
+def _open(request: urllib.request.Request, timeout: float) -> Any:
+    """urlopen mit zweitem Versuch und Ausweich-Zertifikaten; HTTP-Fehler gehen direkt durch."""
+    last: BaseException | None = None
+    for context in _contexts():
+        for _ in range(2):
+            try:
+                return urllib.request.urlopen(request, timeout=timeout, context=context)
+            except urllib.error.HTTPError:
+                raise
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                last = exc
+                if _is_cert_error(exc):
+                    break  # nächster Zertifikatssatz statt Wiederholung
+    assert last is not None
+    raise last
+
+
+def connection_reason(exc: BaseException) -> str:
+    """Technischer Grund in verständlichen Worten – damit man Firewall, Zertifikat oder DNS
+    unterscheiden kann."""
+    reason = getattr(exc, "reason", exc)
+    if _is_cert_error(exc):
+        return "Zertifikat von GitHub nicht prüfbar (Virenscanner oder Proxy prüft Verbindungen?)"
+    if isinstance(reason, (TimeoutError, socket.timeout)) or "timed out" in str(reason):
+        return "Zeitüberschreitung"
+    if isinstance(reason, socket.gaierror):
+        return "github.com konnte nicht aufgelöst werden (DNS)"
+    if isinstance(reason, ConnectionRefusedError):
+        return "Verbindung abgelehnt (Firewall?)"
+    if isinstance(reason, ConnectionResetError):
+        return "Verbindung unterbrochen (Firewall oder Virenscanner?)"
+    if isinstance(reason, PermissionError):
+        return "Zugriff verweigert (Firewall blockiert die App?)"
+    return f"{reason.__class__.__name__}: {reason}"[:200]
+
+
 def fetch_latest(timeout: float = TIMEOUT_S) -> ReleaseInfo:
     """Neuestes Release von GitHub. Wirft UpdateError mit verständlicher Meldung."""
     try:
-        with urllib.request.urlopen(
-            _request(LATEST_API_URL, "application/vnd.github+json"), timeout=timeout
-        ) as resp:
+        with _open(_request(LATEST_API_URL, "application/vnd.github+json"), timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
@@ -102,8 +157,10 @@ def fetch_latest(timeout: float = TIMEOUT_S) -> ReleaseInfo:
             ) from exc
         raise UpdateError(f"GitHub antwortet mit Fehler {exc.code}.") from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        log.warning("Update-Prüfung ohne Verbindung: %r", exc)
         raise UpdateError(
-            "Keine Verbindung zu GitHub – bist du offline? Die App funktioniert trotzdem."
+            "Keine Verbindung zu GitHub – bist du offline? Die App funktioniert trotzdem. "
+            f"(Grund: {connection_reason(exc)})"
         ) from exc
     except ValueError as exc:
         raise UpdateError("Unerwartete Antwort von GitHub.") from exc
@@ -201,9 +258,7 @@ def reset_state() -> None:
 
 
 def _download(url: str, target: Path, on_progress: Callable[[int, int | None], None]) -> None:
-    with urllib.request.urlopen(
-        _request(url, "application/octet-stream"), timeout=DOWNLOAD_TIMEOUT_S
-    ) as resp:
+    with _open(_request(url, "application/octet-stream"), DOWNLOAD_TIMEOUT_S) as resp:
         length = resp.headers.get("Content-Length")
         total = int(length) if length and length.isdigit() else None
         received = 0
@@ -215,7 +270,7 @@ def _download(url: str, target: Path, on_progress: Callable[[int, int | None], N
 
 
 def _fetch_checksum(url: str) -> str:
-    with urllib.request.urlopen(_request(url, "text/plain"), timeout=TIMEOUT_S) as resp:
+    with _open(_request(url, "text/plain"), TIMEOUT_S) as resp:
         text = resp.read().decode("utf-8", errors="replace").strip()
     token = text.split()[0].lower() if text else ""
     if not re.fullmatch(r"[0-9a-f]{64}", token):
@@ -348,7 +403,7 @@ def run_install(settings: Settings, release: ReleaseInfo, exe: Path) -> None:
         part.unlink(missing_ok=True)
         _state.phase = "error"
         _state.message = (
-            f"Download fehlgeschlagen ({exc.__class__.__name__}). Bitte erneut versuchen."
+            f"Download fehlgeschlagen ({connection_reason(exc)}). Bitte erneut versuchen."
         )
         return
 
