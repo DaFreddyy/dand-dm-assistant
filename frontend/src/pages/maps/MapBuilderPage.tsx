@@ -29,6 +29,7 @@ import {
 } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { openAssetFolder, useAssetSettings, useAssets } from '@/api/assets'
 import { api, mediaUrl, unwrap } from '@/api/client'
 import { type Layout, type LayoutIO, useCreateStamp, useDeleteStamp, useDuplicateMap, useMapFloors, useMapLayout, useMapStamps, useRestoreStamp } from '@/api/mapkit'
 import { type GameMap, useMap, useUpdateMap } from '@/api/world'
@@ -543,6 +544,7 @@ function ObjectPalette({ value, onChange, rot, onRotate }: { value: string; onCh
           </section>
         )
       })}
+      <AssetGroups needle={needle} value={value} onChange={onChange} />
       {current && (
         <p className="text-xs text-muted">
           {current.label}: {current.w}×{current.h} Felder{effectSummary(current) ? ` · ${effectSummary(current)}` : ''}
@@ -550,6 +552,68 @@ function ObjectPalette({ value, onChange, rot, onRotate }: { value: string; onCh
         </p>
       )}
     </div>
+  )
+}
+
+/** Eigene Grafiken aus dem lokalen Ordner: je Unterordner eine Gruppe, darunter Ordner-Verwaltung */
+function AssetGroups({ needle, value, onChange }: { needle: string; value: string; onChange: (id: string) => void }) {
+  const { data: lib, refetch, isFetching } = useAssets()
+  const settings = useAssetSettings()
+  const toast = useToasts((s) => s.show)
+  const [open, setOpen] = useState(false)
+  const [folder, setFolder] = useState('')
+  const assets = (lib?.assets ?? []).filter((a) => !needle || a.name.toLowerCase().includes(needle) || a.category.toLowerCase().includes(needle))
+  const groups = [...new Set(assets.map((a) => a.category))]
+  return (
+    <section className="space-y-2 border-t border-border pt-3" data-testid="asset-groups">
+      {groups.map((g) => (
+        <div key={g}>
+          <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{g}</h4>
+          <div className="grid grid-cols-4 gap-1">
+            {assets
+              .filter((a) => a.category === g)
+              .map((a) => (
+                <Swatch key={a.id} active={value === a.id} onClick={() => onChange(a.id)} title={`${a.name} (${a.w}×${a.h}) – eigene Grafik, ohne Regelwirkung`}>
+                  <ObjectIcon type={a.id} />
+                  <span className="line-clamp-2 text-center">{a.name}</span>
+                </Swatch>
+              ))}
+          </div>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-1 text-xs text-muted">
+        <span className="mr-auto">
+          Eigene Grafiken: {lib ? lib.assets.length : '–'}
+        </span>
+        <Button size="sm" variant="ghost" onClick={() => openAssetFolder().catch((e: Error) => toast(e.message))} title={lib?.folder}>
+          Ordner öffnen
+        </Button>
+        <Button size="sm" variant="ghost" disabled={isFetching} onClick={() => refetch().then((r) => r.data && toast(`${r.data.assets.length} eigene Grafiken eingelesen`))}>
+          Neu einlesen
+        </Button>
+        <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => { setOpen((o) => !o); setFolder(lib && !lib.is_default ? lib.folder : '') }}>
+          Einstellungen
+        </Button>
+      </div>
+      {lib && !lib.assets.length && !needle && (
+        <p className="text-xs text-muted">Lege PNG- oder WebP-Dateien (z. B. gekaufte Tilesets) in den Ordner und klicke „Neu einlesen“. Größe im Namen: „Tisch_2x1.png“.</p>
+      )}
+      {open && lib && (
+        <div className="space-y-2 rounded-md border border-border p-2 text-xs" data-testid="asset-settings">
+          <div>
+            <Label htmlFor="asset-px">Pixel je Feld (wenn die Größe nicht im Namen steht)</Label>
+            <Input id="asset-px" type="number" min={10} max={2000} defaultValue={lib.cell_px} onBlur={(e) => { const v = Number(e.target.value); if (v >= 10 && v <= 2000 && v !== lib.cell_px) settings.mutate({ cell_px: v }) }} />
+          </div>
+          <div>
+            <Label htmlFor="asset-folder">Eigener Ordner (leer = Standard)</Label>
+            <Input id="asset-folder" value={folder} placeholder={lib.default_folder} onChange={(e) => setFolder(e.target.value)} />
+            <Button size="sm" className="mt-1" disabled={settings.isPending} onClick={() => settings.mutate({ folder: folder || null }, { onSuccess: (l) => toast(`Ordner: ${l.folder}`), onError: (e) => toast(e.message) })}>
+              Ordner übernehmen
+            </Button>
+          </div>
+        </div>
+      )}
+    </section>
   )
 }
 

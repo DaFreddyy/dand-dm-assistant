@@ -4,7 +4,8 @@ Die ZIP-Datei enthält:
 - `manifest.json` – Format, App-Version, Datenbank-Stand (Alembic-Revision), Zähler
 - `dm.sqlite` – alle Kampagnen (konsistente Kopie per SQLite-Online-Backup)
 - `media/` – Bilder, Porträts, Karten (Hash-Dateinamen)
-- `musik/`, `monster/` – Musik- und Monster-Ordner (wahlweise; aus dem eingestellten Ordner)
+- `musik/`, `monster/`, `grafiken/` – Musik-, Monster- und Grafikordner (wahlweise; aus dem
+  eingestellten Ordner)
 - `einstellungen.json` – App-Einstellungen ohne gerätebezogene Pfade
 
 Wiederherstellen ersetzt die Datenbank (vorher automatisches Backup) und **ergänzt** Bilder,
@@ -29,7 +30,7 @@ from alembic.script import ScriptDirectory
 
 from app import db
 from app.config import APP_VERSION, Settings
-from app.services import monster_library, music
+from app.services import assets, monster_library, music
 from app.services.app_settings import read_app_settings, write_app_settings
 from app.services.backup import run_backup
 from app.services.migrations import alembic_config, upgrade_to_head
@@ -58,6 +59,7 @@ class ExportInfo:
     media: FolderInfo
     music: FolderInfo
     monsters: FolderInfo
+    assets: FolderInfo
 
 
 def _folder(path: Path) -> FolderInfo:
@@ -88,6 +90,7 @@ def export_info(settings: Settings) -> ExportInfo:
         media=_folder(settings.media_dir),
         music=_folder(music.music_root(settings)),
         monsters=_folder(monster_library.library_root(settings)),
+        assets=_folder(assets.asset_root(settings)),
     )
 
 
@@ -120,7 +123,9 @@ def _add_folder(zf: zipfile.ZipFile, folder: Path, prefix: str) -> int:
     return count
 
 
-def build_full_export(settings: Settings, include_music: bool, include_monsters: bool) -> Path:
+def build_full_export(
+    settings: Settings, include_music: bool, include_monsters: bool, include_assets: bool = True
+) -> Path:
     tmp = Path(tempfile.mkdtemp(prefix="dm-export-"))
     db_copy = tmp / "dm.sqlite"
     src = sqlite3.connect(settings.db_path)
@@ -140,6 +145,8 @@ def build_full_export(settings: Settings, include_music: bool, include_monsters:
             counts["music"] = _add_folder(zf, music.music_root(settings), "musik")
         if include_monsters:
             counts["monsters"] = _add_folder(zf, monster_library.library_root(settings), "monster")
+        if include_assets:
+            counts["assets"] = _add_folder(zf, assets.asset_root(settings), "grafiken")
         zf.writestr(
             "einstellungen.json",
             json.dumps(_portable_settings(settings), ensure_ascii=False, indent=2),
@@ -230,7 +237,12 @@ def check_archive(settings: Settings, upload: Path) -> RestoreCheck:
             )
         files = {
             key: sum(1 for n in names if n.startswith(f"{prefix}/") and not n.endswith("/"))
-            for key, prefix in (("media", "media"), ("music", "musik"), ("monsters", "monster"))
+            for key, prefix in (
+                ("media", "media"),
+                ("music", "musik"),
+                ("monsters", "monster"),
+                ("assets", "grafiken"),
+            )
         }
     token = uuid.uuid4().hex
     shutil.move(str(upload), _staging(settings) / f"{token}.zip")
@@ -295,6 +307,7 @@ def restore(settings: Settings, token: str) -> dict[str, int]:
             "media": _merge(zf, "media", settings.media_dir),
             "music": _merge(zf, "musik", music.music_root(settings)),
             "monsters": _merge(zf, "monster", monster_library.library_root(settings)),
+            "assets": _merge(zf, "grafiken", assets.asset_root(settings)),
         }
         if "einstellungen.json" in zf.namelist():
             try:

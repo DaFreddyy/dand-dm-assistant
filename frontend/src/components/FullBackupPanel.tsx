@@ -34,12 +34,12 @@ function uploadWithProgress(file: File, onProgress: (p: number) => void): Promis
   })
 }
 
-const FILE_LABELS: Record<string, [string, string]> = { media: ['Bild', 'Bilder'], music: ['Musikdatei', 'Musikdateien'], monsters: ['Monster-Datei', 'Monster-Dateien'] }
+const FILE_LABELS: Record<string, [string, string]> = { media: ['Bild', 'Bilder'], music: ['Musikdatei', 'Musikdateien'], monsters: ['Monster-Datei', 'Monster-Dateien'], assets: ['eigene Grafik', 'eigene Grafiken'] }
 const files = (n: number, bytes: number) => (n ? `${n} ${n === 1 ? 'Datei' : 'Dateien'} · ${formatBytes(bytes)}` : 'leer')
 
 /**
  * Komplett-Export und Wiederherstellen: alles von diesem Gerät auf ein anderes (z. B. Laptop) –
- * Kampagnen, Bilder, Einstellungen, wahlweise Musik und Monster-Bibliothek.
+ * Kampagnen, Bilder, Einstellungen, wahlweise Musik, Monster-Bibliothek und eigene Grafiken.
  */
 export function FullBackupPanel() {
   const { data: info } = useQuery({
@@ -48,6 +48,7 @@ export function FullBackupPanel() {
   })
   const [music, setMusic] = useState(true)
   const [monsters, setMonsters] = useState(true)
+  const [assets, setAssets] = useState(true)
   const input = useRef<HTMLInputElement>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const [check, setCheck] = useState<Check | null>(null)
@@ -55,8 +56,8 @@ export function FullBackupPanel() {
   const [applying, setApplying] = useState(false)
   const qc = useQueryClient()
 
-  const total = info ? info.database_bytes + info.media.bytes + (music ? info.music.bytes : 0) + (monsters ? info.monsters.bytes : 0) : 0
-  const href = `/api/export?music=${music}&monsters=${monsters}`
+  const total = info ? info.database_bytes + info.media.bytes + (music ? info.music.bytes : 0) + (monsters ? info.monsters.bytes : 0) + (assets ? info.assets.bytes : 0) : 0
+  const href = `/api/export?music=${music}&monsters=${monsters}&assets=${assets}`
 
   async function onFile(file: File | undefined) {
     if (input.current) input.current.value = ''
@@ -117,6 +118,12 @@ export function FullBackupPanel() {
               <label className="inline-flex items-center gap-2">
                 <input type="checkbox" checked={monsters} onChange={(e) => setMonsters(e.target.checked)} />
                 Monster-Bibliothek: {files(info.monsters.files, info.monsters.bytes)}
+              </label>
+            </li>
+            <li>
+              <label className="inline-flex items-center gap-2">
+                <input type="checkbox" checked={assets} onChange={(e) => setAssets(e.target.checked)} />
+                Eigene Grafiken: {files(info.assets.files, info.assets.bytes)}
               </label>
             </li>
           </ul>

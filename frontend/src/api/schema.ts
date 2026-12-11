@@ -2167,6 +2167,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Assets
+         * @description Eigene Grafiken (Unterordner = Gruppen) mit Größe in Feldern.
+         */
+        get: operations["get_assets_api_assets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assets/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Asset Settings
+         * @description Eigenen Grafikordner wählen (leer = Standardordner) und Pixel je Feld einstellen.
+         */
+        put: operations["update_asset_settings_api_assets_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assets/open-folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Asset Folder
+         * @description Öffnet den Grafikordner im Datei-Explorer (Backend läuft auf demselben Rechner).
+         */
+        post: operations["open_asset_folder_api_assets_open_folder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assets/file/{path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Asset File
+         * @description Liefert eine Grafik aus dem Grafikordner (nur Bilddateien darin).
+         */
+        get: operations["get_asset_file_api_assets_file__path__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/library/monsters": {
         parameters: {
             query?: never;
@@ -2278,7 +2358,8 @@ export interface paths {
         };
         /**
          * Export All
-         * @description Komplett-Export: alle Kampagnen, Bilder, Einstellungen, wahlweise Musik und Monster.
+         * @description Komplett-Export: alle Kampagnen, Bilder, Einstellungen, wahlweise Musik, Monster und
+         *     eigene Grafiken.
          *     Auf dem anderen Gerät über „Sicherung einspielen“ (`/api/system/restore/*`) zurückholen.
          */
         get: operations["export_all_api_export_get"];
@@ -2722,6 +2803,43 @@ export interface components {
             check_updates_on_start?: boolean | null;
             /** Backup Folder */
             backup_folder?: string | null;
+        };
+        /** AssetLibrary */
+        AssetLibrary: {
+            /** Folder */
+            folder: string;
+            /** Default Folder */
+            default_folder: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Exists */
+            exists: boolean;
+            /** Cell Px */
+            cell_px: number;
+            /** Assets */
+            assets: components["schemas"]["AssetOut"][];
+        };
+        /** AssetOut */
+        AssetOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Path */
+            path: string;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+        };
+        /** AssetSettingsIn */
+        AssetSettingsIn: {
+            /** Folder */
+            folder?: string | null;
+            /** Cell Px */
+            cell_px?: number | null;
         };
         /** AttitudeCreate */
         AttitudeCreate: {
@@ -3454,6 +3572,7 @@ export interface components {
             media: components["schemas"]["FolderInfoOut"];
             music: components["schemas"]["FolderInfoOut"];
             monsters: components["schemas"]["FolderInfoOut"];
+            assets: components["schemas"]["FolderInfoOut"];
         };
         /** FactionCreate */
         FactionCreate: {
@@ -13053,6 +13172,106 @@ export interface operations {
             };
         };
     };
+    get_assets_api_assets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetLibrary"];
+                };
+            };
+        };
+    };
+    update_asset_settings_api_assets_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetLibrary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_asset_folder_api_assets_open_folder_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_asset_file_api_assets_file__path__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_monster_library_api_library_monsters_get: {
         parameters: {
             query?: never;
@@ -13193,6 +13412,7 @@ export interface operations {
             query?: {
                 music?: boolean;
                 monsters?: boolean;
+                assets?: boolean;
             };
             header?: never;
             path?: never;

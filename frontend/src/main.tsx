@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
+import { AssetsGate } from '@/components/mapkit/AssetsGate'
 import { AppShell } from '@/components/layout/AppShell'
 import { OverviewPage } from '@/pages/OverviewPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
@@ -86,7 +87,9 @@ const router = createBrowserRouter([
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <AssetsGate>
+        <RouterProvider router={router} />
+      </AssetsGate>
     </QueryClientProvider>
   </StrictMode>,
 )
