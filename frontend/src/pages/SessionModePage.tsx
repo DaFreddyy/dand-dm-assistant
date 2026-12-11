@@ -1,6 +1,8 @@
-import { CheckCircle2, Clock, EyeOff, Heart, Minus, MonitorUp, Moon, Music, NotebookPen, Plus, Shield, Eye, Sunrise, Swords } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Clock, EyeOff, Heart, Minus, MonitorUp, Moon, MoreHorizontal, Music, NotebookPen, Plus, Shield, Eye, Sunrise, Swords } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { MenuButton } from '@/components/MenuButton'
+import { useThreads } from '@/api/memory'
 import {
   QUEST_STATUS,
   type QuestStatus,
@@ -12,6 +14,7 @@ import {
   useQuests,
   useScene,
   useUpdateQuest,
+  useScenes,
   useUpdateScene,
 } from '@/api/adventures'
 import { type NPC, type PC, useNpcs, usePcs, useUpdatePc } from '@/api/entities'
@@ -121,6 +124,7 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
     else navigate('/kampf')
   })
   const party = pcs.filter((p) => (session.pc_ids ?? []).includes(p.id))
+  const { data: openThreads = [] } = useThreads(cid, { thread_status: 'open' })
 
   return (
     <div className="space-y-4 p-5">
@@ -139,48 +143,52 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
             </option>
           ))}
         </select>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() =>
-            create.mutate(
-              { real_date: new Date().toISOString().slice(0, 10), pc_ids: pcs.filter((p) => p.is_active !== false).map((p) => p.id) },
-              { onSuccess: (s) => onSelect(s.id) },
-            )
-          }
-        >
-          <Plus className="size-4" /> Neue Sitzung
-        </Button>
+        {/* drei Hauptaktionen, Seltenes unter „Zeigen“ und „Mehr“ (Nutzbarkeit Phase 4) */}
         <div className="ml-auto flex flex-wrap gap-2">
-          <RestButtons sessionId={session.id} />
           {!combat ? (
-            <Button onClick={startCombat} title="Anwesende Charaktere und Gegner der aktiven Szene in die Initiative">
+            <Button variant="primary" onClick={startCombat} title="Anwesende Charaktere und Gegner der aktiven Szene in die Initiative">
               <Swords className="size-4" /> Kampf <Kbd>Alt K</Kbd>
             </Button>
           ) : (
-            <Button onClick={() => navigate('/kampf')} title="Battlemap mit Figuren">
+            <Button variant="primary" onClick={() => navigate('/kampf')} title="Battlemap mit Figuren">
               <Swords className="size-4" /> Kampfkarte <Kbd>Alt K</Kbd>
             </Button>
           )}
           <Button onClick={() => openCapture({ session_id: session.id })}>
             <NotebookPen className="size-4" /> Begegnung <Kbd>Alt I</Kbd>
           </Button>
-          <PresentButton
-            size="md"
-            body={{ mode: 'quests', campaign_id: cid }}
-            label="Quests zeigen"
-            shownLabel="Quests ausblenden"
-            toastText="Aktive Quests werden gezeigt"
-          />
-          <Button onClick={() => present.mutate({ mode: 'blank' }, { onSuccess: () => toast('Schwarzbild') })} title="Alt+B">
-            <EyeOff className="size-4" /> Schwarzbild
-          </Button>
-          <Button onClick={openPresentationWindow}>
-            <MonitorUp className="size-4" /> Spielerfenster
-          </Button>
-          <Button variant="primary" onClick={() => setCloseOpen(true)}>
-            <CheckCircle2 className="size-4" /> Sitzung abschließen
-          </Button>
+          <MenuButton label="Zeigen" icon={<MonitorUp className="size-4" />} title="Was die Spieler sehen">
+            <PresentButton
+              size="md"
+              body={{ mode: 'quests', campaign_id: cid }}
+              label="Quests zeigen"
+              shownLabel="Quests ausblenden"
+              toastText="Aktive Quests werden gezeigt"
+            />
+            <Button variant="ghost" onClick={() => present.mutate({ mode: 'blank' }, { onSuccess: () => toast('Schwarzbild') })} title="Alt+B">
+              <EyeOff className="size-4" /> Schwarzbild <Kbd>Alt B</Kbd>
+            </Button>
+            <Button variant="ghost" onClick={openPresentationWindow}>
+              <MonitorUp className="size-4" /> Spielerfenster öffnen
+            </Button>
+          </MenuButton>
+          <MenuButton label="Mehr" icon={<MoreHorizontal className="size-4" />}>
+            <RestButtons sessionId={session.id} />
+            <Button
+              variant="ghost"
+              onClick={() =>
+                create.mutate(
+                  { real_date: new Date().toISOString().slice(0, 10), pc_ids: pcs.filter((p) => p.is_active !== false).map((p) => p.id) },
+                  { onSuccess: (s) => onSelect(s.id) },
+                )
+              }
+            >
+              <Plus className="size-4" /> Neue Sitzung
+            </Button>
+            <Button variant="ghost" onClick={() => setCloseOpen(true)}>
+              <CheckCircle2 className="size-4" /> Sitzung abschließen …
+            </Button>
+          </MenuButton>
         </div>
       </header>
 
@@ -201,7 +209,7 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
 
       {combat && <InitiativeTracker combat={combat} />}
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="space-y-4">
           <ActiveScene sceneId={activeSceneId} onSelect={setActiveSceneId} currentLocationId={locationId} time={time} />
           {cid && <CurrentLocation campaignId={cid} locations={allLocations} npcs={allNpcs} locationId={locationId} onSelect={setLocationId} time={time} onTime={(t) => cid && setTime(cid, t)} />}
@@ -210,17 +218,19 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
           <MusicQuickBar />
           <RulePins sceneId={activeSceneId} />
           <QuickNotes session={session} />
-          <section>
-            <h2 className="mb-2 text-sm font-semibold">Offene Fäden</h2>
-            <ThreadList status="open" />
-          </section>
+          {openThreads.length > 0 && (
+            <section>
+              <h2 className="mb-2 text-sm font-semibold">Offene Fäden ({openThreads.length})</h2>
+              <ThreadList status="open" />
+            </section>
+          )}
         </div>
       </div>
 
-      <section>
-        <h2 className="mb-2 text-sm font-semibold">Begegnungen dieser Sitzung</h2>
+      <details className="group">
+        <summary className="cursor-pointer text-sm font-semibold text-muted group-open:mb-2 group-open:text-fg">Begegnungen dieser Sitzung</summary>
         <Timeline filters={{ session_id: session.id }} emptyText="Noch keine – Alt+I erfasst eine Begegnung." />
-      </section>
+      </details>
 
       <Modal open={closeOpen} onClose={() => setCloseOpen(false)} title={`Sitzung ${session.number} abschließen`} className="max-w-2xl">
         <CloseSessionForm session={session} activeSceneId={activeSceneId} onDone={() => setCloseOpen(false)} />
@@ -306,16 +316,16 @@ function ActiveScene({ sceneId, onSelect, currentLocationId, time }: { sceneId: 
   const options = scene && !planned.some((s) => s.id === scene.id) ? [scene, ...planned] : planned
 
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-panel p-4">
+    <section className="space-y-3 rounded-lg border border-border bg-panel p-4" aria-label="Aktive Szene">
       <div className="flex items-center gap-2">
-        <h2 className="text-sm font-semibold">Aktive Szene</h2>
+        <h2 className="text-[11px] font-semibold tracking-wide text-muted uppercase">Szene</h2>
         <select
           aria-label="Aktive Szene"
           value={sceneId ?? ''}
           onChange={(e) => onSelect(e.target.value ? Number(e.target.value) : null)}
-          className="h-8 flex-1 rounded-md border border-border bg-panel px-2 text-sm"
+          className="h-10 min-w-0 flex-1 rounded-md border border-border bg-panel-2 px-2 font-display text-lg font-semibold"
         >
-          <option value="">– Szene wählen –</option>
+          <option value="">{planned.length ? '– Szene wählen –' : '– keine geplanten Szenen –'}</option>
           {options.map((s) => (
             <option key={s.id} value={s.id}>
               {s.title} ({SCENE_TYPE[s.type ?? 'combat']})
@@ -323,12 +333,43 @@ function ActiveScene({ sceneId, onSelect, currentLocationId, time }: { sceneId: 
           ))}
         </select>
       </div>
-      {scene ? <SceneDetails scene={scene} onDone={() => onSelect(null)} currentLocationId={currentLocationId} time={time} /> : (
-        <p className="text-sm text-muted">
-          {planned.length ? 'Wähle die Szene, die gerade gespielt wird.' : 'Keine geplanten Szenen – lege sie unter „Abenteuer“ an.'}
-        </p>
+      {scene ? (
+        <SceneDetails scene={scene} onDone={() => onSelect(null)} onNext={onSelect} currentLocationId={currentLocationId} time={time} />
+      ) : (
+        !planned.length && <p className="text-xs text-muted">Szenen legst du im Abenteuer an.</p>
       )}
     </section>
+  )
+}
+
+/**
+ * Wie es nach der Szene weitergeht: die Verzweigungen der Szene, sonst die nächste geplante Szene
+ * des Abenteuers. Ein Klick markiert die aktuelle als gespielt und macht die nächste aktiv.
+ */
+function NextScenes({ scene, onNext }: { scene: Scene; onNext: (id: number) => void }) {
+  const { data: siblings = [] } = useScenes(scene.adventure_id)
+  const update = useUpdateScene(scene.id)
+  const toast = useToasts((s) => s.show)
+  const byId = new Map(siblings.map((s) => [s.id, s]))
+  const branches = (scene.branches ?? []).flatMap((b) => {
+    const to = b.to_scene_id ? byId.get(b.to_scene_id) : undefined
+    return to ? [{ to, condition: b.condition?.trim() }] : []
+  })
+  const ordered = [...siblings].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id)
+  const after = ordered.slice(ordered.findIndex((s) => s.id === scene.id) + 1).find((s) => (s.status ?? 'planned') === 'planned')
+  const targets = branches.length ? branches : after ? [{ to: after, condition: undefined }] : []
+  if (!targets.length) return null
+  const go = (id: number, title: string) =>
+    update.mutate({ status: 'played' }, { onSuccess: () => { toast(`„${scene.title}“ gespielt – weiter mit „${title}“`); onNext(id) } })
+  return (
+    <div className="flex flex-wrap items-center gap-2" data-testid="next-scenes">
+      {targets.map(({ to, condition }) => (
+        <Button key={to.id} size="sm" onClick={() => go(to.id, to.title)} title={condition ? `Wenn: ${condition}` : 'Nächste geplante Szene des Abenteuers'}>
+          {condition && <span className="max-w-60 truncate text-muted">{condition}</span>}
+          <ArrowRight className="size-4" /> {to.title}
+        </Button>
+      ))}
+    </div>
   )
 }
 
@@ -353,7 +394,7 @@ function SceneMusicButton({ mood: name }: { mood: string }) {
   )
 }
 
-function SceneDetails({ scene, onDone, currentLocationId, time }: { scene: Scene; onDone: () => void; currentLocationId?: number | null; time?: TimeOfDay | 'all' }) {
+function SceneDetails({ scene, onDone, onNext, currentLocationId, time }: { scene: Scene; onDone: () => void; onNext: (id: number) => void; currentLocationId?: number | null; time?: TimeOfDay | 'all' }) {
   const cid = useApp((s) => s.campaignId)!
   const { data: npcs = [] } = useNpcs(cid)
   const { data: locations = [] } = useLocations(cid)
@@ -409,6 +450,7 @@ function SceneDetails({ scene, onDone, currentLocationId, time }: { scene: Scene
       </div>
       {/* steht der Ort der Szene schon unter „Aktueller Ort“, dort nicht doppelt */}
       {scene.location_id !== currentLocationId && <PresenceList presence={withVisitors(presenceAround(locations, scene.location_id), npcs, locations.find((l) => l.id === scene.location_id))} npcs={npcs} showLocation time={time} />}
+      <NextScenes scene={scene} onNext={onNext} />
     </div>
   )
 }
@@ -640,6 +682,7 @@ export function RestButtons({ sessionId }: { sessionId: number }) {
         <Sunrise className="size-4" /> Kurze Rast
       </Button>
       <Button
+        data-keep-open={confirm ? undefined : true}
         variant={confirm ? 'primary' : 'ghost'}
         disabled={longRest.isPending}
         onBlur={() => setConfirm(false)}
