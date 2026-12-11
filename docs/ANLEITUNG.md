@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.68.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.69.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -35,7 +35,7 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
   - **Abenteuer:** das laufende, sonst das zuletzt bearbeitete geplante, mit Ziel, den nächsten geplanten Szenen und „Weiter vorbereiten“.
   - **Offene Fäden** und **Zuletzt bearbeitet:** NPCs, Orte, Szenen, Abenteuer und Handouts.
   - Beschreibung und Kalender sowie „Export, Import und Umzug“ sind zum Aufklappen. Die Modul-Kacheln sind weg, alle Bereiche stehen in der Seitenleiste.
-- **Seitenleiste links (0.65.0 neu geordnet):** oben Kampagne und Suche, dann **Übersicht** und vier Gruppen: **Am Tisch** (Spieltisch, Kampfkarte, Spieleransicht F9, Spielerfenster, Musik, Würfeln), **Vorbereitung** (Abenteuer, Orte, NPCs, Fraktionen, Karten, Handouts, Quests, Spielercharaktere), **Nachschlagen** (Regeln, Vorlagen, Zufallstabellen) und **Archiv** (Sitzungen, Begegnungen, Zeitleiste, Beziehungen, Tags). Ein Klick auf die Überschrift klappt eine Gruppe ein oder aus (merkt sich die App); Nachschlagen und Archiv sind anfangs eingeklappt, die Gruppe der geöffneten Seite ist immer offen. Ganz unten: Über & Updates und der Knopf für Taverne (dunkel) / Pergament (hell).
+- **Seitenleiste links (0.65.0 neu geordnet):** oben Kampagne und Suche, dann **Übersicht** und vier Gruppen: **Am Tisch** (Spieltisch, Kampfkarte, Spieleransicht F9, Spielerfenster, Musik, Würfeln), **Vorbereitung** (Abenteuer, Orte, NPCs, Fraktionen, Karten, Handouts, Quests, Spielercharaktere), **Nachschlagen** (Regeln, Vorlagen, Zufallstabellen) und **Archiv** (Sitzungen, Begegnungen, Zeitleiste, Beziehungen, Tags). Ein Klick auf die Überschrift klappt eine Gruppe ein oder aus (merkt sich die App); Nachschlagen und Archiv sind anfangs eingeklappt, die Gruppe der geöffneten Seite ist immer offen. Von Vorbereitung, Nachschlagen und Archiv ist immer nur eine offen (seit 0.69.0), damit die Leiste auf dem Laptop nicht scrollt. Ganz unten: Über & Updates und der Knopf für Taverne (dunkel) / Pergament (hell).
 - **Tabs oben:** geöffnete Einträge bleiben als Tabs offen, wie im Browser.
 - **Kontextpanel rechts:** zu einem geöffneten Eintrag Tags, Rückverweise („Erwähnt in“), Regelverweise, Haltungen und offene Fäden. Auf breiten Bildschirmen ist es offen, auf dem Laptop (unter 1500 px Breite) zu – der Knopf oben rechts in der Tab-Leiste öffnet und schließt es, eine Zahl daran zeigt, wie viele Verweise drinstehen. Leere Bereiche stehen nur als eine Zeile da, der Hinweis dazu erscheint beim Darüberfahren.
 - **Begriffe:** *Spieltisch* = die Seite für den laufenden Abend; *Spieleransicht* = was die Spieler sehen, in diesem Fenster per F9; *Spielerfenster* = dieselbe Ansicht in einem eigenen Fenster für Beamer oder zweiten Bildschirm; *NPC* = Nichtspielercharakter.
@@ -235,6 +235,11 @@ Seitenleiste → **Spieltisch**. Alles für den laufenden Abend auf einer Seite:
 - „Spielern zeigen“ → Reihenfolge in der Spieleransicht, ohne Gegner-TP.
 
 **Kampfkarte** (Seitenleiste „Kampfkarte“ oder Alt+K bei Szene mit Battlemap):
+
+- **Werkzeugleiste (0.69.0):**
+  - Sichtbar bleiben Lineal (M), Bereich (B), Aufdecken (N), Nebel, Sicht der SC und Zurück.
+  - Unter **„Karte ▾“** liegen Gelände ändern (G), Licht, Raster ein-/ausblenden, Alles verdecken (zweiter Klick bestätigt) und Im Kartenbau bearbeiten.
+  - Der Tastatur-Knopf rechts neben dem Zoom zeigt alle **Tastenkürzel**.
 - Figuren aus „Nicht auf der Karte“ auf die Karte ziehen; Ziehen zeigt die Strecke (jedes Feld 1,5 m, auch diagonal).
 - **M** Lineal, **B** Wirkungsbereich (Kegel, Kugel, Linie …, zeigt Betroffene), **N** Nebel aufdecken, **Strg+Z** Bewegung zurück.
 - „Spielern zeigen“ – Spieler sehen die Karte live, aber keine TP und keine verborgenen Figuren.

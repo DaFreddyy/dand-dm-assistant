@@ -1,5 +1,6 @@
-import { CloudSun, Crosshair, Flame, Swords, Grid3x3, Maximize, Minus, Mountain, Plus, Ruler, Sun, Undo2 } from 'lucide-react'
-import { type DragEvent, type PointerEvent, type ReactNode, type WheelEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { CloudSun, Crosshair, Flame, Swords, Grid3x3, Keyboard, Map as MapIcon, Maximize, Minus, Mountain, Plus, Ruler, Sun, Undo2 } from 'lucide-react'
+import { MenuButton } from '@/components/MenuButton'
+import { type DragEvent, Fragment, type PointerEvent, type ReactNode, type WheelEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { mediaUrl } from '@/api/client'
 import type { Combat, CombatArea, CombatAreaIn, Combatant } from '@/api/combat'
 import type { Layout } from '@/api/mapkit'
@@ -118,6 +119,7 @@ export function BattleMap({
   onMove,
   onShowLevel,
   tools,
+  mapMenu,
   onAreaCreate,
   onAreaDelete,
   onReveal,
@@ -139,6 +141,8 @@ export function BattleMap({
   onShowLevel?: (level: number) => void
   /** weitere Knöpfe in der Werkzeugleiste (z. B. Nebel) */
   tools?: ReactNode
+  /** zusätzliche Einträge im Menü „Karte“ (z. B. Kartenbau, alles verdecken) */
+  mapMenu?: ReactNode
   onAreaCreate?: (area: CombatAreaIn) => void
   onAreaDelete?: (area: CombatArea) => void
   /** Rechteck aufdecken (normierte Bildkoordinaten 0..1) */
@@ -706,37 +710,41 @@ export function BattleMap({
             <CloudSun className="size-4" /> Aufdecken <Kbd>N</Kbd>
           </Button>
         )}
-        {canEditLayout && (
-          <Button size="sm" variant={tool === 'terrain' ? 'primary' : 'secondary'} onClick={() => setTool('terrain')} title="Gelände ändern (G): Hindernisse, Wände, Untergrund">
-            <Mountain className="size-4" /> Gelände <Kbd>G</Kbd>
+        {tools}
+        {/* Seltenes zur Karte im Menü (Nutzbarkeit Phase 5) */}
+        <MenuButton label="Karte" icon={<MapIcon className="size-4" />} align="left" title="Gelände, Licht, Raster, Kartenbau">
+          {canEditLayout && (
+            <Button variant={tool === 'terrain' ? 'primary' : 'ghost'} onClick={() => setTool('terrain')} title="Gelände ändern (G): Hindernisse, Wände, Untergrund">
+              <Mountain className="size-4" /> Gelände ändern <Kbd>G</Kbd>
+            </Button>
+          )}
+          {canEditLayout && layout && (
+            <label data-keep-open className="flex items-center gap-2 px-3 py-1.5 text-sm" title="Umgebungslicht (Regeln 2024). Lichtquellen und Dunkelsicht zählen für „Sicht der SC“.">
+              <Sun className="size-4" /> Licht
+              <select
+                aria-label="Umgebungslicht"
+                value={layout.data.ambient ?? 'bright'}
+                onChange={(e) =>
+                  changeLayout({ ...layout, data: { ...layout.data, ambient: e.target.value as 'bright' | 'dim' | 'dark' } }, `Licht: ${AMBIENT_LABEL[e.target.value as 'bright']}`)
+                }
+                className="ml-auto h-8 rounded-md border border-border bg-panel px-1 text-xs text-fg"
+              >
+                {(['bright', 'dim', 'dark'] as const).map((a) => (
+                  <option key={a} value={a}>
+                    {AMBIENT_LABEL[a]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <Button variant="ghost" onClick={() => setShowGrid((g) => !g)} aria-pressed={showGrid} title="Raster ein/aus">
+            <Grid3x3 className="size-4" /> {showGrid ? 'Raster ausblenden' : 'Raster einblenden'}
           </Button>
-        )}
-        {canEditLayout && layout && (
-          <label className="flex items-center gap-1 text-xs text-muted" title="Umgebungslicht (Regeln 2024). Lichtquellen und Dunkelsicht zählen für „Sicht der SC“.">
-            <Sun className="size-4" />
-            <select
-              aria-label="Umgebungslicht"
-              value={layout.data.ambient ?? 'bright'}
-              onChange={(e) =>
-                changeLayout({ ...layout, data: { ...layout.data, ambient: e.target.value as 'bright' | 'dim' | 'dark' } }, `Licht: ${AMBIENT_LABEL[e.target.value as 'bright']}`)
-              }
-              className="h-8 rounded-md border border-border bg-panel px-1 text-xs text-fg"
-            >
-              {(['bright', 'dim', 'dark'] as const).map((a) => (
-                <option key={a} value={a}>
-                  {AMBIENT_LABEL[a]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <Button size="sm" variant={showGrid ? 'primary' : 'secondary'} onClick={() => setShowGrid((g) => !g)} aria-pressed={showGrid} title="Raster ein/aus">
-          <Grid3x3 className="size-4" /> Raster
-        </Button>
+          {mapMenu}
+        </MenuButton>
         <Button size="sm" onClick={undo} disabled={!history.length} title="Letzte Bewegung oder Kartenänderung zurück (Strg+Z)">
           <Undo2 className="size-4" /> Zurück
         </Button>
-        {tools}
         <div className="ml-auto flex items-center gap-1">
           <Button size="icon" onClick={() => zoom(1.25)} aria-label="Vergrößern" title="Vergrößern (Mausrad)">
             <Plus className="size-4" />
@@ -752,6 +760,9 @@ export function BattleMap({
               <Crosshair className="size-4" />
             </Button>
           )}
+          <MenuButton label="" icon={<Keyboard className="size-4" />} title="Tastenkürzel">
+            <ShortcutHelp />
+          </MenuButton>
         </div>
       </div>
 
@@ -1330,4 +1341,37 @@ function TerrainPreview({ draft, gesture, hover, grid }: { draft: TerrainDraft; 
   }
   const c = { col: Math.floor(hover.x), row: Math.floor(hover.y) }
   return <rect x={grid.offsetX + px(c.col)} y={grid.offsetY + px(c.row)} width={grid.size} height={grid.size} fill={draft.mode === 'erase' ? 'rgba(248,113,113,0.3)' : 'rgba(255,255,255,0.18)'} stroke="white" strokeOpacity={0.6} strokeWidth={grid.size / 30} pointerEvents="none" />
+}
+
+const SHORTCUTS: [string, string][] = [
+  ['M', 'Lineal (auch rechte Maustaste ziehen)'],
+  ['B', 'Wirkungsbereich'],
+  ['N', 'Nebel aufdecken'],
+  ['G', 'Gelände ändern'],
+  ['Pfeiltasten', 'Figur bewegen (Umschalt = 2 Felder)'],
+  ['Strg+Z', 'Zurück'],
+  ['Mausrad', 'Zoomen'],
+  ['Alt+→ / Alt+←', 'Nächster / voriger Zug'],
+  ['Alt+K', 'Zum Spieltisch'],
+  ['Alt+B', 'Schwarzbild'],
+  ['F9', 'Spieleransicht'],
+]
+
+/** Tastenkürzel der Kampfkarte auf einen Blick */
+function ShortcutHelp() {
+  return (
+    <div data-keep-open className="w-72 p-2 text-sm" data-testid="shortcut-help">
+      <div className="mb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">Tastenkürzel</div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        {SHORTCUTS.map(([k, v]) => (
+          <Fragment key={k}>
+            <dt>
+              <Kbd>{k}</Kbd>
+            </dt>
+            <dd className="text-muted">{v}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </div>
+  )
 }

@@ -122,8 +122,8 @@ describe('BattlePage', () => {
     state.combat = { ...state.combat!, map_id: 3 }
     state.map = { id: 3, name: 'Höhle', media_id: 1, width: 500, height: 500, grid_size_px: 50, fog_enabled: true, reveals: [] }
     renderPage()
-    expect(screen.getByText(/Noch nichts aufgedeckt/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Nebel' }))
+    expect(screen.getByText(/nichts aufgedeckt/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Nebel/ }))
     expect(state.mapPatch).toEqual([{ fog_enabled: false }])
   })
 

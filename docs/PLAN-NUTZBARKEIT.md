@@ -33,8 +33,8 @@ Jede Phase wird ein eigener PR mit Doku, Tests und einer Prüfung bei 1366 × 76
 | 3 Lesen statt Formular | NPC, Ort, Szene und Abenteuer öffnen als Leseansicht. Das Wichtigste steht oben, Links sind klickbar, „Bearbeiten“ (E) schaltet auf das heutige Formular. Am Spieltisch immer Leseansicht. | ✅ 0.66.0 (überall Standard; neue/fast leere Einträge im Formular; Doppelklick springt ins Feld) |
 | 4 Spieltisch aufräumen | Szene und Ort groß oben, mit „Nächste Szene →“ aus dem Abenteuer. Drei Hauptknöpfe (Kampf, Begegnung, Zeigen), der Rest unter „Mehr“. Leere Kästen ausblenden, aktive Szene als Leseansicht. | ✅ 0.67.0 (nächste Szene über Verzweigungen bzw. Reihenfolge) |
 | 2 Startseite als Cockpit | Nächste Sitzung, aktives Abenteuer mit nächsten Szenen, offene Fäden, zuletzt bearbeitet. Knöpfe „Sitzung starten“ und „Weiter vorbereiten“. Beschreibung einklappbar. | ✅ 0.68.0 |
-| 5 Kampfkarte entschlacken | Werkzeuge gruppiert (Messen, Sicht/Nebel, „Karte bearbeiten ▾“), Seltenes ins Menü, Tastenkürzel-Übersicht unter „?“. | offen |
+| 5 Kampfkarte entschlacken | Werkzeuge gruppiert (Messen, Sicht/Nebel, „Karte bearbeiten ▾“), Seltenes ins Menü, Tastenkürzel-Übersicht unter „?“. | ✅ 0.69.0 |
 | 6 NPC-Orte zusammenführen | „Wo zu finden“ (Liste mit Tageszeit; „Ansässig in“ wird Eintrag „wohnt hier“) plus „gerade hier“ als Zustand des Spieltischs. Datenmigration, OK von Fred am 11.12. | ✅ 0.66.1 |
-| dauerhaft | Ein Test öffnet jede Seite bei 1366 × 768 und meldet abgeschnittene oder seitlich überstehende Inhalte. | offen |
+| dauerhaft | Ein Test öffnet jede Seite bei 1366 × 768 und meldet abgeschnittene oder seitlich überstehende Inhalte. | ✅ 0.69.0 `tools/laptop-check.mjs` (lokal mit Playwright, nicht in der CI); fand gleich die scrollende Seitenleiste bei Nachschlagen/Archiv → Akkordeon |
 
 Reihenfolge: 1 → 3 → 4 → 2 → 5 → 6.
