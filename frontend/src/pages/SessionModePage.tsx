@@ -37,6 +37,8 @@ import { useTab } from '@/hooks/useTab'
 import { type SceneMember, applyHp, formatBonus, groupMembers, hpConditionLabel, membersSummary, scaledHp } from '@/lib/dnd'
 import { useRuleTitle } from '@/hooks/useConditionOptions'
 import { PresenceList } from '@/components/LocationNpcs'
+import { CurrentLocation } from '@/components/CurrentLocation'
+import { useSessionPlace } from '@/stores/sessionPlace'
 import { presenceAround } from '@/lib/locationNpcs'
 import { music, useMusic } from '@/lib/music'
 import { cn } from '@/lib/utils'
@@ -86,6 +88,17 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
   const toast = useToasts((s) => s.show)
   const create = useCreateSession(cid)
   const [activeSceneId, setActiveSceneId] = useState<number | null>(null)
+  // wo die Gruppe gerade ist (auch ohne Szene); eine Szene setzt ihren Ort
+  const locationId = useSessionPlace((s) => (cid ? (s.location[cid] ?? null) : null))
+  const setPlace = useSessionPlace((s) => s.setLocation)
+  const setLocationId = (id: number | null) => cid && setPlace(cid, id)
+  const { data: activeScene } = useScene(activeSceneId)
+  const sceneLocationId = activeScene?.location_id ?? null
+  useEffect(() => {
+    if (cid && sceneLocationId) setPlace(cid, sceneLocationId)
+  }, [cid, sceneLocationId, setPlace])
+  const { data: allLocations = [] } = useLocations(cid)
+  const { data: allNpcs = [] } = useNpcs(cid)
   const [closeOpen, setCloseOpen] = useState(false)
   const { data: combat } = useCombat(cid)
   const combatActions = useCombatActions(cid, combat?.id ?? null)
@@ -187,7 +200,10 @@ function SessionMode({ session, sessions, onSelect }: { session: GameSession; se
       {combat && <InitiativeTracker combat={combat} />}
 
       <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
-        <ActiveScene sceneId={activeSceneId} onSelect={setActiveSceneId} />
+        <div className="space-y-4">
+          <ActiveScene sceneId={activeSceneId} onSelect={setActiveSceneId} currentLocationId={locationId} />
+          {cid && <CurrentLocation campaignId={cid} locations={allLocations} npcs={allNpcs} locationId={locationId} onSelect={setLocationId} />}
+        </div>
         <div className="space-y-4">
           <MusicQuickBar />
           <RulePins sceneId={activeSceneId} />
@@ -280,7 +296,7 @@ function PartyCard({ pc }: { pc: PC }) {
   )
 }
 
-function ActiveScene({ sceneId, onSelect }: { sceneId: number | null; onSelect: (id: number | null) => void }) {
+function ActiveScene({ sceneId, onSelect, currentLocationId }: { sceneId: number | null; onSelect: (id: number | null) => void; currentLocationId?: number | null }) {
   const cid = useApp((s) => s.campaignId)!
   const { data: planned = [] } = useCampaignScenes(cid, 'planned')
   const { data: scene } = useScene(sceneId)
@@ -305,7 +321,7 @@ function ActiveScene({ sceneId, onSelect }: { sceneId: number | null; onSelect: 
           ))}
         </select>
       </div>
-      {scene ? <SceneDetails scene={scene} onDone={() => onSelect(null)} /> : (
+      {scene ? <SceneDetails scene={scene} onDone={() => onSelect(null)} currentLocationId={currentLocationId} /> : (
         <p className="text-sm text-muted">
           {planned.length ? 'Wähle die Szene, die gerade gespielt wird.' : 'Keine geplanten Szenen – lege sie unter „Abenteuer“ an.'}
         </p>
@@ -335,7 +351,7 @@ function SceneMusicButton({ mood: name }: { mood: string }) {
   )
 }
 
-function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
+function SceneDetails({ scene, onDone, currentLocationId }: { scene: Scene; onDone: () => void; currentLocationId?: number | null }) {
   const cid = useApp((s) => s.campaignId)!
   const { data: npcs = [] } = useNpcs(cid)
   const { data: locations = [] } = useLocations(cid)
@@ -389,7 +405,8 @@ function SceneDetails({ scene, onDone }: { scene: Scene; onDone: () => void }) {
           <NpcQuick key={npc.id} npc={npc} count={count} role={role} hpPercent={hp_percent} members={members} />
         ))}
       </div>
-      <PresenceList presence={presenceAround(locations, scene.location_id)} npcs={npcs} showLocation />
+      {/* steht der Ort der Szene schon unter „Aktueller Ort“, dort nicht doppelt */}
+      {scene.location_id !== currentLocationId && <PresenceList presence={presenceAround(locations, scene.location_id)} npcs={npcs} showLocation />}
     </div>
   )
 }
