@@ -64,7 +64,7 @@ export function RandomTableListPage() {
           return (
             <section key={cat.value} aria-label={cat.label}>
               <h2 className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">{cat.label}</h2>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
                 {list.map((t) => (
                   <TableCard key={t.id} table={t} />
                 ))}

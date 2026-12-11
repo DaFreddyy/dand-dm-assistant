@@ -8,9 +8,10 @@ function initials(name: string) {
   return (
     name
       .split(/\s+/)
-      .filter(Boolean)
+      // nur Wörter mit Buchstabe oder Ziffer – „H1 – Brief“ ergibt „HB“, nicht „H–“
+      .filter((w) => /[\p{L}\p{N}]/u.test(w))
       .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase())
+      .map((w) => w.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase())
       .join('') || '?'
   )
 }

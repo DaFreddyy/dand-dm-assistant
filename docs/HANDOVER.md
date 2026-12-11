@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-**Stand: 2026-12-11 · Version 0.64.0 · Auftrag 11.12. 11:46 erledigt: NSC-Seite „Anzutreffen an“ (#78), Spieleransicht über Stockwerke (#79), Deckung durch Figuren (#80), Layout über Bildkarten (#81), eigene Grafiken (#82).**
+**Stand: 2026-12-11 · Version 0.64.1 · Auftrag 11.12. 11:46 erledigt: NSC-Seite „Anzutreffen an“ (#78), Spieleransicht über Stockwerke (#79), Deckung durch Figuren (#80), Layout über Bildkarten (#81), eigene Grafiken (#82).**
 
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
@@ -51,6 +51,7 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 | #80 | 0.62.0 | Deckung durch Figuren: Kreaturen zwischen Angreifer und Ziel geben halbe Deckung (Regeln 2024) |
 | #81 | 0.63.0 | Layout über Bildkarten: Wände, Türen, Gegenstände auf hochgeladener Battlemap, Sicht/Licht/Deckung/Nebel im Bildraster |
 | #82 | 0.64.0 | Eigene Grafiken: lokaler Ordner mit PNG/WebP als Gegenstände im Kartenbau, nicht im Repo, im Komplett-Export |
+| #83 | 0.64.1 | Listen auf schmalen Bildschirmen: Spalten nach Breite, Handout-Knopf unter dem Text, Initialen ohne Satzzeichen |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.
