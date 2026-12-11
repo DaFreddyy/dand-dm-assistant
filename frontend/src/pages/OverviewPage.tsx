@@ -1,13 +1,12 @@
 import { Download, FileJson, FileText } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
 import { exportUrl, useCampaign, useUpdateCampaign } from '@/api/campaigns'
 import { CampaignImport } from '@/components/CampaignImport'
+import { Cockpit } from '@/components/Cockpit'
 import { FullBackupPanel } from '@/components/FullBackupPanel'
 import { Input, Label, SaveIndicator, Textarea } from '@/components/ui'
 import { useAutosave } from '@/hooks/useAutosave'
 import { useTab } from '@/hooks/useTab'
-import { MODULES } from '@/modules'
 import { useApp } from '@/stores/app'
 
 const DOWNLOAD_CLASS =
@@ -69,48 +68,36 @@ function CampaignEditor({
         </div>
       </header>
 
-      <section className="grid gap-4 md:grid-cols-3">
-        <div className="md:col-span-2">
-          <Label htmlFor="desc">Beschreibung</Label>
-          <Textarea
-            id="desc"
-            className="min-h-40"
-            value={draft.description}
-            onChange={(e) => change('description', e.target.value)}
-            placeholder="Worum geht es in der Kampagne?"
-          />
-        </div>
-        <div>
-          <Label htmlFor="cal">In-Game-Kalender</Label>
-          <Input
-            id="cal"
-            value={draft.ingame_calendar}
-            onChange={(e) => change('ingame_calendar', e.target.value)}
-            placeholder="z. B. Kalender von Harptos"
-          />
-          <p className="mt-2 text-xs text-muted">Alles wird automatisch gespeichert.</p>
-        </div>
-      </section>
+      <Cockpit />
 
-      <section>
-        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">Module</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {MODULES.slice(1).map((m) => (
-            <Link
-              key={m.path}
-              to={m.path}
-              className="rounded-lg border border-border bg-panel p-4 transition-colors hover:border-accent"
-            >
-              <div className="mb-1 flex items-center gap-2 font-serif text-[17px] font-semibold">
-                <m.icon className="size-4 text-accent" />
-                {m.label}
-              </div>
-              <p className="text-xs text-muted">{m.description}</p>
-            </Link>
-          ))}
+      <details className="group rounded-lg border border-border bg-panel p-4" open={!draft.description}>
+        <summary className="cursor-pointer text-sm font-semibold text-muted group-open:mb-3 group-open:text-fg">Beschreibung & Kalender</summary>
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="md:col-span-2">
+            <Label htmlFor="desc">Beschreibung</Label>
+            <Textarea
+              id="desc"
+              className="min-h-32"
+              value={draft.description}
+              onChange={(e) => change('description', e.target.value)}
+              placeholder="Worum geht es in der Kampagne?"
+            />
+          </div>
+          <div>
+            <Label htmlFor="cal">In-Game-Kalender</Label>
+            <Input
+              id="cal"
+              value={draft.ingame_calendar}
+              onChange={(e) => change('ingame_calendar', e.target.value)}
+              placeholder="z. B. Kalender von Harptos"
+            />
+          </div>
         </div>
-      </section>
+      </details>
 
+      <details className="group">
+        <summary className="cursor-pointer text-sm font-semibold text-muted group-open:mb-3 group-open:text-fg">Export, Import und Umzug</summary>
+        <div className="space-y-4">
       <section className="space-y-3 rounded-lg border border-border bg-panel p-4">
         <div>
           <h2 className="font-medium">Kampagne exportieren</h2>
@@ -136,6 +123,8 @@ function CampaignEditor({
       </section>
 
       <FullBackupPanel />
+        </div>
+      </details>
     </div>
   )
 }
