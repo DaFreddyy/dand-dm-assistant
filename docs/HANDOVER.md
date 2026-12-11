@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-**Stand: 2026-12-11 · Version 0.69.0 · Auftrag 11.12. 13:41 „Nutzbarkeit“ (Plan `docs/PLAN-NUTZBARKEIT.md`): alle Phasen erledigt.**
+**Stand: 2026-12-11 · Version 0.70.0 · Auftrag 11.12. 15:46 „mach weiter“: Papierkorb erledigt, Abenteuer-Export läuft.**
 
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
@@ -59,6 +59,7 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 | #87 | 0.67.0 | Nutzbarkeit Phase 4: Spieltisch aufgeräumt (3 Hauptknöpfe, nächste Szene, leere Kästen weg) |
 | #88 | 0.68.0 | Nutzbarkeit Phase 2: Startseite als Cockpit |
 | #89 | 0.69.0 | Nutzbarkeit Phase 5 + Laptop-Prüfung: Kampfkarte entschlackt, tools/laptop-check.mjs, Seitenleiste als Akkordeon |
+| #90 | 0.70.0 | Papierkorb: gelöschte Einträge der Kampagne ansehen und wiederherstellen |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.
@@ -176,7 +177,7 @@ Umsetzungsdetails stehen in `docs/ARCHITEKTUR.md` (§3 Design, §5 Roadmap/Abwei
 Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PRUEFLISTE.md` übergeben. Kommen neue Fotos: Werte auslesen, im Familienformat liefern, vorher gegen `app.services.monster_library.scan` prüfen, **nur als ZIP an Fred, nie ins Repo**.
 
 ### Bekannte Lücke
-- Soft Delete ist da, aber es gibt keine Papierkorb-Ansicht zum späteren Wiederherstellen (nur „Rückgängig“ direkt nach dem Löschen).
+- (keine – Papierkorb-Ansicht seit 0.70.0)
 
 ### Als Nächstes geplant
 - **Als Nächstes:** mit Fred klären. Vorschläge:
@@ -262,8 +263,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 210 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 693 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 211 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 694 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 

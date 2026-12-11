@@ -15,6 +15,7 @@ import {
   Shield,
   Swords,
   Tags,
+  Trash2,
   type LucideIcon,
   Users,
 } from 'lucide-react'
@@ -50,6 +51,7 @@ export const MODULES: AppModule[] = [
   { path: '/handouts', label: 'Handouts', icon: FileText, phase: 5, ready: true, description: 'Briefe, Bilder und Aushänge zum Zeigen' },
   { path: '/tabellen', label: 'Zufallstabellen', icon: Dices, phase: 5, ready: true, description: 'Namen, Begegnungen, Beute, Wetter, Gerüchte – Würfeln per Klick' },
   { path: '/tags', label: 'Tags', icon: Tags, phase: 5, ready: true, description: 'Schlagwörter für alle Einträge – vergeben im Kontextpanel' },
+  { path: '/papierkorb', label: 'Papierkorb', icon: Trash2, phase: 5, ready: true, description: 'Gelöschtes ansehen und wiederherstellen' },
 ]
 
 export function moduleForPath(pathname: string): AppModule | undefined {

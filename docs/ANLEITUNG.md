@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.69.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.70.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -35,9 +35,10 @@ Technische Details stehen im [README](../README.md), die Übergabe für neue Cla
   - **Abenteuer:** das laufende, sonst das zuletzt bearbeitete geplante, mit Ziel, den nächsten geplanten Szenen und „Weiter vorbereiten“.
   - **Offene Fäden** und **Zuletzt bearbeitet:** NPCs, Orte, Szenen, Abenteuer und Handouts.
   - Beschreibung und Kalender sowie „Export, Import und Umzug“ sind zum Aufklappen. Die Modul-Kacheln sind weg, alle Bereiche stehen in der Seitenleiste.
-- **Seitenleiste links (0.65.0 neu geordnet):** oben Kampagne und Suche, dann **Übersicht** und vier Gruppen: **Am Tisch** (Spieltisch, Kampfkarte, Spieleransicht F9, Spielerfenster, Musik, Würfeln), **Vorbereitung** (Abenteuer, Orte, NPCs, Fraktionen, Karten, Handouts, Quests, Spielercharaktere), **Nachschlagen** (Regeln, Vorlagen, Zufallstabellen) und **Archiv** (Sitzungen, Begegnungen, Zeitleiste, Beziehungen, Tags). Ein Klick auf die Überschrift klappt eine Gruppe ein oder aus (merkt sich die App); Nachschlagen und Archiv sind anfangs eingeklappt, die Gruppe der geöffneten Seite ist immer offen. Von Vorbereitung, Nachschlagen und Archiv ist immer nur eine offen (seit 0.69.0), damit die Leiste auf dem Laptop nicht scrollt. Ganz unten: Über & Updates und der Knopf für Taverne (dunkel) / Pergament (hell).
+- **Seitenleiste links (0.65.0 neu geordnet):** oben Kampagne und Suche, dann **Übersicht** und vier Gruppen: **Am Tisch** (Spieltisch, Kampfkarte, Spieleransicht F9, Spielerfenster, Musik, Würfeln), **Vorbereitung** (Abenteuer, Orte, NPCs, Fraktionen, Karten, Handouts, Quests, Spielercharaktere), **Nachschlagen** (Regeln, Vorlagen, Zufallstabellen) und **Archiv** (Sitzungen, Begegnungen, Zeitleiste, Beziehungen, Tags, Papierkorb). Ein Klick auf die Überschrift klappt eine Gruppe ein oder aus (merkt sich die App); Nachschlagen und Archiv sind anfangs eingeklappt, die Gruppe der geöffneten Seite ist immer offen. Von Vorbereitung, Nachschlagen und Archiv ist immer nur eine offen (seit 0.69.0), damit die Leiste auf dem Laptop nicht scrollt. Ganz unten: Über & Updates und der Knopf für Taverne (dunkel) / Pergament (hell).
 - **Tabs oben:** geöffnete Einträge bleiben als Tabs offen, wie im Browser.
 - **Kontextpanel rechts:** zu einem geöffneten Eintrag Tags, Rückverweise („Erwähnt in“), Regelverweise, Haltungen und offene Fäden. Auf breiten Bildschirmen ist es offen, auf dem Laptop (unter 1500 px Breite) zu – der Knopf oben rechts in der Tab-Leiste öffnet und schließt es, eine Zahl daran zeigt, wie viele Verweise drinstehen. Leere Bereiche stehen nur als eine Zeile da, der Hinweis dazu erscheint beim Darüberfahren.
+- **Papierkorb (0.70.0):** Seitenleiste → Archiv → **Papierkorb**. Dort steht alles, was in dieser Kampagne gelöscht wurde: Abenteuer, Szenen, NPCs, Orte, Karten, Sitzungen und mehr, die zuletzt gelöschten zuerst. Ein Filter wählt die Art. **Wiederherstellen** holt einen Eintrag zurück. Endgültig gelöscht wird nichts; Gelöschtes stört nur nicht mehr in Listen und Auswahlfeldern.
 - **Begriffe:** *Spieltisch* = die Seite für den laufenden Abend; *Spieleransicht* = was die Spieler sehen, in diesem Fenster per F9; *Spielerfenster* = dieselbe Ansicht in einem eigenen Fenster für Beamer oder zweiten Bildschirm; *NPC* = Nichtspielercharakter.
 - **Lesen und Bearbeiten (0.66.0):**
   - NPCs, Orte, Szenen und Abenteuer öffnen als **Leseansicht**, oben steht das Wichtigste für den Tisch:

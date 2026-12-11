@@ -126,7 +126,7 @@ const ITEM = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1 text-sm te
 const GROUPS: { id: SidebarGroup; label: string; paths: string[] }[] = [
   { id: 'prep', label: 'Vorbereitung', paths: ['/abenteuer', '/orte', '/npcs', '/fraktionen', '/karten', '/handouts', '/quests', '/spieler'] },
   { id: 'lookup', label: 'Nachschlagen', paths: ['/regeln', '/vorlagen', '/tabellen'] },
-  { id: 'archive', label: 'Archiv', paths: ['/sitzungen', '/gedaechtnis', '/zeitleiste', '/beziehungen', '/tags'] },
+  { id: 'archive', label: 'Archiv', paths: ['/sitzungen', '/gedaechtnis', '/zeitleiste', '/beziehungen', '/tags', '/papierkorb'] },
 ]
 
 function Group({ id, label, paths = [], children }: { id: SidebarGroup; label: string; paths?: string[]; children: ReactNode }) {

@@ -1643,6 +1643,17 @@ class MusicLibrary(BaseModel):
     moods: list[MusicMoodOut]
 
 
+class TrashEntryOut(BaseModel):
+    """Gelöschter Eintrag im Papierkorb; `restore_path` holt ihn zurück (POST)."""
+
+    kind: str
+    kind_label: str
+    id: int
+    title: str
+    deleted_at: datetime
+    restore_path: str
+
+
 class MusicSettingsIn(BaseModel):
     folder: str | None = Field(default=None, max_length=1000)
 

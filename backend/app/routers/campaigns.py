@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -5,7 +7,8 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.models import Campaign
 from app.models.base import utcnow
-from app.schemas import CampaignCreate, CampaignOut, CampaignUpdate
+from app.schemas import CampaignCreate, CampaignOut, CampaignUpdate, TrashEntryOut
+from app.services import trash
 
 router = APIRouter(prefix="/api/campaigns", tags=["campaigns"])
 
@@ -53,3 +56,10 @@ def delete_campaign(campaign_id: int, session: Session = Depends(get_session)) -
     campaign = get_campaign_or_404(campaign_id, session)
     campaign.deleted_at = utcnow()
     session.commit()
+
+
+@router.get("/{campaign_id}/trash", response_model=list[TrashEntryOut])
+def list_trash(campaign_id: int, session: Session = Depends(get_session)) -> list[TrashEntryOut]:
+    """Papierkorb der Kampagne: alle gelöschten Einträge, zuletzt gelöschte zuerst."""
+    get_campaign_or_404(campaign_id, session)
+    return [TrashEntryOut.model_validate(asdict(e)) for e in trash.list_trash(session, campaign_id)]
