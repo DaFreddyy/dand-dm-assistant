@@ -46,17 +46,21 @@ export function HandoutListPage() {
         />
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {/* Spaltenzahl nach verfügbarer Breite (Laptop mit Seitenleiste), Knopf unter dem Text –
+          so bleiben Titel und Vorschau lesbar */}
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
         {filtered.map((h) => (
-          <div key={h.id} className="flex gap-4 rounded-lg border border-border bg-panel p-4 hover:border-accent">
+          <div key={h.id} className="flex flex-col gap-3 rounded-lg border border-border bg-panel p-4 hover:border-accent" data-testid="handout-card">
             <Link to={`/handouts/${h.id}`} className="flex min-w-0 flex-1 gap-4">
-              <Portrait mediaId={h.media_id} name={h.title} fit="contain" className="size-14" />
+              <Portrait mediaId={h.media_id} name={h.title} fit="contain" className="size-14 shrink-0" />
               <div className="min-w-0">
-                <div className="truncate font-semibold">{h.title}</div>
-                {h.text && <p className="mt-1 line-clamp-2 text-xs text-muted">{plainText(h.text)}</p>}
+                <div className="line-clamp-2 font-semibold break-words" title={h.title}>
+                  {h.title}
+                </div>
+                {h.text && <p className="mt-1 line-clamp-3 text-xs text-muted">{plainText(h.text)}</p>}
               </div>
             </Link>
-            <div className="self-center">
+            <div className="flex justify-end">
               <PresentButton body={{ mode: 'handout', handout_id: h.id }} label="Zeigen" shownLabel="Ausblenden" />
             </div>
           </div>

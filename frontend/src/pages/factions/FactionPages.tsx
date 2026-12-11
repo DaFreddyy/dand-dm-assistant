@@ -53,7 +53,7 @@ export function FactionListPage() {
         />
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
         {filtered.map((f) => (
           <Link key={f.id} to={`/fraktionen/${f.id}`} className="flex gap-4 rounded-lg border border-border bg-panel p-4 hover:border-accent">
             <Portrait mediaId={f.emblem_media_id} name={f.name} className="size-14" />

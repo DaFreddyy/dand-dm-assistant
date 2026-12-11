@@ -77,7 +77,7 @@ export function TemplateListPage() {
           NPCs übernehmen die Werte einer Vorlage und bleiben einzeln anpassbar. Ziehen: in der NPC-Liste auf einen NPC, im
           Stat-Block eines NPCs oder in der Szene auf die Beteiligten.
         </p>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
           {filtered.map((t) => (
             <Link
               key={t.id}
