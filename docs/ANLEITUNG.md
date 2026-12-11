@@ -1,6 +1,6 @@
 # Anleitung – DM-Assistent
 
-Stand: Version 0.58.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
+Stand: Version 0.59.0 · Für dich als DM: was die App kann und wie du sie am Spieltisch und bei der Vorbereitung benutzt.
 Technische Details stehen im [README](../README.md), die Übergabe für neue Claude-Sessions in [HANDOVER.md](HANDOVER.md).
 
 **Inhalt:**
@@ -134,6 +134,14 @@ Gegenstände nachträglich mit **Auswahl (V)** anklicken und ziehen; rechts lass
 **Bausteine:** **A** (Ausschnitt) Rechteck ziehen → Strg+C / Strg+X / Entf oder rechts „Als Baustein speichern“. **B** (Baustein) wählen und klicken – auch die mitgelieferten (Lagerfeuer, Marktstand, Altarraum …). **Strg+V** setzt die Zwischenablage.
 
 Fertige Karte einer Szene zuordnen – beim Kampfbeginn liegt sie auf der Kampfkarte, rechts die Initiative. Mit **„Kopieren“** wird eine Karte zur Vorlage für die nächste Taverne.
+
+**Karte als Bild speichern (0.59.0):** In der Kartenansicht rechts „Als Bild speichern (PNG)“ bzw. im Kartenbau oben „Als Bild“. Für gebaute Karten wählst du:
+- **Version:** **Spieler** (Standard) lässt weg, was Spieler nicht sehen sollen – Geheimtüren werden zu Wand, verschlossene Türen zu normalen Türen, versteckte Gegenstände/Fallen, Notizen an Gegenständen und DM-Beschriftungen fehlen. **DM (alles)** zeigt alles wie im Kartenbau.
+- **Größe:** **Bildschirm** (70 Pixel je Feld, für Discord/Beamer) oder **Druck** (150 Pixel je Feld = 2,54 cm bei 150 dpi, passend für Miniaturen; beim Drucken „Tatsächliche Größe“ wählen).
+- **Stockwerke:** nur das aktuelle oder alle (je ein Bild).
+- **Raster** ein- oder ausblenden.
+
+Sehr große Karten in Druckgröße verkleinert die App automatisch und sagt Bescheid. Bei **Bildkarten** (hochgeladenes Bild) speichert die App das Bild in Originalgröße – auf Wunsch mit dem eingestellten Raster eingezeichnet. Nebel spielt dabei keine Rolle: das Bild zeigt die ganze Karte.
 
 ## 4. Gegner vorbereiten
 

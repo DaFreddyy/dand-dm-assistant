@@ -1,6 +1,6 @@
 # Übergabe für die nächste Session
 
-**Stand: 2026-12-11 · Version 0.58.0 · Auftrag 11.12. 10:07 (Plan Punkte 2, 3, 5) läuft: 0.57.0 Aktueller Ort ✅, 0.58.0 Tageszeit-Filter ✅, als Nächstes 0.59.0 Karte als Bild (Spieler-Version Standard, auch Bildkarten mit Raster – beides von Fred bestätigt).**
+**Stand: 2026-12-11 · Version 0.59.0 · alles auf `main`, keine offenen PRs, keine angefangene Arbeit.** Auftrag 11.12. 10:07 (Plan-Punkte 2, 3, 5: Aktueller Ort, Tageszeit-Filter, Karte als Bild) ist erledigt.
 
 Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben `CLAUDE.md` (Projektregeln) und `docs/ARCHITEKTUR.md` (Architektur, Schema, §5 Umsetzung je Version). Die Bedienung aus Freds Sicht steht in `docs/ANLEITUNG.md` – dort nachsehen, wie eine Funktion heute benutzt wird, bevor man sie ändert.
 
@@ -45,6 +45,7 @@ Diese Datei ist der Einstieg für eine neue Claude-Session. Maßgeblich bleiben 
 | #74 | 0.56.1 | 11.12. Fehlerbericht: Update-Prüfung auf dem Laptop „Keine Verbindung zu GitHub“, Browser online – Zertifikats-Fallback (certifi), Wiederholung, 15 s, Grund in der Meldung | `services/updates.py` (`_open`, `connection_reason`) |
 | #75 | 0.57.0 | 11.12. Plan Punkt 2: Aktueller Ort im Sitzungsmodus ohne Szene | `components/CurrentLocation.tsx`, `stores/sessionPlace.ts`, `SessionModePage` |
 | #76 | 0.58.0 | 11.12. Plan Punkt 3: Tageszeit-Filter bei „Hier anzutreffen“ | `lib/locationNpcs.ts` (`timesOf`, `presentAt`), `CurrentLocation`, `PresenceList` |
+| #77 | 0.59.0 | 11.12. Plan Punkt 5: Karte als Bild (PNG) – Spieler/DM, Raster, Bildschirm/Druck, Stockwerke; Bildkarten mit Raster | `lib/mapkit/exportImage.ts`, `components/mapkit/MapImageDialog.tsx` |
 
 **Abenteuer-Format – was eine neue Session wissen muss:**
 - Format `dm-assistent/abenteuer` v1, Modelle in `backend/app/adventure_format.py` (einzige Quelle). Blueprint für Fred und für KI: `docs/ABENTEUER-FORMAT.md`; Beispiel: `docs/beispiel-abenteuer.json` (eigener Inhalt); JSON-Schema: `docs/abenteuer-format.schema.json`.
@@ -170,9 +171,9 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
   2. Abenteuer **exportieren** im selben Format (zum Teilen/Sichern einzelner Abenteuer).
   3. Sicht zwischen Stockwerken auch in der **Spieleransicht** und im automatischen Nebel („Sicht der SC“ deckt die Nachbarebene auf); Licht/Dunkelsicht über die Ebenen.
   4. **Papierkorb-Ansicht** (bekannte Lücke).
-  5. Kartenbau Phase D Rest: Layout über Bildkarten, PNG-Export, eigener Asset-Ordner, Deckung durch Figuren.
+  5. Kartenbau Phase D Rest: Layout über Bildkarten, eigener Asset-Ordner, Deckung durch Figuren (PNG-Export ist seit 0.59.0 da).
 - Rückmeldung von Fred am Tisch zu Vorlagen, Stockwerken, E2/E3, Abenteuer-Import und NSC an Orten steht noch aus.
-- Weitere kleine Ideen aus der letzten Arbeit: „Hier anzutreffen“ auch in der Ortsansicht des Sitzungsmodus ohne Szene; Zeit-Filter (tagsüber/nachts) am Spieltisch; NSC-Einträge am Ort direkt aus dem Kontextmenü eines NSC anlegen.
+- Weitere kleine Ideen: NSC-Einträge am Ort direkt von der NSC-Seite anlegen; Papierkorb-Ansicht; einzelnes Abenteuer exportieren; Sicht zwischen Stockwerken in der Spieleransicht. (Ort ohne Szene, Tageszeit-Filter und PNG-Export sind erledigt: 0.57.0–0.59.0.)
 
 ### Ideen für später (nur auf Freds Wunsch)
 - Monster-Bibliothek in der Regelsuche (Alt+R) anzeigen; „Aus Bibliothek aktualisieren“ für schon kopierte Vorlagen.
@@ -248,8 +249,8 @@ Freds 367 Fotos sind umgewandelt (343 Familien, 503 Monster) und als ZIP mit `PR
 ## 7. Prüfen und Ausliefern
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 200 Tests
-cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 663 Tests (inkl. Kontrastprüfung)
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q   # 205 Tests
+cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build                    # 672 Tests (inkl. Kontrastprüfung)
 cd frontend && pnpm gen:api   # nach API-Änderungen, src/api/schema.ts mitcommitten
 ```
 
