@@ -3171,6 +3171,11 @@ export interface components {
              * @default []
              */
             areas?: components["schemas"]["CombatAreaOut"][];
+            /**
+             * Player Across
+             * @default []
+             */
+            player_across?: number[];
         };
         /** CombatPatch */
         CombatPatch: {
@@ -3182,6 +3187,8 @@ export interface components {
             shown_to_players?: boolean | null;
             /** Map Id */
             map_id?: number | null;
+            /** Player Across */
+            player_across?: number[] | null;
         };
         /** CombatStart */
         CombatStart: {
@@ -5641,6 +5648,8 @@ export interface components {
             conditions: string[];
             /** Has Portrait */
             has_portrait: boolean;
+            /** Level Label */
+            level_label?: string | null;
         };
         /**
          * PresentIn

@@ -370,3 +370,38 @@ def test_floors_create_list_and_player_view_per_level(client, table):
     assert (
         client.patch(f"/api/combatants/{goblins[1]['id']}", json={"level": 30}).status_code == 422
     )
+
+
+def test_player_view_sees_across_floors(client, table):
+    """Durch eine Galerie: das DM-Frontend meldet, wen ein SC auf der Nachbarebene sieht."""
+    base = build(client, table["cid"])
+    up = client.post(
+        f"/api/maps/{base['id']}/floors", json={"direction": "up", "name": "OG"}
+    ).json()
+    combat = start(client, table)
+    client.patch(f"/api/combats/{combat['id']}", json={"map_id": up["id"]})
+    goblins = [c for c in combat["combatants"] if c["name"].startswith("Goblin")]
+    client.patch(f"/api/combatants/{goblins[0]['id']}", json={"col": 1, "row": 1, "level": 0})
+    client.patch(f"/api/combatants/{goblins[1]['id']}", json={"col": 2, "row": 1, "level": 0})
+    client.post("/api/presentation", json={"mode": "battle", "campaign_id": table["cid"]})
+
+    def shown():
+        tokens = client.get("/api/player/state").json()["battle"]["tokens"]
+        return {t["id"]: t["level_label"] for t in tokens if t["name"].startswith("Goblin")}
+
+    assert shown() == {}
+    r = client.patch(
+        f"/api/combats/{combat['id']}",
+        json={"player_across": [goblins[0]["id"], goblins[0]["id"], 99999]},
+    )
+    assert r.json()["player_across"] == [goblins[0]["id"]]  # fremde und doppelte raus
+    assert shown() == {goblins[0]["id"]: "↓ EG"}
+    # verborgene bleiben verborgen, null ändert nichts
+    client.patch(f"/api/combatants/{goblins[0]['id']}", json={"hidden": True})
+    assert shown() == {}
+    client.patch(f"/api/combatants/{goblins[0]['id']}", json={"hidden": False})
+    client.patch(f"/api/combats/{combat['id']}", json={"player_across": None})
+    assert shown() == {goblins[0]["id"]: "↓ EG"}
+    # zwei Ebenen weg zählt nicht
+    client.patch(f"/api/combatants/{goblins[0]['id']}", json={"level": -1})
+    assert shown() == {}

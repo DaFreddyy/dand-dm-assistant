@@ -5,7 +5,7 @@ import { type LevelExits, levelExits, levelLabel, levelName } from '@/lib/mapkit
 import { useAutoVision } from '@/hooks/useAutoVision'
 import { useLayoutSaver } from '@/hooks/useLayoutSaver'
 import { ArrowDown, ArrowUp, Hammer, CloudFog, Dices, Eye, Map as MapIcon, Radio, Swords, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { type Combat, type Combatant, useCombat, useCombatActions } from '@/api/combat'
 import { useNpc } from '@/api/entities'
@@ -20,7 +20,7 @@ import { BattleMap } from '@/components/battle/BattleMap'
 import { InitiativeTracker } from '@/components/InitiativeTracker'
 import type { CoverFn } from '@/components/combat/ActionPanel'
 import { coverBetween } from '@/lib/mapkit/rules'
-import { lookAcross } from '@/lib/mapkit/levels'
+import { lookAcross, playerAcrossIds } from '@/lib/mapkit/levels'
 import { Portrait } from '@/components/Portrait'
 import { Button, Kbd } from '@/components/ui'
 import { useHotkey } from '@/hooks/useHotkey'
@@ -69,6 +69,7 @@ function Battle({ cid, combat }: { cid: number; combat: Combat }) {
   const currentFloor = floors.find((f) => f.id === combat.map_id) ?? null
   const { data: battleLayout } = useMapLayout(combat.map_id, hasLayout)
   const floorLayouts = useFloorLayouts(hasLayout ? combat.map_id : null)
+  usePlayerAcrossSync(combat, currentFloor?.level ?? 0, floorLayouts, (ids) => actions.patch.mutate({ player_across: ids }))
   const coverFor: CoverFn | undefined = battleLayout ? (a, t) => coverOnFloors(a, t, floorLayouts, battleLayout, currentFloor?.level ?? 0) : undefined
 
   // „Schaden anwenden“ im Würfelfeld: Teilnehmer dieses Kampfes als Ziele
@@ -549,4 +550,25 @@ function useAcross(combat: Combat, level: number, floors: Map<number, Layout>) {
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, level, floors])
+}
+
+/**
+ * Spieleransicht über Stockwerke: Die Sicht rechnet nur das Frontend – geänderte Ergebnisse
+ * kurz verzögert an den Kampf schreiben (`player_across`), die Spieleransicht zeigt sie dann.
+ */
+function usePlayerAcrossSync(combat: Combat, level: number, floors: Map<number, Layout>, save: (ids: number[]) => void) {
+  const key = combat.combatants.map((c) => `${c.id}:${c.col},${c.row},${c.level},${c.size},${c.kind},${c.hidden}`).join(';')
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ids = useMemo(() => playerAcrossIds(combat, level, floors), [key, level, floors])
+  const wanted = ids.join(',')
+  const stored = [...(combat.player_across ?? [])].sort((a, b) => a - b).join(',')
+  const saveRef = useRef(save)
+  useEffect(() => {
+    saveRef.current = save
+  })
+  useEffect(() => {
+    if (wanted === stored || floors.size === 0) return
+    const t = setTimeout(() => saveRef.current(wanted ? wanted.split(',').map(Number) : []), 400)
+    return () => clearTimeout(t)
+  }, [wanted, stored, floors.size])
 }

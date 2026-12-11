@@ -35,6 +35,9 @@ class Combat(TimestampMixin, Base):
     current_id: Mapped[int | None] = mapped_column(Integer)
     # Reihenfolge für die Spieleransicht freigegeben?
     shown_to_players: Mapped[bool] = mapped_column(default=False)
+    # Teilnehmer auf dem Stockwerk darüber/darunter, die ein SC durch eine Öffnung (Galerie)
+    # sieht – berechnet das DM-Frontend (Sicht liegt dort), gezeigt in der Spieleransicht
+    player_across: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
 
     combatants: Mapped[list["Combatant"]] = relationship(
         cascade="all, delete-orphan", lazy="selectin", order_by="Combatant.id"

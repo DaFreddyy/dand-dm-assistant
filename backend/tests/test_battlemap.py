@@ -183,6 +183,7 @@ def test_player_battle_shows_only_visible_tokens_without_hp(client, table):
         "badly_hurt",
         "conditions",
         "has_portrait",
+        "level_label",
     }
 
     # Nebel aus → alle platzierten, nicht verborgenen Figuren; Unbekannte bleiben unbekannt
